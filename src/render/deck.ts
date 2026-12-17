@@ -51,9 +51,40 @@ function printDeck(c: CanvasRenderingContext2D, stage: Stage) {
   c.fillRect(0, 0, 1580, 1110)
   c.translate(790, 610)
   if (!quiet) {
-    for (let i = 0; i < 76000; i++) {
-      c.fillStyle = rng() > 0.5 ? 'rgba(81,7,20,.105)' : 'rgba(255,224,159,.075)'
-      c.fillRect(rng() * 1580 - 790, rng() * 1110 - 610, 1.3, 1.1)
+    // Batch the nap by tint. A separate soft-light blend per fibre would
+    // require thousands of reads from this multi-megapixel canvas.
+    c.save()
+    for (const ink of ['#160d1d17', '#fff5b811', '#230b2015', '#ffecca13']) {
+      c.strokeStyle = ink
+      for (let batch = 0; batch < 16; batch++) {
+        c.beginPath()
+        c.lineWidth = 0.46 + rng() * 0.71
+        for (let i = 0; i < 620; i++) {
+          const x = rng() * 1580 - 790,
+            y = rng() * 1110 - 610
+          c.moveTo(x, y)
+          c.lineTo(x + rng() * 5 - 1, y + rng() * 2.7)
+        }
+        c.stroke()
+      }
+    }
+    c.restore()
+    for (const [edge, length, vertical] of [
+      [-790, 1580, false],
+      [-610, 1110, true],
+    ] as const) {
+      const v = c.createLinearGradient(
+        vertical ? 0 : edge,
+        vertical ? edge : 0,
+        vertical ? 0 : edge + length,
+        vertical ? edge + length : 0,
+      )
+      for (const stop of [0, 0.012, 0.039, 0.085]) {
+        const alpha = 0.56 * Math.exp(-stop * 57)
+        for (const at of [stop, 1 - stop]) v.addColorStop(at, 'rgba(19,6,17,' + alpha + ')')
+      }
+      c.fillStyle = v
+      c.fillRect(-790, -610, 1580, 1110)
     }
     // The faint 25 mm pitch markers remain useful from the overhead camera.
     for (let i = -15; i < 16; i++)
@@ -141,7 +172,10 @@ function printDeck(c: CanvasRenderingContext2D, stage: Stage) {
 /** A tactile, high-roughness felt. One diffuse surface for every camera,
  * with contact shadows and no secondary images of the moving tool. */
 export function playFelt(stage: Stage = 'grab') {
-  return new T.MeshStandardMaterial({
+  return new T.MeshPhysicalMaterial({
+    sheen: 0.16,
+    sheenRoughness: 0.86,
+    sheenColor: new T.Color('#cfb29d'),
     map: texture(2370, 1665, (c) => printDeck(c, stage)),
     roughness: 0.94,
     metalness: 0,

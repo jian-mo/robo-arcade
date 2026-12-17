@@ -4,16 +4,16 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
     <meta name="theme-color" content="#07332d" />
-    <title>Robo Grab · Robo Arcade · Christmas 2027</title>
+    <title>Robo Grab · Robo Arcade · Christmas 2026</title>
     <meta
       name="description"
-      content="Can you beat an AI at Santa’s workshop? Play ten robot arm games, load the sleigh and challenge a friend to beat your replay."
+      content="Santa’s retiring. Can you beat Robo-Santa to the sleigh keys? Play ten robot arm games and challenge a friend to beat your replay."
     />
     <meta property="og:site_name" content="Robo Arcade" />
-    <meta property="og:title" content="Robo Grab · Christmas 2027" />
+    <meta property="og:title" content="Robo Grab · Christmas 2026" />
     <meta
       property="og:description"
-      content="Save Christmas for the humans. One robot arm, ten games and a sleigh full of presents."
+      content="Santa’s retiring. Who gets the sleigh keys? Humans vs AI in ten robot arm games."
     />
     <meta property="og:type" content="website" />
     <meta property="og:image" content="https://robo-grab.vercel.app/robo-grab-2027.jpg" />
@@ -30,7 +30,7 @@
   <body>
     <header class="mast">
       <div class="brand"><img src="./mochi.svg" width="47" height="45" alt="" />Robo Arcade</div>
-      <span class="brandaside"><i data-icon="Snowflake"></i>Christmas 2027</span>
+      <span class="brandaside"><i data-icon="Snowflake"></i>Christmas 2026</span>
       <button id="teamScore" type="button">
         <span>Humans</span><i id="HumanFlaps"></i><em>vs</em><i id="AIFlaps"></i><span>AI</span><u></u>
       </button>
@@ -40,6 +40,9 @@
         </button>
         <button id="leaderboard" aria-label="Leaderboard" title="Leaderboard" hidden>
           <i data-icon="Trophy"></i><span>Leaderboard</span>
+        </button>
+        <button id="jukebox" aria-label="Jukebox" title="Jukebox" aria-haspopup="dialog">
+          <i data-icon="Disc3"></i><span>Jukebox</span>
         </button>
         <button id="sound" class="icon" aria-label="Mute sound" title="Mute sound">
           <i data-icon="Volume2"></i>
@@ -137,9 +140,15 @@
           <div class="measure" id="chuteNotice" role="status" hidden></div>
           <div id="opponent" role="status" hidden></div>
           <div id="stageState" hidden></div>
-          <div id="loading">
-            <img src="./mochi.svg" alt="" /><strong id="loaderText">Setting up the arcade…</strong
-            ><button hidden id="reload">Reload</button>
+          <div id="loading" role="status" aria-live="polite">
+            <div class="shopMark" aria-hidden="true"><img src="./mochi.svg" alt="" /></div>
+            <strong id="loaderText">Who gets the sleigh keys?</strong>
+            <p id="openingStory">Santa’s retiring. Can you beat Robo-Santa?</p>
+            <div id="startup">
+              <progress id="loadMeter" max="8" aria-label="Opening the shop"></progress>
+              <span id="loadStep">Loading Robo Arcade…</span>
+            </div>
+            <button hidden id="reload">Reload</button>
           </div>
         </div>
         <div class="telemetry">
@@ -333,6 +342,7 @@
       ><span id="recording" hidden>Recording</span><span class="hw">Franka Panda</span
       ><span class="hw">MuJoCo</span><span id="backend">Graphics</span>
     </footer>
+    <audio id="recordPlayer" preload="none" loop></audio>
     <div id="alert" role="alert" hidden></div>
     <dialog id="modal">
       <div class="dialogtop">

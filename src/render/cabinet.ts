@@ -9,16 +9,20 @@ import { quiet } from '../core/presentation'
 import { prizeParcel } from './souvenirs'
 import { workshop } from './workshop'
 import { add, box, oval, solid, standard, texture, tube } from './geometry'
-import { Christmas, gold, lacquer, mergeDecor } from './holiday'
+import { Christmas, tabletopRadio, gold, lacquer, mergeDecor } from './holiday'
 import { installMarquee } from './marquee'
 import { playFelt } from './deck'
+import radioURL from '../assets/jukebox.webp'
 import manhattanURL from '../assets/manhattan.webp'
 
 const { center, goal, table, half, side, front, back } = arena
 export async function buildCabinet(scene: T.Scene, full: boolean, cloth: ReturnType<typeof fabrics>) {
   const g = new T.Group()
   scene.add(g)
-  const env = await new T.TextureLoader().loadAsync(manhattanURL)
+  const loader = new T.TextureLoader()
+  const [env, jacket] = await Promise.all([loader.loadAsync(manhattanURL), loader.loadAsync(radioURL)])
+  jacket.colorSpace = T.SRGBColorSpace
+  jacket.anisotropy = 4
   env.colorSpace = T.SRGBColorSpace
   env.anisotropy = 4
   const floorMat = playFelt()
@@ -121,18 +125,20 @@ export async function buildCabinet(scene: T.Scene, full: boolean, cloth: ReturnT
     oval(trim, [0.166, k * 0.092, 0.119], [0.0025, 0.0037, 0.0037], chrome, 12)
   const shop = new T.Group()
   Christmas(shop, env)
-  const parcel = prizeParcel(shop)
+  const radio = tabletopRadio(shop, jacket)
+  const { velboa, knit } = await cloth
+  const parcel = prizeParcel(shop, velboa, knit)
   g.add(shop)
   let wasQuiet = quiet
   mergeDecor(trim)
   const fill = new T.PointLight('#62fff1', 0.014, 0.29, 2)
   fill.position.set(center, goal, 0.065)
   g.add(fill)
-  const big = new T.HemisphereLight('#e8f1ff', '#dc8062', 0.66)
+  const big = new T.HemisphereLight('#daeaff', '#d87b59', 0.42)
   big.position.set(0, 0, 1)
   scene.add(big)
-  const key = new T.DirectionalLight('#ffe5ce', 1.88)
-  key.position.set(0.99, -0.52, 1.14)
+  const key = new T.DirectionalLight('#ffedda', 2.06)
+  key.position.set(1.02, -0.69, 1.24)
   key.target.position.set(0.45, 0, 0.1)
   Object.assign(key.shadow.camera, {
     left: -0.58,
@@ -145,19 +151,19 @@ export async function buildCabinet(scene: T.Scene, full: boolean, cloth: ReturnT
   key.shadow.mapSize.set(full ? 2048 : 1024, full ? 2048 : 1024)
   key.shadow.normalBias = 0.00019
   key.shadow.bias = -0.000065
-  key.shadow.radius = 6
+  key.shadow.radius = full ? 8 : 4
   key.castShadow = true
   scene.add(key, key.target)
-  const edge = new T.DirectionalLight('#b8e7ff', 1.5)
+  const edge = new T.DirectionalLight('#b2deff', 1.17)
   edge.position.set(-0.72, 0.6, 0.44)
   scene.add(edge)
-  const bounce = new T.PointLight('#ffb253', 0.022, 0.68, 2)
-  bounce.position.set(0.248, -0.19, 0.266)
+  const bounce = new T.PointLight('#ffd8aa', 0.037, 0.73, 2)
+  bounce.position.set(0.46, -0.23, 0.46)
   scene.add(bounce)
   const shadowMap = texture(128, 128, (c) => {
     const s = c.createRadialGradient(64, 64, 0, 64, 64, 64)
-    s.addColorStop(0, '#4d221ae0')
-    s.addColorStop(0.55, '#61271788')
+    s.addColorStop(0, '#1a0e13f0')
+    s.addColorStop(0.55, '#270f177f')
     s.addColorStop(1, '#77392300')
     c.fillStyle = s
     c.fillRect(0, 0, 128, 128)
@@ -168,11 +174,16 @@ export async function buildCabinet(scene: T.Scene, full: boolean, cloth: ReturnT
     new T.MeshBasicMaterial({ map: shadowMap, transparent: true, depthWrite: false }),
     [0, 0, 0.1005],
   )
+  // Scalloped bounce from the shop sconces, contained outside the deck.
+  for (const s of [-1, 1]) {
+    const spill = new T.PointLight('#ffac51', 0.08, 0.54, 2)
+    spill.position.set(-0.23, 0.534 * s, 0.249)
+    shop.add(spill)
+  }
   const props = new T.Group()
   g.add(props)
   playMeshes.push(props)
   let stage: Frame['stage'] = 'grab'
-  const { velboa, knit } = await cloth
   // Scene-owned texture handles use the decoded images already loaded for Mochi.
   const make: ToyMaker = (id) =>
     stuffedFriend(id, (full ? 0.32 : 0.18) * (id === 'bunny' ? 1.25 : 1), velboa.clone(), knit.clone())
@@ -202,5 +213,5 @@ export async function buildCabinet(scene: T.Scene, full: boolean, cloth: ReturnT
     pose(frame)
     marquee(frame)
   }
-  return { playMeshes, shadow, key, marquee: update }
+  return { playMeshes, radio, shadow, key, marquee: update }
 }

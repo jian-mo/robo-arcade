@@ -1,8 +1,9 @@
 import * as T from 'three/webgpu'
 import type { Film } from '../core/film'
-import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js'
+import { shopReflections } from './reflections'
 import { arena, bodies, cabinet, world, type Part, type Frame, type Vec } from '../core/protocol'
 
+import { quiet } from '../core/presentation'
 import { buildArm } from './arm'
 import { buildReindeer } from './reindeer'
 import { fabrics } from './textiles'
@@ -19,6 +20,7 @@ export async function createView(
   redraw: () => void,
   mini: HTMLElement,
   lost: (msg: string) => void,
+  ready: (step: 'cloth' | 'arm' | 'cabinet' | 'graphics') => void,
 ) {
   const forceWebGL = new URL(location.href).searchParams.get('renderer') === 'webgl'
   const renderer = new T.WebGPURenderer({
@@ -39,11 +41,20 @@ export async function createView(
   }
   // Overlap device selection with network requests and image decoding.
   const cloth = fabrics()
-  const [{ velboa, knit }, , { playMeshes, shadow, key, marquee }] = await Promise.all([
-    cloth,
-    buildArm(groups),
-    buildCabinet(scene, !small, cloth),
-    renderer.init(),
+  const [{ velboa, knit }, badge, { playMeshes, radio, shadow, key, marquee }] = await Promise.all([
+    cloth.then((v) => {
+      ready('cloth')
+      return v
+    }),
+    buildArm(groups).then((v) => {
+      ready('arm')
+      return v
+    }),
+    buildCabinet(scene, !small, cloth).then((v) => {
+      ready('cabinet')
+      return v
+    }),
+    renderer.init().then(() => ready('graphics')),
   ])
   const gpu = renderer.coordinateSystem === T.WebGPUCoordinateSystem
   if (!gpu) key.shadow.mapSize.set(1024, 1024)
@@ -53,13 +64,13 @@ export async function createView(
   renderer.shadowMap.enabled = true
   renderer.shadowMap.type = T.PCFShadowMap
   scene.background = new T.Color('#0c223b')
-  const env = new RoomEnvironment()
+  const env = shopReflections()
   const pmrem = new T.PMREMGenerator(renderer)
   const target = pmrem.fromScene(env, 0.035)
   scene.environment = target.texture
-  scene.environmentIntensity = 0.36
+  scene.environmentIntensity = 0.37
   pmrem.dispose()
-  env.dispose()
+  disposeTree(env)
   const camera = new T.PerspectiveCamera(40, 1, 0.006, 5)
   const top = new T.OrthographicCamera(-1, 1, 1, -1, 0.01, 5)
   const ray = new T.Raycaster()
@@ -173,6 +184,7 @@ export async function createView(
     adjust()
   }
   function draw(f: Frame) {
+    badge.visible = !quiet
     marquee(f)
     for (let i = 0; i < bodies.length; i++) {
       const g = groups[bodies[i]],
@@ -189,7 +201,9 @@ export async function createView(
       (solidDeck(f.stage) ||
         !(Math.abs(plush.y - arena.goal) < arena.half && Math.abs(plush.x - arena.center) < arena.half))
     shadow.position.set(plush.x, plush.y, arena.table + 0.00045)
-    shadow.material.opacity = T.MathUtils.clamp(1 - (plush.z - 0.129) * 9, 0, 0.85)
+    const lift = Math.max(0, plush.z - 0.13)
+    shadow.scale.setScalar(1 + Math.min(0.6, lift * 5))
+    shadow.material.opacity = T.MathUtils.clamp(0.94 - lift * 7, 0, 0.94)
     if (view === 'wrist' || view === 'portrait') adjust()
     if (guides.visible) {
       cursor.position.set(...world(f.tool))
@@ -217,13 +231,17 @@ export async function createView(
     if (inset && !exporting) {
       const r = mini.getBoundingClientRect(),
         bounds = canvas.getBoundingClientRect()
+      // During browser resize or a hidden tab, the backing canvas may
+      // still be drawable while the two CSS boxes have no area.
+      if (!bounds.width || !bounds.height || !r.width || !r.height) return
       const sx = w / bounds.width,
         sy = h / bounds.height
       const left = Math.round((r.x - bounds.x) * sx),
         topEdge = Math.round((r.top - bounds.top) * sy)
       const width = Math.round(r.width * sx),
         height = Math.round(r.height * sy)
-      if (width < 1 || height < 1) return
+      if (width < 1 || height < 1 || left < 0 || topEdge < 0 || left + width > w || topEdge + height > h)
+        return
       secondary.aspect = width / height
       if (view === 'wrist') {
         secondary.position.set(1.035, -0.02, 0.49)
@@ -249,7 +267,7 @@ export async function createView(
       renderer.setViewport(0, 0, w, h)
     }
   }
-  function measure(x: number, y: number): Vec | null {
+  function measure(x: number, y: number): Vec | null | 'jukebox' {
     const r = canvas.getBoundingClientRect()
     ray.setFromCamera(
       new T.Vector2((2 * (x - r.left)) / r.width - 1, 1 - (2 * (y - r.top)) / r.height),
@@ -258,6 +276,10 @@ export async function createView(
     // A depth pick returns only the surface directly under the pointer.
     const hits = ray.intersectObjects([...playMeshes, ...Object.values(groups)], true)
     const hit = hits[0]
+    if (radio.parent?.visible) {
+      const pick = ray.intersectObject(radio, true)[0]
+      if (pick && (!hit || pick.distance < hit.distance)) return 'jukebox'
+    }
     if (!hit) return null
     const point = cabinet(hit.point.toArray()).map(Math.round) as Vec
     marker.position.set(...world(point))

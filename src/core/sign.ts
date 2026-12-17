@@ -1,7 +1,7 @@
 import type { Frame } from './protocol.ts'
 import { gameInfo } from './stages.ts'
 
-/** Words on the cabinet only describe facts already present in the HUD. */
+/** Contact and scoring messages replace the objective during a run. */
 export function signMessage(
   f: Pick<Frame, 'chute' | 'phase' | 'score'> & Partial<Pick<Frame, 'stage' | 'packed'>>,
 ): string {

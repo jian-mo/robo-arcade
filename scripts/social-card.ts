@@ -31,7 +31,7 @@ try {
     const title = document.createElement('div')
     title.id = 'lockup'
     title.innerHTML =
-      '<small>Robo Arcade &nbsp; ★ &nbsp; 2027</small><b>Robo<br><em>Grab</em></b><span>Can you rescue Mochi?</span>'
+      '<small>Robo Arcade &nbsp; ★ &nbsp; 2026</small><b>Robo<br><em>Grab</em></b><span>Can you beat Robo-Santa?</span>'
     el.append(title)
   })
   await page.mouse.move(0, 0)

@@ -1,6 +1,6 @@
 # Robo Arcade
 
-**Can you beat a bot with the same robot arm?** It’s Christmas Eve in Santa’s workshop. Ring the bell, rescue Mochi the baby reindeer and get the gifts out the door. Anyone can play with a keyboard, a mouse or a phone. The robot, contacts, scoring and instant replay run in the browser.
+**Who gets the sleigh keys?** Santa’s retiring and plans to hire Robo-Santa. Mochi the reindeer has convinced him to hold one last contest. Humans and AI face the same ten challenges with the same robot arm. Anyone can play with a keyboard, a mouse or a phone. The robot, contacts, scoring and instant replay run in the browser.
 
 [Play Robo Grab](https://robo-grab.vercel.app/) · [Start the story](https://robo-grab.vercel.app/?stage=bell&layout=1) · [Today's layout](https://robo-grab.vercel.app/?daily=1) · [Beat the workshop bot](https://robo-grab.vercel.app/?layout=1&rival=house)
 
@@ -29,7 +29,7 @@ Choose **Scenes → First Bell**. Hold **F** until the red bell lights up. Relea
 - **Program** — write up to 32 lines using `MOVE`, `GRIP`, `JOINT` and `WAIT`. Open **How to play** for units, bounds, examples and instructions for computer-use agents.
 - **Replay** — choose **My runs** to watch, change camera, download a JSON recording or save a video where supported. The last 20 takes stay on this device when browser storage is available.
 
-The ten scenes share an original jazz theme. Each has its own tempo and arrangement for piano, upright bass and brushed drums. Turn off **Scenes → Workshop jazz** to keep only game sounds in play, replays and new video exports. The sound button mutes both music and effects. Choose **Scenes → Clean view** to take away the shop backdrop and felt patterns. Compare the [decorated](https://robo-grab.vercel.app/?stage=search&layout=1&clean=0) and [clean](https://robo-grab.vercel.app/?stage=search&layout=1&clean=1) versions with the same layout.
+Choose **Jukebox** or tap the jukebox on the left shelf. The first move starts *After the Last Customer Leaves*. Pick *December Window Seat* for the second record. Only the selected recording loads during online play. The standalone HTML includes both recordings. Pause music to keep just game sounds in play, replays and new video exports. The sound button mutes both music and effects. Choose **Scenes → Clean view** to take away the shop backdrop and felt patterns. Compare the [decorated](https://robo-grab.vercel.app/?stage=search&layout=1&clean=0) and [clean](https://robo-grab.vercel.app/?stage=search&layout=1&clean=1) versions with the same layout.
 
 ## A fair challenge
 

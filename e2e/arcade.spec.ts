@@ -134,8 +134,9 @@ test('physical delivery, resimulation, run export and encoded video', async ({ p
   await expect(button(page, 'Mute sound')).toBeVisible()
   await page.waitForTimeout(1030)
   await page.screenshot({ path: info.outputPath('win.png') })
-  // Opening loop, contact cue and soft win chime.
-  expect(await cues()).toEqual([44651, 820, 1680])
+  // The stereo theme streams separately from the two Web Audio cues.
+  expect(await cues()).toEqual([820, 1680])
+  await expect(page.locator('#recordPlayer')).toHaveAttribute('src', /customer.*\.m4a/)
   const json = page.waitForEvent('download')
   await button(page, 'Download run').click()
   const path = info.outputPath('delivery.json')
@@ -212,13 +213,39 @@ test('free camera can orbit, pan, zoom and return without sending a motion or a 
     })
   }
   await expect(button(page, 'Free')).toHaveAttribute('aria-pressed', 'true')
+  // GPU resolve can round a handful of individual channels by one even
+  // at identical camera poses. Reject any larger or widespread difference.
+  const matches = async (a: Buffer, b: Buffer) => {
+    if (a.equals(b)) return true
+    return page.evaluate(
+      async (images) => {
+        const [first, second] = await Promise.all(
+          images.map(async (encoded) => {
+            const img = new Image()
+            img.src = 'data:image/png;base64,' + encoded
+            await img.decode()
+            const t = document.createElement('canvas')
+            t.width = img.width
+            t.height = img.height
+            const c = t.getContext('2d')!
+            c.drawImage(img, 0, 0)
+            return c.getImageData(0, 0, t.width, t.height).data
+          }),
+        )
+        if (first.length !== second.length) return false
+        let count = 0
+        return first.every((v, i) => v === second[i] || (Math.abs(v - second[i]) === 1 && ++count <= 16))
+      },
+      [a.toString('base64'), b.toString('base64')],
+    )
+  }
   const defaultView = await shot('default')
   await button(page, 'Front').click()
   const before = await shot()
   await button(page, 'Free').click()
   await expect(page.locator('#freeTools')).toBeVisible()
   const initial = await shot('free')
-  expect(initial.equals(defaultView)).toBe(true)
+  expect(await matches(initial, defaultView)).toBe(true)
   expect(initial.equals(before)).toBe(false)
   const drag = async (dx: number, dy: number) => {
     await page.mouse.move(x, y)
@@ -246,9 +273,9 @@ test('free camera can orbit, pan, zoom and return without sending a motion or a 
   await button(page, 'Front').click()
   await expect(page.locator('#freeTools')).toBeHidden()
   await button(page, 'Free').click()
-  expect((await shot('recalled')).equals(panned)).toBe(true)
+  expect(await matches(await shot('recalled'), panned)).toBe(true)
   await button(page, 'Reset camera').click()
-  expect((await shot('reset')).equals(initial)).toBe(true)
+  expect(await matches(await shot('reset'), initial)).toBe(true)
   await page.mouse.click(x, y)
   await expect(point).not.toHaveText(start!)
   await page.setViewportSize({ width: 320, height: 690 })

@@ -17,10 +17,10 @@ export function optics(renderer: T.WebGPURenderer, scene: T.Scene, camera: T.Per
   shade.radius.value = 0.043
   shade.thickness.value = 0.036
   shade.distanceFallOff.value = 0.95
-  shade.scale.value = 1.28
+  shade.scale.value = 1.48
   shade.samples.value = 12
-  const occlusion = shade.getTextureNode().r.mul(0.68).add(0.32)
-  const glow = bloom(color, 0.19, 0.53, 0.93)
+  const occlusion = shade.getTextureNode().r.mul(0.72).add(0.28)
+  const glow = bloom(color, 0.16, 0.49, 1.04)
   glow.setResolutionScale(0.62)
   const lens = dof(color, view.getViewZNode(), 0.201, 0.092, 1.55) as unknown as T.Node<'vec4'>
   const vignette = float(1).sub(uv().sub(0.5).length().pow(2).mul(0.34))

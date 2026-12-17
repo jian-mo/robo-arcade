@@ -3,9 +3,10 @@ import './mobile.css'
 import './arcade.css'
 import './leaderboard.css'
 import './season.css'
+import './jukebox.css'
 import { firstMove, collect } from './ui/medals'
 import { teamDisplay, initTeams } from './ui/teams'
-import { story, par } from './core/story'
+import { dispatch, par } from './core/story'
 import { gameInfo, nextStage, selectedStage, setStage, type Stage } from './core/stages'
 import { chooseScene, sceneHeading, stamp } from './ui/scenes'
 import { leaderboard } from './ui/leaderboard'
@@ -88,12 +89,34 @@ function award(score: number, game: Stage = stage) {
   ticket.start(score, game)
   audio.play('prize')
 }
+// Count actual prerequisites. Network, physics and GPU initialization can
+// complete in any order, so the status describes the next unfinished part.
+const tasks = {
+  app: 'Loading Robo Arcade…',
+  fonts: 'Setting the signs…',
+  graphics: 'Starting graphics…',
+  arm: 'Loading the robot arm…',
+  cloth: 'Loading the fabrics…',
+  cabinet: 'Building the cabinet…',
+  physics: 'Starting the simulation…',
+  draw: 'Lighting the shop…',
+}
+const todo = new Set(Object.keys(tasks) as (keyof typeof tasks)[])
+const meter = $<HTMLProgressElement>('loadMeter')
+meter.max = todo.size
+function loaded(step: keyof typeof tasks) {
+  if (failed || !todo.delete(step)) return
+  meter.value = meter.max - todo.size
+  const next = todo.values().next().value
+  if (next) text('loadStep', tasks[next])
+}
 function fatal(msg: string) {
   clearReward()
   failed = true
   panel.clear()
   text('status', 'Unavailable')
   $('loading').hidden = false
+  $('startup').hidden = true
   text('loaderText', msg)
   $('reload').hidden = false
   inputs.disabled = true
@@ -110,9 +133,9 @@ function stop() {
   else if (document.body.classList.contains('expanded')) $('expand').click()
 }
 const panel = controls(
-  () => (clip ? undefined : live),
+  () => (clip || !world ? undefined : live),
   (commands: Command[]) => {
-    if (waiting || paused || clip || live?.busy || !live || tail(live)) return
+    if (!world || waiting || paused || clip || live?.busy || !live || tail(live)) return
     waiting = true
     inputs.disabled = true
     post({ type: 'queue', commands })
@@ -127,7 +150,15 @@ const panel = controls(
     }
     post(m)
   },
-  () => !!live && !tail(live) && (!live.busy || live.jogging) && !paused && !clip && !waiting && !failed,
+  () =>
+    !!world &&
+    !!live &&
+    !tail(live) &&
+    (!live.busy || live.jogging) &&
+    !paused &&
+    !clip &&
+    !waiting &&
+    !failed,
 )
 let camera: View = 'free'
 function cameraMenu(open: boolean) {
@@ -215,6 +246,10 @@ $('guides').onclick = () => {
 canvas.onclick = (e) => {
   if (!world || clip || live?.busy || tail(live)) return
   const p = world.measure(e.clientX, e.clientY)
+  if (p === 'jukebox') {
+    if (!document.body.classList.contains('expanded')) $('jukebox').click()
+    return
+  }
   if (p) panel.measure(p)
   else {
     panel.measure()
@@ -247,7 +282,6 @@ function init(next: number, game: Stage = stage, rival?: Rival) {
   lastPainted = undefined
   seed = next
   stage = game
-  audio.prepare(game)
   teamDisplay(game, next)
   sceneHeading(game)
   if (location.protocol === 'http:' || location.protocol === 'https:') {
@@ -410,7 +444,7 @@ function showProgress(f: Frame) {
 function present(f: Frame) {
   if (!world || failed) return
   const run = live?.phase === 'playing'
-  audio.background((clip ? playing : run && !paused) && !taking ? f.stage : undefined, f.tick / HZ)
+  audio.background((clip ? playing : run && !paused) && !taking)
   const done = tail(live)
   const mode = clip
     ? 'Replay'
@@ -482,7 +516,10 @@ function present(f: Frame) {
   }
   lastPainted = f
   dirty = false
-  if (!$('loading').hidden) $('loading').hidden = true
+  if (!$('loading').hidden && !failed) {
+    loaded('draw')
+    $('loading').hidden = true
+  }
 }
 const fileName = (e: Evidence) => 'robo-grab-' + (e.stage ? e.stage + '-' : '') + e.seed + '-' + e.ticks
 const exportRun = (e: Evidence) =>
@@ -503,11 +540,7 @@ function showOutcome(e: Evidence) {
     const rewards = collect(e)
     const note = document.createElement('p')
     note.className = 'nextStory'
-    note.textContent =
-      (rewards ? rewards + ' · ' : '') +
-      (nextStage(stage)
-        ? story[nextStage(stage)!]
-        : 'The North Star shines. Santa and Mochi are on their way!')
+    note.textContent = (rewards ? rewards + ' · ' : '') + dispatch[stage]
     card.append(note)
   }
   if (live) card.append(metrics(live))
@@ -777,6 +810,7 @@ worker.onmessage = ({ data }: { data: Reply }) => {
       // Deliver physical state changes even between animation frames.
       if (!clip && data.frame.chute !== live?.chute && data.frame.phase === 'playing')
         showProgress(data.frame)
+      if (!live) loaded('physics')
       live = data.frame
       if (!arrived && live.released && !clip && !requestedSeed) {
         arrived = true
@@ -826,12 +860,12 @@ worker.onerror = (e) => {
   fatal('Cannot start the physics worker. Reload the arena or open it in a current desktop browser.')
 }
 async function boot() {
+  loaded('app')
   initTeams()
   teamDisplay(stage, seed)
   window.addEventListener('standings-render', redraw)
   window.addEventListener('arcade-clean', redraw)
   window.addEventListener('arcade-music', () => {
-    audio.prepare(stage)
     redraw()
   })
   sceneHeading(stage)
@@ -848,7 +882,8 @@ async function boot() {
     })
   post({ type: 'init', seed, stage })
   await Promise.all([document.fonts.load('1000 48px Nunito'), document.fonts.load('600 18px DM')])
-  world = await createView(canvas, redraw, $('mini'), fatal)
+  loaded('fonts')
+  world = await createView(canvas, redraw, $('mini'), fatal, loaded)
   text('backend', world.backend)
   setView(camera)
   requestPaint()

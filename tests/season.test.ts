@@ -1,14 +1,12 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { createHash } from 'node:crypto'
 import load from '@mujoco/mujoco'
 import { campaign } from '../server/totals.ts'
 import { board } from '../server/board.ts'
 import { memoryStores } from './support/store.ts'
-import { stages } from '../src/core/stages.ts'
 import { houseRun } from '../src/core/workshop-bot.ts'
 import { crowned, tree, trackY, berths, trainCount, downPins } from '../src/physics/missions.ts'
-import { mixMusic, tune } from '../src/core/music.ts'
+import { mixMusic } from '../src/core/music.ts'
 import { Simulation } from '../src/physics/simulation.ts'
 const mj = await load()
 
@@ -45,21 +43,16 @@ test('opening bell commands alone cannot clear The North Star', () => {
     sim.dispose()
   }
 })
-test('ten distinct finite arrangements leave headroom and fade at the recording boundary', () => {
-  const hashes = new Set()
-  for (const stage of stages) {
-    const song = tune(stage)
-    assert.ok(song.length >= 35 * 48000)
-    hashes.add(createHash('sha256').update(song).digest('hex'))
-    let peak = 0
-    for (const n of song) peak = Math.max(peak, Math.abs(n))
-    assert.ok(peak > 0.01 && peak < 0.14)
-    const mono = new Float32Array(48000)
-    mixMusic(mono, song.length - 24000, song, song.length + 23000)
-    assert.equal(mono.at(-1), 0)
-    assert.ok(mono.some((x) => Math.abs(x) > 0.001))
-  }
-  assert.equal(hashes.size, 10)
+test('replay music loops at the track boundary, respects volume and fades under the prize cue', () => {
+  const music = new Float32Array([0.1, 0.2, 0.3])
+  const rendered = new Float32Array(5)
+  mixMusic(rendered, 3000, music, 24000, 0.5)
+  assert.deepEqual(rendered, new Float32Array([0.05, 0.1, 0.15, 0.05, 0.1]))
+  const cue = new Float32Array([0.25, 0.25, 0.25])
+  mixMusic(cue, 3000, music, 3001)
+  assert.ok(cue[0] > 0.25 && cue[0] < 0.251)
+  assert.equal(cue[1], 0.25)
+  assert.equal(cue[2], 0.25)
 })
 test('team display uses retained records across scenes and excludes Open and withdrawn entries', async () => {
   const stores = memoryStores(),

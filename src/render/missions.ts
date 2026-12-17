@@ -1,3 +1,4 @@
+import { walnut } from './finishes'
 import type { ToyMaker } from './reindeer'
 import * as T from 'three'
 import type { Frame, Vec } from '../core/protocol'
@@ -16,7 +17,7 @@ function finish() {
     brass: gold(),
     red: lacquer('#b91434'),
     blue: lacquer('#1d63ad'),
-    wood: standard('#8d4727'),
+    wood: walnut(),
     white: standard('#fff8ea'),
     dark: standard('#132234'),
     light: solid('#fff0ad'),

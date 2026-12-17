@@ -1,6 +1,6 @@
 import { $, dialog, icon, modal, text } from './dom'
 import { gameInfo, stages, type Stage } from '../core/stages'
-import { story } from '../core/story'
+import { story, premise } from '../core/story'
 import { dailyLayout } from '../core/challenge'
 import type { Evidence } from '../core/protocol'
 import { recent } from './storage'
@@ -44,7 +44,7 @@ export function sceneHeading(id: Stage) {
   text('objective', info.objective)
   $('missionIcon').replaceChildren(icon(info.icon))
   $('stages').title = info.title + ' · Choose a scene'
-  document.title = info.title + ' · Robo Arcade · Christmas 2027'
+  document.title = info.title + ' · Robo Arcade · Christmas 2026'
 }
 export function chooseScene(
   current: Stage,
@@ -56,11 +56,11 @@ export function chooseScene(
   dialog(
     'Santa’s workshop',
     `<div id="scenePicker">
-  <div class="chapter"><section><h3>Save Christmas for the humans.</h3><p>Christmas Eve. One lost reindeer. Ten challenges before the last sleigh leaves.</p></section>
+  <div class="chapter"><section><h3>Who gets the sleigh keys?</h3><p>${premise}</p></section>
   <strong id="stampTotal">${best.size} / ${stages.length}<small>Cleared</small></strong></div>
   <div class="sceneActions"><button id="regular" aria-pressed="${seed !== dailyLayout()}">Layout ${seed === dailyLayout() ? 1 : seed}</button><button id="dailyScene" aria-pressed="${seed === dailyLayout()}">Today’s challenge</button></div>
   <div id="sceneList"></div>
-  <label class="quietChoice"><input type="checkbox" id="musicEnabled" ${musicEnabled ? 'checked' : ''}> Workshop jazz <small>Background music in play, replays and videos</small></label>
+  <label class="quietChoice"><input type="checkbox" id="musicEnabled" ${musicEnabled ? 'checked' : ''}> Music <small>Choose a track in the jukebox</small></label>
   <label class="quietChoice"><input type="checkbox" id="quietView" ${quiet ? 'checked' : ''}> Clean view <small>Hide shop scenery and felt patterns</small></label>
   ${medals()}
   <p class="stageNote">${started ? 'Choosing a scene ends and saves the current run.' : 'Any scene is open. Progress is saved on this device.'}</p>

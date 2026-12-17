@@ -1,18 +1,25 @@
 import * as T from 'three'
+import { walnut, shelfShade } from './finishes'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import { add, box, oval, standard, solid, texture, tube, random } from './geometry'
 import type { Vec } from '../core/protocol'
 import { evergreen, locomotive } from './shop-window'
 
 export const gold = () =>
-  new T.MeshPhysicalMaterial({ color: '#ffc56d', roughness: 0.33, metalness: 0.85, clearcoat: 0.18 })
+  new T.MeshPhysicalMaterial({
+    color: '#ffd581',
+    roughness: 0.255,
+    metalness: 0.89,
+    clearcoat: 0.23,
+    clearcoatRoughness: 0.18,
+  })
 export const lacquer = (color: string) =>
   new T.MeshPhysicalMaterial({
     color,
-    metalness: 0.22,
-    roughness: 0.42,
-    clearcoat: 0.35,
-    clearcoatRoughness: 0.31,
+    metalness: 0.095,
+    roughness: 0.36,
+    clearcoat: 0.51,
+    clearcoatRoughness: 0.205,
   })
 /** Batch decorative trim once by shared material and shadow behavior. */
 export function mergeDecor(group: T.Group) {
@@ -78,37 +85,40 @@ export function glowMap() {
 function shop(g: T.Group, street: T.Texture) {
   const rng = random(251205)
   const brass = standard('#b87d43', 0.38, 0.7)
-  const wood = new T.MeshStandardMaterial({
-    roughness: 0.53,
-    map: texture(512, 512, (c) => {
-      c.fillStyle = '#5e2d23'
-      c.fillRect(0, 0, 512, 512)
-      for (let i = 0; i < 920; i++) {
-        const y = rng() * 512
-        c.strokeStyle = rng() < 0.5 ? '#f0ac6315' : '#240a0b35'
-        c.lineWidth = 0.25 + rng() * 1.1
-        c.beginPath()
-        c.moveTo(0, y)
-        c.bezierCurveTo(150, y + 6 * rng(), 310, y - 7 * rng(), 512, y)
-        c.stroke()
-      }
-    }),
-  })
-  wood.bumpMap = wood.map
-  wood.bumpScale = 0.00062
+  const wood = walnut()
   const frame = standard('#331f1a', 0.54)
   const pine = standard('#11382f', 0.64)
   const velvet = standard('#541323', 0.89)
   const paper = standard('#a98050', 0.71)
   const velvetRed = standard('#802033', 0.82)
-  const satin = standard('#ddad61', 0.46, 0.44)
+  const satin = standard('#ddad61', 0.39, 0.48)
+  const wrapPrint = texture(256, 256, (c) => {
+    const shade = c.createLinearGradient(0, 0, 0, 256)
+    shade.addColorStop(0, '#8b7872')
+    shade.addColorStop(0.115, '#f9eaca')
+    shade.addColorStop(0.8, '#fffafa')
+    shade.addColorStop(1, '#927777')
+    c.fillStyle = shade
+    c.fillRect(0, 0, 256, 256)
+    c.strokeStyle = '#724a435a'
+    c.lineWidth = 1.4
+    for (let x = -256; x <= 512; x += 32) {
+      c.beginPath()
+      c.moveTo(x, 0)
+      c.lineTo(x + 256, 256)
+      c.moveTo(x, 0)
+      c.lineTo(x - 256, 256)
+      c.stroke()
+    }
+  })
+  for (const m of [velvet, velvetRed, paper]) m.map = wrapPrint
 
   // Wintry daylight stays in the window. The back of the counter is dark
   // and continuous where the jaws travel, without moving highlights.
   street.repeat.x = -1
   street.offset.x = 1
   const outside = new T.MeshBasicMaterial({ map: street })
-  outside.color.multiplyScalar(1.42)
+  outside.color.multiplyScalar(1.18)
   plane(g, [-1, -0.267, 0.374], 3.34, 1.336, outside)
   // Cool condensation collects on the inside edge of the glazing. The
   // broad value change also separates black pads from the blue-hour street.
@@ -282,8 +292,7 @@ function shop(g: T.Group, street: T.Texture) {
         )
       }
     }
-    if (s < 0) parcel([-0.397, s * 0.814, -0.057], 0.146, 0.168, 0.1 * s, velvetRed)
-    if (s < 0) parcel([-0.354, s * 0.695, -0.057], 0.077, 0.101, -0.17 * s, pine)
+    if (s < 0) parcel([-0.42, -0.919, -0.057], 0.08, 0.098, 0.2, pine)
   }
 
   locomotive(g, satin, pine, velvetRed)
@@ -305,6 +314,76 @@ function shop(g: T.Group, street: T.Texture) {
   box(g, [0.311, 0, -0.84], [1.047, 1.134, 0.092], wood, 0.014)
 }
 
+// A tabletop jukebox lives beyond the left rail. It has its own pick target
+// and is excluded from the work surface and simulation.
+export function tabletopRadio(shop: T.Group, map: T.Texture) {
+  const g = new T.Group()
+  const wood = walnut(),
+    brass = gold(),
+    black = standard('#231517', 0.28, 0.16)
+  // The reference in scripts/jukebox.py uses 10 units per metre. Project
+  // its Cycles bake onto the arched case and the proud key bank separately.
+  const arch = new T.Shape()
+  arch.moveTo(-0.098, 0.012)
+  arch.lineTo(0.098, 0.012)
+  arch.lineTo(0.098, 0.16)
+  arch.absarc(0, 0.16, 0.098, 0, Math.PI, false)
+  arch.closePath()
+  const shell = new T.ExtrudeGeometry(arch, {
+    depth: 0.115,
+    bevelThickness: 0.002,
+    bevelSize: 0.002,
+    bevelSegments: 3,
+    curveSegments: 20,
+  })
+  const uv = shell.attributes.uv
+  for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * 4, uv.getY(i) * 4)
+  const body = add(g, shell, wood, [-0.054, 0, 0])
+  body.quaternion.set(0.5, 0.5, 0.5, 0.5)
+  box(g, [0.006, 0, 0.007], [0.141, 0.21, 0.014], black, 0.003)
+  box(g, [0.006, 0, 0.012], [0.143, 0.208, 0.004], brass, 0.001)
+  const material = new T.MeshBasicMaterial({ map, alphaTest: 0.48 })
+  material.color.multiplyScalar(1.23)
+  const front = new T.PlaneGeometry(0.216, 0.27, 64, 78)
+  const attr = front.attributes.position
+  for (let i = 0; i < attr.count; i++) {
+    const y = attr.getX(i),
+      h = attr.getY(i) + 0.135
+    const r = Math.hypot(y, Math.max(0, h - 0.16))
+    // Curve the diffuser and recess the changer behind the metal lip.
+    const relief =
+      0.007 * Math.exp(-(((r - 0.088) / 0.011) ** 2)) + 0.006 * Math.exp(-(((r - 0.068) / 0.006) ** 2))
+    attr.setZ(i, h < 0.024 ? 0.014 : r < 0.062 && h < 0.102 ? 0.011 : relief + 0.003)
+  }
+  const face = add(g, front, material, [0.062, 0, 0.135])
+  face.quaternion.copy(body.quaternion)
+  box(g, [0.085, 0, 0.12], [0.05, 0.148, 0.036], wood, 0.002)
+  for (const z of [0.102, 0.139]) box(g, [0.085, 0, z], [0.056, 0.152, 0.0035], brass, 0.001)
+  const keys = plane(g, [0.1135, 0, 0.121], 0.148, 0.036, material)
+  const keyUV = keys.geometry.attributes.uv
+  for (let i = 0; i < 4; i++)
+    keyUV.setXY(i, ((keyUV.getX(i) - 0.5) * 0.148) / 0.216 + 0.5, (0.103 + keyUV.getY(i) * 0.036) / 0.27)
+  for (const sign of [-1, 1])
+    for (let n = 0; n < 3; n++)
+      box(g, [0.035 - n * 0.009, sign * 0.1001, 0.094], [0.002, 0.001, 0.147], brass, 0.00035)
+  const moulding: Vec[] = []
+  for (let i = 0; i <= 40; i++)
+    moulding.push([
+      0.063,
+      0.0985 * Math.cos((i * Math.PI) / 40),
+      0.16 + 0.0985 * Math.sin((i * Math.PI) / 40),
+    ])
+  tube(g, moulding, 0.00175, brass)
+  mergeDecor(g)
+  g.traverse((o) => {
+    o.castShadow = o.receiveShadow = false
+  })
+  g.position.set(-0.387, -0.746, -0.057)
+  g.rotation.z = 0.24
+  shop.add(g)
+  shelfShade(shop, [-0.385, -0.746, -0.05655], 0.219, 0.145, 0.24)
+  return g
+}
 export function Christmas(parent: T.Group, street: T.Texture) {
   const g = new T.Group()
   parent.add(g)
@@ -316,7 +395,7 @@ export function Christmas(parent: T.Group, street: T.Texture) {
   })
   const metal = gold(),
     light = solid('#ffe1a7')
-  light.color.multiplyScalar(1.33)
+  light.color.multiplyScalar(2.3)
   const pine = lacquer('#064039'),
     red = lacquer('#8c1423')
   const stand = standard('#12342a', 0.45)

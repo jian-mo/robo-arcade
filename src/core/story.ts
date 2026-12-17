@@ -1,4 +1,18 @@
 import type { Stage } from './stages'
+export const premise =
+  'It’s Christmas Eve, 2026. Santa plans to retire and hire Robo-Santa for 2027. Mochi has talked him into one last contest. Ten challenges, one robot arm. Will a human or an AI take the reins?'
+export const dispatch: Record<Stage, string> = {
+  bell: 'Santa hangs up his hat. Mochi rings for a contest.',
+  grab: 'Mochi pops out by the sorting gate. It’s jammed.',
+  crossing: 'Over the gate and straight into a pile of plush toys!',
+  search: 'Mochi knows a shortcut to the station. Down the chimney!',
+  chimney: 'The train is waiting. Three snowmen block the track.',
+  bowling: 'The line is clear, but two cars are off the rails.',
+  train: 'The whistle blows. Mochi is still on the platform!',
+  express: 'Mochi made it to the sleigh. Two gifts are missing.',
+  sleigh: 'Santa takes out the keys. One last test under the tree.',
+  star: 'The North Star lights up. Santa checks the standings. “Who’s driving?”',
+}
 export const story: Record<Stage, string> = {
   bell: 'Ring the bell to open the workshop.',
   grab: 'Send Mochi the reindeer down the sorting chute.',

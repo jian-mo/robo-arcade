@@ -34,6 +34,8 @@ const types = {
   '.woff2': 'font/woff2',
   '.bin': 'application/octet-stream',
   '.webp': 'image/webp',
+  '.m4a': 'audio/mp4',
+  '.mp3': 'audio/mpeg',
   '.jpg': 'image/jpeg',
   '.svg': 'image/svg+xml',
   '.txt': 'text/plain; charset=utf-8',

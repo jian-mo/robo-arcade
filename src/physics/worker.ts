@@ -40,13 +40,19 @@ function beginNext() {
     error(e)
   }
 }
-function update() {
-  if (!sim || paused || sim.status !== 'playing') return
-  const now = performance.now()
-  if (sim.driving && now - lastPulse > 300) {
+// Timers and port messages use different task queues. When the browser
+// resumes both, a late heartbeat can run before the next timer callback.
+// Expire the hold first, independently of which callback runs first.
+function checkDrive(now: number) {
+  if (sim?.driving && now - lastPulse > 300) {
     sim.command({ op: 'stop' })
     error(Error('Control timed out. Press again to move.'))
   }
+}
+function update() {
+  if (!sim || paused || sim.status !== 'playing') return
+  const now = performance.now()
+  checkDrive(now)
   // Bound catch-up after sleep. Never change the physical integration step.
   anchor = Math.max(anchor, now - 100)
   while (anchor + strideMs <= now && !sim.done) {
@@ -101,9 +107,12 @@ function onRequest(msg: Request, mj: Awaited<ReturnType<typeof load>>) {
       if (ready) elapsedStart = anchor = lastPulse
       break
     }
-    case 'pulse':
-      if (sim.driving) lastPulse = performance.now()
+    case 'pulse': {
+      const now = performance.now()
+      checkDrive(now)
+      if (sim.driving) lastPulse = now
       return
+    }
     case 'release':
       if (!sim.driving) return
       sim.command({ op: 'release' })

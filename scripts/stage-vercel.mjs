@@ -5,7 +5,7 @@ import { readFileSync, mkdirSync, mkdtempSync, readdirSync, copyFileSync, writeF
 import { join, dirname, resolve } from 'node:path'
 import { createHash } from 'node:crypto'
 const config = JSON.parse(readFileSync('vercel.json', 'utf8'))
-const types = /^assets\/[\w.-]+-[A-Za-z0-9_-]{8}\.(js|wasm|bin|woff2|css|webp)$/
+const types = /^assets\/[\w.-]+-[A-Za-z0-9_-]{8}\.(js|wasm|bin|woff2|css|webp|m4a|mp3)$/
 const required = new Set([
   'index.html',
   'NOTICES.txt',

@@ -121,6 +121,58 @@ export function evergreen(g: T.Group, red: T.Material, brass: T.Material) {
       oval(g, [x + 0.049, y, z + 0.015 * (j % 2 ? -1 : 1)], [0.0065, 0.0065, 0.008], bulbs, 8)
     }
   }
+  // Two narrow sprays framing the window, outside the arm silhouette.
+  for (const s of [-1, 1]) {
+    const twig = (t: number): Vec => [
+      -0.342 + 0.013 * Math.cos(t * 20),
+      s * (0.94 - 0.056 * Math.sin(t * 8)),
+      0.085 + t * 0.72,
+    ]
+    tube(
+      g,
+      Array.from({ length: 30 }, (_, i) => twig(i / 29)),
+      0.013,
+      cord,
+    )
+    for (let i = 0; i < 190; i++) {
+      const [x, y, z] = twig(i / 190),
+        a = i * 2.4
+      const dx = Math.cos(a) * 0.052,
+        dy = Math.sin(a) * 0.061
+      for (let k = 0; k < 15; k++) {
+        const u = k / 15,
+          x0 = x + dx * u,
+          y0 = y + dy * u,
+          z0 = z + 0.037 * u
+        tris.push(
+          x0 - 0.001,
+          y0 - 0.002,
+          z0 - 0.003,
+          x0 + 0.001,
+          y0 + 0.002,
+          z0 + 0.003,
+          x0 + dx * 0.37 + (rng() - 0.5) * 0.041,
+          y0 + dy * 0.46 + (rng() - 0.5) * 0.04,
+          z0 + 0.024 * rng(),
+        )
+        const tint = colors[Math.floor(rng() * colors.length)]
+        for (let v = 0; v < 3; v++) tints.push(tint.r, tint.g, tint.b)
+      }
+    }
+    for (let i = 0; i < 18; i++) {
+      const [x, y, z] = twig(i / 18)
+      const r = 0.015 + rng() * 0.014
+      if (i % 2 === 0)
+        oval(g, [x + 0.054, y + 0.023 * s * Math.sin(i * 5), z], [r, r, r], i % 4 ? brass : red, 14)
+      oval(
+        g,
+        [x + 0.072, y + 0.047 * s * Math.cos(i * 3.5), z + 0.018],
+        [0.006, 0.006, 0.008],
+        bulbs,
+        10,
+      )
+    }
+  }
   const mesh = new T.BufferGeometry()
   mesh.setAttribute('position', new T.Float32BufferAttribute(tris, 3))
   mesh.setAttribute('color', new T.Float32BufferAttribute(tints, 3))

@@ -22,52 +22,53 @@ export function installMarquee(parent: T.Group) {
   let last = ''
   function paint(label: string, success: boolean) {
     c.save()
+    // Smoked glass over a fixed-pitch amber display. Keep a continuous
+    // underprint so the words survive mipmapping at phone resolution.
     const gradient = c.createLinearGradient(0, 0, 0, height)
-    gradient.addColorStop(0, '#153038')
-    gradient.addColorStop(0.42, '#071e28')
-    gradient.addColorStop(0.68, '#051923')
-    gradient.addColorStop(1, '#0c2931')
+    gradient.addColorStop(0, '#160e0c')
+    gradient.addColorStop(0.12, '#3d2a22')
+    gradient.addColorStop(0.45, '#2c1b15')
+    gradient.addColorStop(0.47, '#20120f')
+    gradient.addColorStop(0.9, '#221614')
+    gradient.addColorStop(1, '#100807')
     c.fillStyle = gradient
     c.fillRect(0, 0, width, height)
-    c.fillStyle = '#71dad522'
-    for (let y = 6; y < height; y += 8) for (let x = 6; x < width; x += 8) c.fillRect(x, y, 2, 2)
+    c.strokeStyle = '#ba874d'
+    c.lineWidth = 2.5
     c.beginPath()
-    c.roundRect(5, 5, width - 10, height - 10, 16)
-    c.lineWidth = 3
-    c.strokeStyle = '#84ddd986'
+    c.roundRect(8, 8, width - 16, height - 16, 13)
     c.stroke()
     c.textAlign = 'center'
     c.textBaseline = 'middle'
     c.font = '900 98px DM'
     c.letterSpacing = '5px'
-    c.shadowColor = success ? '#ff9335' : '#13fcca'
-    c.fillStyle = success ? '#fff0ba' : '#a3ffed'
-    for (const blur of [27, 7, 0]) {
-      c.shadowBlur = blur
-      c.fillText(label, width / 2, height / 2 + 4, 1560)
-    }
-    c.lineCap = c.lineJoin = 'round'
-    // Symmetric, inward-facing tubes frame the objective without pointing
-    // at an invisible object in the scene.
-    for (const direction of [-1, 1]) {
+    c.shadowColor = success ? '#ffc850' : '#ff791b'
+    c.fillStyle = success ? '#fff3b3' : '#ffca70'
+    c.shadowBlur = 20
+    c.fillText(label, width / 2, height / 2 + 4, 1570)
+    c.shadowBlur = 6
+    c.fillText(label, width / 2, height / 2 + 4, 1570)
+    c.shadowBlur = 0
+    // A brass diamond and two graduated rules echo the cabinet mouldings.
+    for (const side of [-1, 1]) {
       c.save()
-      c.translate(width / 2 - direction * 898, height / 2)
-      c.scale(direction, 1)
-      for (let i = 0; i < 3; i++) {
-        c.beginPath()
-        c.moveTo(-76 + i * 55, -26)
-        c.lineTo(-48 + i * 55, 0)
-        c.lineTo(-76 + i * 55, 26)
-        c.lineWidth = 12
-        c.strokeStyle = ['#ff6878', '#ff9370', '#ffcf77'][i]
-        c.shadowColor = i === 2 ? '#ffb235' : '#ff3045'
-        c.shadowBlur = 18
-        c.stroke()
-        c.shadowBlur = 4
-        c.stroke()
+      c.translate(width / 2 + side * 900, height / 2)
+      c.fillStyle = '#efaa56'
+      for (const dir of [-1, 1]) {
+        c.fillRect(dir > 0 ? 35 : -82, -2, 47, 4)
+        c.fillRect(dir > 0 ? 33 : -70, 7, 37, 2)
+        c.fillRect(dir > 0 ? 33 : -70, -9, 37, 2)
       }
+      c.rotate(Math.PI / 4)
+      c.fillRect(-15, -15, 30, 30)
+      c.fillStyle = '#fff4ba'
+      c.fillRect(-8, -8, 16, 16)
       c.restore()
     }
+    c.shadowBlur = 0
+    c.fillStyle = '#13070469'
+    for (let x = 0; x < width; x += 8) c.fillRect(x, 16, 1.7, height - 32)
+    for (let y = 16; y < height - 12; y += 8) c.fillRect(15, y, width - 30, 1.7)
     c.restore()
     board.needsUpdate = true
   }

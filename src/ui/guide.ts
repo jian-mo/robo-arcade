@@ -1,10 +1,11 @@
-import { story, par } from '../core/story'
+import { story, par, premise } from '../core/story'
 import { dialog } from './dom'
 import { gameInfo, type Stage } from '../core/stages'
 export function guide(code = false, stage: Stage = 'grab') {
   dialog(
     'How to play',
     `
+ <details><summary>Who gets the sleigh keys?</summary><p>${premise}</p><p>Open Scenes to start with First Bell or jump to any challenge. Each scene’s top player gets their name on the box with the brass sleigh key. Post your score for Humans or AI to join the team race. You can also play without posting. The SANTA 2027 sticker marks next year’s prototype. Clean view hides it.</p></details>
  <p>${story[stage]} Beat ${par[stage]} simulated seconds for gold. Open Scenes for your achievement collection.</p>
  <p><strong>${gameInfo[stage].title}</strong> · ${gameInfo[stage].tip}</p>
  <details ${code ? '' : 'open'}><summary>First run</summary>
@@ -20,7 +21,7 @@ export function guide(code = false, stage: Stage = 'grab') {
            : stage === 'sleigh'
              ? '<p>Use Top to line up the fingers around a gift. Lower the tool near the middle of the box, close, then lift high enough to clear the side rails. Release over empty space and raise before crossing back.</p>'
              : `<ol>
- <li>Free shows the cabinet and its illuminated task sign. Switch to Front for a closer view or Top to line up the jaws. Click a visible surface to measure it. A point on the fur is on the outside of the toy.</li>
+ <li>Free shows the cabinet. The amber sign shows the task and updates as you play. Switch to Front for a closer view or Top to line up the jaws. Click a visible surface to measure it. A point on the fur is on the outside of the toy.</li>
  <li>Open the jaws and move above Mochi, the plush reindeer with antlers. Inspect from another view before lowering. Keep the fingers on opposite sides.</li>
  <li>Close and check both finger forces. Lift in a small step. If Mochi slips, open the jaws, raise the arm and try a different angle or height.</li>
  <li>Move over the ${stage === 'express' ? 'open car' : stage === 'chimney' ? 'chimney' : 'chute'}, open the jaws and lift clear. If Mochi rests on the rim, guide him farther in. The game stops and saves your points automatically.</li>
@@ -56,7 +57,7 @@ export function guide(code = false, stage: Stage = 'grab') {
  <p>Choose New run and Today’s layout for the daily challenge. It changes at midnight UTC. After a run, Copy layout link starts a friend at the same position. The link never includes your score or commands.</p>
  <p>Each local run allows 180 seconds of simulation or 500 commands. Winning earns up to 1,000 points. The penalty is 2 points per simulated second, 1 per 20 mm of tool travel and 5 per newton-second above 5 N on the more heavily loaded finger. Unfinished runs score zero.</p>
  <p>On supported desktop devices WebGPU adds contact shading and portrait focus. The matte deck keeps the tool shadow visible without mirror images. The footer identifies the active graphics API. Video export uses the selected camera. On capable WebGPU browsers clips up to 40 seconds can export at 1600 × 1000 and 50 fps. Longer runs use a smaller video to limit memory.</p>
- <p>Mochi landing in the chute plays a soft chime. After a stable delivery you get a prize ticket with your points. Turn off Workshop jazz in Scenes to keep only the sound effects. Mute sound silences everything, including new video exports. The reduced motion setting on your device replaces the fireworks and counter with a still ticket.</p>
+ <p>Mochi landing in the chute plays a soft chime. After a stable delivery you get a prize ticket with your points. Click the jukebox on the left shelf or choose Jukebox in the header. Select a record to play it. Pause music to keep only sound effects. Mute sound silences everything, including new video exports. The reduced motion setting on your device replaces the fireworks and counter with a still ticket.</p>
  <p>The latest 20 completed takes are stored in this browser when storage is available. My runs reconstructs a take using the versioned commands, layout and physics. When you watch an older zero-point run, the game checks for missed deliveries. Download corrected run saves a new copy if one is found. The original stays intact. Export a run to keep it or share it. Recordings exclude your desktop, camera, microphone and prompts.</p>
  </details>
  <details><summary>What is simulated?</summary>

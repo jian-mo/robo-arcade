@@ -2,14 +2,20 @@ import * as T from 'three'
 import spec from '../assets/panda.json'
 import url from '../assets/panda.bin?url'
 import type { Part } from '../core/protocol'
-import { add, box, standard } from './geometry'
+import { add, box, standard, texture } from './geometry'
 
 export async function buildArm(groups: Record<Part, T.Group>) {
   const response = await fetch(url)
   if (!response.ok) throw Error('Unable to load the Panda model')
   const data = await response.arrayBuffer()
   const colors = ['#f3f6f5', '#bdcdd2', '#22222c', '#46e5b5', '#5096ae'].map((c) => new T.Color(c))
-  const material = new T.MeshStandardMaterial({ vertexColors: true, metalness: 0.22, roughness: 0.32 })
+  const material = new T.MeshPhysicalMaterial({
+    vertexColors: true,
+    metalness: 0.16,
+    roughness: 0.345,
+    clearcoat: 0.22,
+    clearcoatRoughness: 0.265,
+  })
   for (const [key, [byte, count, n]] of Object.entries(spec.meshes)) {
     const attr = new Float32Array(count * 9)
     const shorts = new Int16Array(data, byte, count * 5)
@@ -30,7 +36,45 @@ export async function buildArm(groups: Record<Part, T.Group>) {
     geom.setIndex(new T.BufferAttribute(index, 1))
     add(groups[key as Part], geom, material, [0, 0, 0])
   }
+  // Match the shallow taper of the Panda hand. Local +X faces the player
+  // at zero yaw, while local +Z points down towards the jaws.
+  const decal = texture(768, 168, (c) => {
+    c.beginPath()
+    c.roundRect(2, 2, 764, 164, 34)
+    c.fillStyle = '#85152a'
+    c.fill()
+    c.beginPath()
+    c.roundRect(11, 11, 746, 146, 26)
+    c.strokeStyle = '#f4cf86'
+    c.lineWidth = 6
+    c.stroke()
+    c.fillStyle = '#fff6d6'
+    c.font = '1000 100px Nunito'
+    c.textAlign = 'center'
+    c.fillText('SANTA 2027', 384, 120, 593)
+    for (const x of [56, 712]) {
+      c.beginPath()
+      for (let n = 0; n < 10; n++) {
+        const a = (n * Math.PI) / 5 - Math.PI / 2,
+          r = n % 2 ? 12 : 27
+        c.lineTo(x + r * Math.cos(a), 84 + r * Math.sin(a))
+      }
+      c.fill()
+    }
+  })
+  const badge = add(
+    groups.hand,
+    new T.PlaneGeometry(0.089, 0.0195),
+    new T.MeshStandardMaterial({ map: decal, alphaTest: 0.45, roughness: 0.58 }),
+    [0.01824, 0, 0.043],
+  )
+  badge.quaternion.setFromRotationMatrix(
+    new T.Matrix4().makeBasis(new T.Vector3(0, -1, 0), new T.Vector3(0, 0, -1), new T.Vector3(1, 0, 0)),
+  )
+  badge.rotateX(-0.0175)
+  badge.castShadow = false
   const rubber = standard('#393037', 0.93)
   for (const group of [groups.left_finger, groups.right_finger])
     box(group, [0, 0.004, 0.0445], [0.018, 0.008, 0.018], rubber, 0.001)
+  return badge
 }

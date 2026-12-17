@@ -1,5 +1,6 @@
+import { selection } from './jukebox'
 import { musicEnabled } from '../core/presentation'
-import { tune, mixMusic } from '../core/music'
+import { mixMusic } from '../core/music'
 import { gameInfo } from '../core/stages'
 import { HZ, type Frame } from '../core/protocol'
 import type { Film } from '../core/film'
@@ -26,7 +27,19 @@ export async function encode(
   const last = frames.length - 1
   const finish = frames[last].tick
   const won = frames[last].phase === 'won'
-  const song = withSound && musicEnabled ? tune(frames[0].stage) : undefined
+  // Only an explicit video export needs a whole recording decoded in memory.
+  const record = selection()
+  let song: AudioBuffer | undefined
+  if (withSound && musicEnabled && record.level > 0) {
+    try {
+      const res = await fetch(record.url, { signal })
+      if (!res.ok) throw Error('Track unavailable')
+      song = await new OfflineAudioContext(2, 1, RATE).decodeAudioData(await res.arrayBuffer())
+    } catch {
+      signal.throwIfAborted()
+    }
+  }
+  const channels = song?.numberOfChannels ?? 1
   const events = withSound ? rewardEvents(frames) : []
   const tail = won ? FINALE_SECONDS : events.length ? 0.85 : 0.48
   const count = Math.ceil((finish * FPS) / HZ) + Math.round(FPS * tail) + 1
@@ -111,7 +124,7 @@ export async function encode(
       output.addVideoTrack(source, { frameRate: FPS })
       let audio: InstanceType<typeof AudioBufferSource> | undefined
       if (withSound && typeof AudioBuffer !== 'undefined') {
-        const audioConfig = { numberOfChannels: 1, sampleRate: RATE }
+        const audioConfig = { numberOfChannels: channels, sampleRate: RATE }
         const codecName =
           codec === 'avc' && (await canEncodeAudio('aac', audioConfig))
             ? 'aac'
@@ -119,7 +132,7 @@ export async function encode(
               ? 'opus'
               : undefined
         if (codecName) {
-          audio = new AudioBufferSource({ codec: codecName, bitrate: 96000 })
+          audio = new AudioBufferSource({ codec: codecName, bitrate: channels === 2 ? 160000 : 96000 })
           output.addAudioTrack(audio)
         }
       }
@@ -131,12 +144,22 @@ export async function encode(
           // quarter-second buffers avoid allocating three minutes of audio.
           if (audio && i % 10 === 0) {
             const block = new AudioBuffer({
-              numberOfChannels: 1,
+              numberOfChannels: channels,
               sampleRate: RATE,
               length: (Math.min(10, count - i) * RATE) / FPS,
             })
-            mixBlock(block.getChannelData(0), (i * RATE) / FPS, events)
-            if (song) mixMusic(block.getChannelData(0), (i * RATE) / FPS, song, (finish * RATE) / HZ)
+            for (let ch = 0; ch < channels; ch++) {
+              const dst = block.getChannelData(ch)
+              mixBlock(dst, (i * RATE) / FPS, events)
+              if (song)
+                mixMusic(
+                  dst,
+                  (i * RATE) / FPS,
+                  song.getChannelData(ch),
+                  (finish * RATE) / HZ,
+                  record.level,
+                )
+            }
             await audio.add(block)
           }
           await source.add(i / FPS, 1 / FPS)
@@ -189,10 +212,14 @@ export async function encode(
     recorder.start(1000)
     if (mixer && bus && song) {
       const node = mixer.createBufferSource()
-      node.buffer = mixer.createBuffer(1, song.length, RATE)
-      node.buffer.copyToChannel(song, 0)
+      node.buffer = song
       node.loop = true
-      node.connect(bus)
+      const gain = mixer.createGain()
+      gain.gain.value = record.level
+      gain.gain.setValueAtTime(record.level, mixer.currentTime + Math.max(0, finish / HZ - 0.31))
+      gain.gain.linearRampToValueAtTime(0, mixer.currentTime + finish / HZ)
+      node.connect(gain)
+      gain.connect(bus)
       node.start()
       node.stop(mixer.currentTime + finish / HZ)
     }

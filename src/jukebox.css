@@ -1,0 +1,273 @@
+#jukebox svg {
+  display: block;
+  color: var(--gold);
+}
+#jukebox.spinning svg {
+  color: #9df6dc;
+}
+#jukebox.spinning {
+  background: #ffffff12;
+}
+@media (max-width: 1360px) {
+  #jukebox span {
+    display: none;
+  }
+  .mast .right #jukebox {
+    padding-inline: 6px;
+  }
+}
+@media (max-width: 850px) {
+  .mast .right #jukebox {
+    padding-inline: 2px;
+  }
+}
+@media (max-width: 390px) {
+  .mast .right #jukebox {
+    min-width: 28px;
+  }
+}
+/* This drawer stays exactly inside the control bay, including portrait mode. */
+#modal:has(#records) {
+  position: fixed;
+  inset: var(--dock-top) auto auto var(--dock-left);
+  margin: 0;
+  width: var(--dock-width);
+  height: var(--dock-height);
+  max-height: none;
+  max-width: none;
+  background: #fffaee;
+  box-shadow: inset 0 0 0 2px #e2bd7e;
+  overflow: auto;
+  overscroll-behavior: contain;
+  container-type: size;
+}
+#modal:has(#records)::backdrop {
+  background: transparent;
+}
+#modal:has(#records) .dialogtop {
+  background: #173d34;
+  color: #ffdf9f;
+  padding: 7px 14px 7px 20px;
+  box-shadow: 0 3px 0 #d1a461;
+}
+#modal:has(#records) #dismiss {
+  color: #fff8e3;
+}
+#modal:has(#records) #dialogContent {
+  padding: 0;
+}
+#records {
+  padding: clamp(9px, 3cqh, 22px) 5.5cqw;
+  display: grid;
+  gap: clamp(9px, 2.6cqh, 22px);
+  line-height: 1.22;
+}
+.listening {
+  display: grid;
+  place-items: center;
+  gap: 2.5cqh;
+}
+#sleeve {
+  width: min(62cqw, 34cqh);
+  aspect-ratio: 1;
+  position: relative;
+  margin-right: min(15cqw, 8cqh);
+  isolation: isolate;
+}
+#sleeve:before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: 3% -33% 3% 39%;
+  background: radial-gradient(
+    circle,
+    #efe2c1 2%,
+    #ad3032 2.5% 27%,
+    #1e2420 28% 40%,
+    #343836 41%,
+    #1d211f 42% 60%,
+    #303330 61%,
+    #161917 62%
+  );
+  border-radius: 50%;
+  box-shadow: 1px 6px 10px #47281b38;
+}
+#sleeve img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  box-shadow: 0 6px 11px #391d163d;
+  border-radius: 3px;
+}
+.liner {
+  text-align: center;
+  display: grid;
+  gap: 5px;
+  max-width: 96%;
+}
+#discState {
+  color: #82501a;
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+}
+#discTitle {
+  font: 900 clamp(17px, 6cqw, 23px)/1.1 Nunito;
+  text-wrap: balance;
+}
+.discControls {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+}
+#records button {
+  margin: 0;
+}
+#records #discPlay {
+  border-radius: 50%;
+  width: 42px;
+  height: 42px;
+  flex: none;
+  padding: 0;
+}
+#records label,
+#discPercent {
+  font-size: 13px;
+  font-weight: 800;
+  margin: 0;
+}
+#discPercent {
+  min-width: 4ch;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+#discVolume {
+  accent-color: #a8223e;
+  min-width: 35px;
+  flex: 1;
+  cursor: pointer;
+}
+#discTimeline {
+  display: flex;
+  gap: 9px;
+  align-items: center;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  font-weight: 750;
+}
+#discSeek {
+  flex: 1;
+  min-width: 25px;
+  cursor: pointer;
+  accent-color: #15634f;
+}
+@container (height < 350px) {
+  #records #discTimeline {
+    display: none;
+  }
+}
+.songList {
+  display: grid;
+  gap: 6px;
+}
+#records button[data-record] {
+  display: grid;
+  grid-template-columns: 29px 1fr auto;
+  padding: 9px 10px;
+  gap: 9px;
+  text-align: left;
+  white-space: normal;
+  font-size: 14px;
+  line-height: 1.14;
+  background: #f2ead6;
+  color: #14382e;
+  border-radius: 8px;
+  min-height: 48px;
+}
+#records button[data-record]:hover {
+  background: #ebd4a6;
+}
+#records button[data-record][aria-pressed='true'] {
+  background: #154538;
+  color: #fff9e7;
+}
+.songList b {
+  background: #fbd180;
+  color: #562907;
+  line-height: 28px;
+  text-align: center;
+  border-radius: 5px;
+  font-size: 13px;
+}
+.songList small {
+  display: block;
+  font-weight: 550;
+  margin-top: 3px;
+  font-size: 12px;
+}
+.songList em {
+  font: 700 12px Nunito;
+  font-variant-numeric: tabular-nums;
+}
+@container (height < 602px) {
+  .listening {
+    grid-template-columns: 32% 1fr;
+    gap: 6cqw;
+  }
+  .liner {
+    text-align: left;
+  }
+  #sleeve {
+    width: min(25cqw, 22cqh);
+  }
+  #records {
+    gap: 10px;
+    padding: 12px 4cqw;
+  }
+}
+@container (height < 435px) {
+  #modal:has(#records) .dialogtop {
+    padding: 1px 10px 1px 16px;
+  }
+  #modal:has(#records) .dialogtop h2 {
+    font-size: 18px;
+  }
+  #records button[data-record] {
+    padding: 6px 8px;
+    min-height: 40px;
+    font-size: 13px;
+  }
+  #sleeve {
+    width: min(22cqw, 16cqh);
+  }
+  .songList small {
+    display: none;
+  }
+  #records {
+    padding: 10px 4cqw;
+    gap: 7px;
+  }
+  #records #discPlay {
+    width: 36px;
+    height: 36px;
+  }
+  #discTitle {
+    font-size: 16px;
+  }
+}
+@container (height < 320px) {
+  #discState {
+    display: none;
+  }
+  #records {
+    gap: 5px;
+  }
+  #records button[data-record] {
+    min-height: 34px;
+    padding: 3px 6px;
+  }
+  .songList {
+    gap: 3px;
+  }
+}

@@ -1,6 +1,11 @@
 import { readFileSync, writeFileSync } from 'node:fs'
 const notice = [
   [
+    'Jukebox · After the Last Customer Leaves and December Window Seat, Gemini-generated music and artwork. These recordings and artwork are separate from the Apache-2.0 code license.',
+    null,
+    'https://github.com/jian-mo/robo-arcade/blob/main/ART.md',
+  ],
+  [
     'Panda arm meshes and modified robot model · MuJoCo Menagerie, Google DeepMind and Franka contributors',
     'public/licenses/panda.txt',
     'https://github.com/google-deepmind/mujoco_menagerie/tree/c78175e250ba36b0c131b8886bdce64eb77bb22a/franka_emika_panda',
