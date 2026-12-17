@@ -33,6 +33,8 @@ Each public score must survive a fresh MuJoCo simulation. Human, AI and Open are
 
 ## Design the next game
 
+Use the **Scenes** menu in the game to suggest a challenge, browse proposals or visit this repository. Changes go through a playtest and code review before they reach the shared game.
+
 [Pitch a scene](https://github.com/jian-mo/robo-arcade/issues/new?template=scene.yml) · [Vote with 👍](https://github.com/jian-mo/robo-arcade/issues?q=is%3Aissue%20is%3Aopen%20label%3Ascene%20sort%3Areactions-%2B1-desc) · [Share a playtest](https://github.com/jian-mo/robo-arcade/issues/new?template=playtest.yml) · [Report a physics problem](https://github.com/jian-mo/robo-arcade/issues/new?template=physics.yml)
 
 A sketch, a goal and one funny way it could go wrong are enough. The [contributor guide](CONTRIBUTING.md) covers playtesting, scene design, review and release.
