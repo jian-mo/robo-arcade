@@ -21,17 +21,34 @@ export function validated(input: unknown): Command {
       if (!(tool ? [5, 20, 50] : [1, 3, 10]).includes(v.step)) throw Error('Invalid motion step')
       if (
         !Array.isArray(v.axes) ||
-        v.axes.length !== (tool ? 4 : 7) ||
-        !v.axes.some((n) => n !== 0) ||
+        (tool ? ![4, 6].includes(v.axes.length) : v.axes.length !== 7) ||
+        (v.jaw !== undefined && v.jaw !== 1 && v.jaw !== -1) ||
+        (!v.jaw && !v.axes.some((n) => n !== 0)) ||
         !Array.from(v.axes).every((n) => n === -1 || n === 0 || n === 1)
       )
         throw Error('Invalid motion axes')
-      return { op: 'drive', mode: v.mode, step: v.step, axes: [...v.axes] }
+      return {
+        op: 'drive',
+        mode: v.mode,
+        step: v.step,
+        axes: [...v.axes],
+        ...(v.jaw ? { jaw: v.jaw } : {}),
+      }
     }
     case 'move':
       if (!Array.isArray(v.xyz) || v.xyz.length !== 3) throw Error('Move needs three coordinates')
+      if (v.tilt !== undefined && (!Array.isArray(v.tilt) || v.tilt.length !== 2))
+        throw Error('Provide pitch and roll together')
       return {
         op: 'move',
+        ...(v.tilt
+          ? {
+              tilt: [bounded(v.tilt[0], -80, 80, 'Pitch'), bounded(v.tilt[1], -80, 80, 'Roll')] as [
+                number,
+                number,
+              ],
+            }
+          : {}),
         xyz: [0, 1, 2].map((i) => bounded(v.xyz[i], workspace[i][0], workspace[i][1], 'XYZ'[i])) as Vec,
         yaw: bounded(v.yaw, -90, 90, 'Yaw'),
       }
@@ -60,13 +77,18 @@ export function parseProgram(text: string): Command[] {
     const nums = args.map((n) => (/^[+-]?(?:\d+(?:\.\d*)?|\.\d+)$/.test(n) ? Number(n) : NaN))
     let cmd: Command
     try {
-      if (name === 'move' && (nums.length === 3 || nums.length === 4))
-        cmd = { op: 'move', xyz: nums.slice(0, 3) as Vec, yaw: nums[3] ?? 0 }
+      if (name === 'move' && [3, 4, 6].includes(nums.length))
+        cmd = {
+          op: 'move',
+          xyz: nums.slice(0, 3) as Vec,
+          yaw: nums[3] ?? 0,
+          ...(nums.length === 6 ? { tilt: [nums[4], nums[5]] as [number, number] } : {}),
+        }
       else if (name === 'grip' && nums.length === 1) cmd = { op: 'grip', mm: nums[0] }
       else if (name === 'joint' && nums.length === 2)
         cmd = { op: 'joint', joint: nums[0], degrees: nums[1] }
       else if (name === 'wait' && nums.length === 1) cmd = { op: 'wait', ms: nums[0] }
-      else throw Error('Use MOVE x y z [yaw], GRIP mm, JOINT n degrees or WAIT ms')
+      else throw Error('Use MOVE x y z [yaw [pitch roll]], GRIP mm, JOINT n degrees or WAIT ms')
       if (result.length >= 32) throw Error('At most 32 instructions per program')
       result.push(validated(cmd))
     } catch (error) {
@@ -86,13 +108,15 @@ export function describe(cmd: Command) {
       return cmd.axes
         .map((n, i) =>
           n
-            ? (cmd.mode === 'tool' ? ['X', 'Y', 'Z', 'Yaw'][i] : 'J' + (i + 1)) + (n > 0 ? '+' : '−')
+            ? (cmd.mode === 'tool' ? ['X', 'Y', 'Z', 'Yaw', 'Pitch', 'Roll'][i] : 'J' + (i + 1)) +
+              (n > 0 ? '+' : '−')
             : '',
         )
+        .concat(cmd.jaw === 1 ? 'Open' : cmd.jaw === -1 ? 'Close' : '')
         .filter(Boolean)
         .join('  ')
     case 'move':
-      return 'MOVE ' + [...cmd.xyz, cmd.yaw].map((n) => +n.toFixed(1)).join(' ')
+      return 'MOVE ' + [...cmd.xyz, cmd.yaw, ...(cmd.tilt ?? [])].map((n) => +n.toFixed(1)).join(' ')
     case 'joint':
       return 'JOINT ' + cmd.joint + ' ' + cmd.degrees
     case 'grip':

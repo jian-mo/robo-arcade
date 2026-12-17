@@ -1,6 +1,6 @@
 import type { Stage } from './stages'
 export const premise =
-  'It’s Christmas Eve, 2026. Santa plans to retire and hire Robo-Santa for 2027. Mochi has talked him into one last contest. Ten challenges, one robot arm. Will a human or an AI take the reins?'
+  'It’s Christmas Eve, 2026. Santa plans to retire and hire Robo-Santa for 2027. Mochi has persuaded him to stay if the humans win. Ten challenges, one robot arm.'
 export const dispatch: Record<Stage, string> = {
   bell: 'Santa hangs up his hat. Mochi rings for a contest.',
   grab: 'Mochi pops out by the sorting gate. It’s jammed.',

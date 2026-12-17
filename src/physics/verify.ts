@@ -9,8 +9,9 @@ import { ORIGINAL_RULES, RULES, type Frame, type Evidence } from '../core/protoc
 function replay(mj: MainModule, record: Evidence, sample?: (f: Frame) => void, review = false) {
   const sim = new Simulation(mj, record.seed, review ? RULES : record.schema, record.stage)
   try {
+    if (sample) sim.enableSound()
     let idx = 0
-    sample?.(sim.frame())
+    sample?.(sim.soundFrame())
     while (true) {
       if (review && sim.status === 'won') break
       while (idx < record.commands.length && record.commands[idx].tick === sim.ticks)
@@ -19,7 +20,7 @@ function replay(mj: MainModule, record: Evidence, sample?: (f: Frame) => void, r
       if (sim.status !== 'playing') throw Error('Replay terminated early')
       sim.advance()
       if (sample && sim.ticks % 20 === 0 && sim.ticks < record.ticks && !(review && sim.done))
-        sample(sim.frame())
+        sample(sim.soundFrame())
     }
     sim.end()
     if (
@@ -30,7 +31,7 @@ function replay(mj: MainModule, record: Evidence, sample?: (f: Frame) => void, r
           sim.frame().score !== record.score))
     )
       throw Error('Replay did not match recorded outcome')
-    sample?.(sim.frame())
+    sample?.(sim.soundFrame())
     return sim.evidence(review ? record.elapsedMs : 0)
   } finally {
     sim.dispose()

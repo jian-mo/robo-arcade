@@ -5,11 +5,17 @@ test.beforeEach(async ({ page }) => {
     throw err
   })
   await page.goto('./')
+  await page.locator('#humanPilot').click()
   await expect(page.locator('#status')).toHaveText('Ready', { timeout: 35000 })
 })
 test('phone rotations leave all manual controls reachable with the stage in view', async ({
   page,
 }, info) => {
+  await expect(page.locator('#mini')).toBeHidden()
+  await page.locator('#inset').tap()
+  await page.setViewportSize({ width: 844, height: 390 })
+  await expect(page.locator('#mini')).toBeVisible()
+  await page.locator('#inset').tap()
   for (const [width, height] of [
     [390, 844],
     [320, 568],
@@ -89,8 +95,16 @@ test('a touch-only player can lift and deliver with the pad in portrait and land
   await expect(page.locator('#tx')).toHaveText('-120')
   await page.setViewportSize({ width: 844, height: 390 })
   await step(50)
-  await tap('#close')
-  await expect(page.locator('#status')).toHaveText('Moving')
+  const adjustGrip = async (sel: string) => {
+    for (let i = 0; i < 11; i++) {
+      await tap(sel)
+      await page.waitForTimeout(210)
+      // Delivery may finish as soon as the jaws clear the plush.
+      if (sel === '#open' && (await page.locator('#outcome').isVisible())) break
+      await expect(page.locator('#status')).toHaveText('Live')
+    }
+  }
+  await adjustGrip('#close')
   await expect(page.locator('#status')).toHaveText('Live')
   await move('r')
   await move('r')
@@ -99,7 +113,7 @@ test('a touch-only player can lift and deliver with the pad in portrait and land
   await expect
     .poll(async () => Math.abs(Number(await page.locator('#tx').textContent()) - 180))
     .toBeLessThan(4)
-  await tap('#open')
+  await adjustGrip('#open')
   await expect(page.locator('#outcome')).toContainText('Mochi delivered!', { timeout: 18000 })
   console.log('Touch-only delivery', await page.locator('#outcome h3').textContent())
   await page.screenshot({ path: info.outputPath('touch-win.png') })

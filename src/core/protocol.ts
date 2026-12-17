@@ -12,11 +12,11 @@ export const MAX_COMMANDS = 500
 export const DEG = Math.PI / 180
 export type Vec = [number, number, number]
 export const clamp = (x: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, x))
-export type Drive = { op: 'drive'; mode: 'tool' | 'joints'; axes: number[]; step: number }
+export type Drive = { op: 'drive'; mode: 'tool' | 'joints'; axes: number[]; step: number; jaw?: -1 | 1 }
 export type Command =
   | Drive
   | { op: 'release' }
-  | { op: 'move'; xyz: Vec; yaw: number }
+  | { op: 'move'; xyz: Vec; yaw: number; tilt?: [number, number] }
   | { op: 'joint'; joint: number; degrees: number }
   | { op: 'grip'; mm: number }
   | { op: 'wait'; ms: number }
@@ -33,7 +33,11 @@ export type Evidence = {
   status: Status
   score: number
 }
+export type MaterialSound = 'plush' | 'parcel' | 'wood' | 'pin' | 'glass' | 'metal' | 'bell' | 'pad'
+export type Strike = { material: MaterialSound; strength: number }
+export type SoundStep = { tick: number; arm: number; jaw: number; roll: number; hits: Strike[] }
 export type Frame = {
+  sounds?: SoundStep[]
   stage: Stage
   mechanism: number
   cargo?: Float32Array
@@ -42,6 +46,8 @@ export type Frame = {
   bodies: Float32Array
   tool: Vec
   yaw: number
+  pitch: number
+  roll: number
   joints: number[]
   grip: number
   force: [number, number]

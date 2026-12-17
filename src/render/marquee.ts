@@ -20,7 +20,7 @@ export function installMarquee(parent: T.Group) {
   )
   face.castShadow = face.receiveShadow = false
   let last = ''
-  function paint(label: string, success: boolean) {
+  function paint(label: string, success: boolean, align: number) {
     c.save()
     // Smoked glass over a fixed-pitch amber display. Keep a continuous
     // underprint so the words survive mipmapping at phone resolution.
@@ -44,27 +44,30 @@ export function installMarquee(parent: T.Group) {
     c.letterSpacing = '5px'
     c.shadowColor = success ? '#ffc850' : '#ff791b'
     c.fillStyle = success ? '#fff3b3' : '#ffca70'
+    const center = width / 2 + align * 235
+    const span = align ? 1420 : 1570
     c.shadowBlur = 20
-    c.fillText(label, width / 2, height / 2 + 4, 1570)
+    c.fillText(label, center, height / 2 + 4, span)
     c.shadowBlur = 6
-    c.fillText(label, width / 2, height / 2 + 4, 1570)
+    c.fillText(label, center, height / 2 + 4, span)
     c.shadowBlur = 0
     // A brass diamond and two graduated rules echo the cabinet mouldings.
-    for (const side of [-1, 1]) {
-      c.save()
-      c.translate(width / 2 + side * 900, height / 2)
-      c.fillStyle = '#efaa56'
-      for (const dir of [-1, 1]) {
-        c.fillRect(dir > 0 ? 35 : -82, -2, 47, 4)
-        c.fillRect(dir > 0 ? 33 : -70, 7, 37, 2)
-        c.fillRect(dir > 0 ? 33 : -70, -9, 37, 2)
+    if (!align)
+      for (const side of [-1, 1]) {
+        c.save()
+        c.translate(width / 2 + side * 900, height / 2)
+        c.fillStyle = '#efaa56'
+        for (const dir of [-1, 1]) {
+          c.fillRect(dir > 0 ? 35 : -82, -2, 47, 4)
+          c.fillRect(dir > 0 ? 33 : -70, 7, 37, 2)
+          c.fillRect(dir > 0 ? 33 : -70, -9, 37, 2)
+        }
+        c.rotate(Math.PI / 4)
+        c.fillRect(-15, -15, 30, 30)
+        c.fillStyle = '#fff4ba'
+        c.fillRect(-8, -8, 16, 16)
+        c.restore()
       }
-      c.rotate(Math.PI / 4)
-      c.fillRect(-15, -15, 30, 30)
-      c.fillStyle = '#fff4ba'
-      c.fillRect(-8, -8, 16, 16)
-      c.restore()
-    }
     c.shadowBlur = 0
     c.fillStyle = '#13070469'
     for (let x = 0; x < width; x += 8) c.fillRect(x, 16, 1.7, height - 32)
@@ -72,10 +75,10 @@ export function installMarquee(parent: T.Group) {
     c.restore()
     board.needsUpdate = true
   }
-  return (frame: Frame) => {
+  return (frame: Frame, align: number) => {
     const label = signMessage(frame)
-    if (label === last) return
-    last = label
-    paint(label, frame.phase === 'won')
+    if (label + align === last) return
+    last = label + align
+    paint(label, frame.phase === 'won', align)
   }
 }

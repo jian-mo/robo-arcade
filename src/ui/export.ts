@@ -1,3 +1,4 @@
+import { foleyTrack } from '../core/foley'
 import { selection } from './jukebox'
 import { musicEnabled } from '../core/presentation'
 import { mixMusic } from '../core/music'
@@ -5,8 +6,7 @@ import { gameInfo } from '../core/stages'
 import { HZ, type Frame } from '../core/protocol'
 import type { Film } from '../core/film'
 import { blend } from './timeline'
-import { RATE, mixBlock, rewardEvents, soundFor } from '../core/sound'
-import { paintWin, FINALE_SECONDS } from './celebration'
+import { RATE, mixBlock, rewardEvents } from '../core/sound'
 
 /** Encode the recorded physics timeline, never the desktop or microphone.
  * VideoEncoder gets explicit timestamps and bounded backpressure. A separate
@@ -17,7 +17,7 @@ export async function encode(
   draw: (frame: Frame) => HTMLCanvasElement,
   signal: AbortSignal,
   progress: (fraction: number) => void,
-  { withSound, still }: { withSound: boolean; still: boolean },
+  { withSound }: { withSound: boolean },
 ) {
   const { width, height, fps: FPS, bitrate } = film
   const c = document.createElement('canvas')
@@ -41,7 +41,13 @@ export async function encode(
   }
   const channels = song?.numberOfChannels ?? 1
   const events = withSound ? rewardEvents(frames) : []
-  const tail = won ? FINALE_SECONDS : events.length ? 0.85 : 0.48
+  const sound = foleyTrack(withSound ? frames.flatMap((f) => f.sounds ?? []) : [])
+  function renderSound(dst: Float32Array, start: number) {
+    mixBlock(dst, start, events)
+    const pcm = sound(dst.length)
+    for (let i = 0; i < dst.length; i++) dst[i] += pcm[i]
+  }
+  const tail = won ? 1.68 : events.length ? 0.85 : 0.48
   const count = Math.ceil((finish * FPS) / HZ) + Math.round(FPS * tail) + 1
   // Freeze the physical scene at the final tick. Only the after-game effects
   // animate from this point on. Keep exported evidence on the original clock.
@@ -61,8 +67,6 @@ export async function encode(
         freeze.getContext('2d', { alpha: false })!.drawImage(c, 0, 0)
       }
     } else ctx.drawImage(freeze, 0, 0)
-    if (won && tick >= finish)
-      paintWin(ctx, width, height * 0.93, (tick - finish) / HZ, frame.score, still, frame.stage)
     ctx.save()
     ctx.scale(width / 960, height / 600)
     ctx.fillStyle = '#092e28f5'
@@ -148,9 +152,12 @@ export async function encode(
               sampleRate: RATE,
               length: (Math.min(10, count - i) * RATE) / FPS,
             })
+            let effects: Float32Array | undefined
             for (let ch = 0; ch < channels; ch++) {
               const dst = block.getChannelData(ch)
-              mixBlock(dst, (i * RATE) / FPS, events)
+              if (ch === 0) renderSound(dst, (i * RATE) / FPS)
+              else dst.set(effects!)
+              if (ch === 0 && channels > 1) effects = dst.slice()
               if (song)
                 mixMusic(
                   dst,
@@ -184,7 +191,7 @@ export async function encode(
   const stream = c.captureStream(FPS)
   let mixer: AudioContext | undefined,
     bus: MediaStreamAudioDestinationNode | undefined,
-    nextTone = 0
+    nextBlock = 0
   try {
     if (withSound && typeof AudioContext !== 'undefined') {
       try {
@@ -226,15 +233,14 @@ export async function encode(
     for (let i = 0; i < count && !error; i++) {
       const t = performance.now()
       render(i)
-      if (mixer && bus) {
-        while (nextTone < events.length && events[nextTone].at <= i / FPS) {
-          const samples = soundFor(events[nextTone++].cue)
-          const node = mixer.createBufferSource()
-          node.buffer = mixer.createBuffer(1, samples.length, RATE)
-          node.buffer.copyToChannel(samples, 0)
-          node.connect(bus)
-          node.start()
-        }
+      if (mixer && bus && i % 10 === 0) {
+        const node = mixer.createBufferSource()
+        node.buffer = mixer.createBuffer(1, (Math.min(10, count - i) * RATE) / FPS, RATE)
+        renderSound(node.buffer.getChannelData(0), (i * RATE) / FPS)
+        node.connect(bus)
+        const start = Math.max(mixer.currentTime, nextBlock)
+        node.start(start)
+        nextBlock = start + node.buffer.duration
       }
       await new Promise((resolve) =>
         setTimeout(resolve, Math.max(0, 1000 / FPS - (performance.now() - t))),

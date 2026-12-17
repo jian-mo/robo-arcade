@@ -1,15 +1,11 @@
 // Local view preference. Never enters physics or the command stream.
-export let musicEnabled = true
+export let musicEnabled = false
 export function setMusic(enabled: boolean) {
   musicEnabled = enabled
-  try {
-    localStorage.setItem('arcade.music', enabled ? '1' : '0')
-  } catch {}
   window.dispatchEvent(new Event('arcade-music'))
 }
 export let quiet = false
 try {
-  musicEnabled = localStorage.getItem('arcade.music') !== '0'
   quiet = localStorage.getItem('arcade.clean') === '1'
 } catch {}
 if (typeof location !== 'undefined') {

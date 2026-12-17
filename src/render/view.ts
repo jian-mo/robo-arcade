@@ -9,6 +9,8 @@ import { buildReindeer } from './reindeer'
 import { fabrics } from './textiles'
 import { compliance } from './compression'
 import { optics } from './optics'
+import { chuteStage } from '../core/delivery'
+import { returnSlide } from './delivery'
 import { freeCamera } from './free-camera'
 import { buildCabinet } from './cabinet'
 import { solidDeck } from '../physics/workshop'
@@ -96,7 +98,7 @@ export async function createView(
     guides.add(arrow)
     return arrow
   })
-  let inset = false
+  let inset = !mini.hidden
   const secondary = new T.PerspectiveCamera(57, 1, 0.005, 4)
   marker.visible = markerRim.visible = false
   let active: T.Camera = camera
@@ -183,9 +185,19 @@ export async function createView(
     renderer.setSize(w, h, false)
     adjust()
   }
-  function draw(f: Frame) {
+  // Construct the lower shelf once. It shares the room lights and toy meshes.
+  const delivery = returnSlide(scene, velboa)
+  function draw(f: Frame, finale?: number) {
+    delivery.set.visible = !quiet && chuteStage(f.stage)
     badge.visible = !quiet
-    marquee(f)
+    marquee(
+      f,
+      inset && !exporting && view === 'free'
+        ? mini.parentElement?.classList.contains('swap')
+          ? 1
+          : -1
+        : 0,
+    )
     for (let i = 0; i < bodies.length; i++) {
       const g = groups[bodies[i]],
         j = i * 7,
@@ -195,6 +207,9 @@ export async function createView(
     }
     animateMochi()
     springs?.update(f)
+    // Below the deck only. Never cut or move the player's camera.
+    if (finale !== undefined && delivery.set.visible && view !== 'portrait')
+      delivery.update(finale, groups)
     plush.copy(groups.mochi.position)
     shadow.visible =
       plush.z > arena.table &&

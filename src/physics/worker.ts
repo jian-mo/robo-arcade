@@ -21,7 +21,7 @@ const strideMs = (1000 * STRIDE) / HZ
 
 function paint() {
   if (!sim) return
-  const frame = sim.frame(queue.length)
+  const frame = sim.soundFrame(queue.length)
   post({ type: 'frame', frame }, [frame.bodies.buffer as ArrayBuffer])
   if (sim.done && !reported) {
     reported = true
@@ -73,6 +73,7 @@ function onRequest(msg: Request, mj: Awaited<ReturnType<typeof load>>) {
     timer = undefined
     sim?.dispose()
     sim = new Simulation(mj, msg.seed, undefined, msg.stage)
+    sim.enableSound()
     queue = []
     reported = false
     paused = false

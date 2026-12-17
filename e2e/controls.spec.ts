@@ -8,6 +8,7 @@ test('held keys and buttons move smoothly, brake and retain a compact replay', a
   const errors: string[] = []
   page.on('pageerror', (e) => errors.push(e.message))
   await page.goto('./')
+  await page.locator('#humanPilot').click()
   const status = page.locator('#status')
   await expect(status).toHaveText('Ready')
   const x = async () => Number(await page.locator('#tx').textContent())
@@ -64,8 +65,17 @@ test('held keys and buttons move smoothly, brake and retain a compact replay', a
 })
 test('a stalled input tab cannot keep the arm driving', async ({ page }) => {
   await page.goto('./')
+  await page.locator('#humanPilot').click()
   const status = page.locator('#status')
   await expect(status).toHaveText('Ready')
+  await expect(page.locator('#loading')).toBeHidden()
+  // Begin the stall after the canvas and keyboard focus have settled.
+  await page.evaluate(
+    () =>
+      new Promise<void>((resolve) =>
+        requestAnimationFrame(() => requestAnimationFrame(() => resolve())),
+      ),
+  )
   await page.keyboard.down('d')
   await expect(status).toHaveText('Moving')
   await page.evaluate(() => {
@@ -88,4 +98,71 @@ test('a stalled input tab cannot keep the arm driving', async ({ page }) => {
   await page.keyboard.press('Escape')
   await page.keyboard.up('a')
   await expect(status).toHaveText('Live')
+})
+
+test('keyboard wrist axes and grip taps preserve tool position', async ({ page }) => {
+  await page.goto('./')
+  await page.locator('#humanPilot').click()
+  await expect(page.locator('#loading')).toBeHidden()
+  for (const [key, id, angle] of [
+    ['i', 'pitch', '5°'],
+    ['l', 'roll', '5°'],
+    ['k', 'pitch', '0°'],
+    ['j', 'roll', '0°'],
+  ]) {
+    await page.keyboard.press(key)
+    await expect(page.locator('#' + id)).toHaveText(angle)
+    await expect(page.locator('#status')).toHaveText('Live')
+  }
+  await expect(page.locator('#tx')).toHaveText('-65')
+  await page.keyboard.press('p')
+  await expect(page.locator('#gap')).toHaveText('75.0')
+  await page.keyboard.down('p')
+  await page.waitForTimeout(410)
+  await page.keyboard.up('p')
+  await expect(page.locator('#status')).toHaveText('Live')
+  const gap = Number(await page.locator('#gap').innerText())
+  expect(gap).toBeLessThan(70)
+  expect(gap).toBeGreaterThan(1)
+  await page.keyboard.press('o')
+  await expect.poll(async () => Number(await page.locator('#gap').innerText())).toBeGreaterThan(gap + 2)
+})
+
+test('Shift changes gear mid-drive, preserves separate joint settings and records speed changes', async ({
+  page,
+}, info) => {
+  await page.goto('./')
+  await page.locator('#humanPilot').click()
+  const status = page.locator('#status')
+  await expect(status).toHaveText('Ready')
+  const selected = async (key: string, step: number) =>
+    expect(page.locator(`[data-${key}="${step}"]`)).toHaveAttribute('aria-pressed', 'true')
+  await page.keyboard.press('Shift')
+  await selected('step', 50)
+  await page.keyboard.press('Shift')
+  await selected('step', 5)
+  await expect(status).toHaveText('Ready')
+  await page.keyboard.down('d')
+  await expect(status).toHaveText('Moving')
+  await page.keyboard.press('Shift')
+  await selected('step', 20)
+  await expect(page.locator('[data-jog=d]')).toHaveClass(/held/)
+  await expect.poll(async () => Number(await page.locator('#tx').textContent())).toBeGreaterThan(-35)
+  await page.keyboard.up('d')
+  await expect(status).toHaveText('Live')
+  await page.locator('[data-mode=joints]').click()
+  await page.keyboard.press('Shift')
+  await selected('deg', 10)
+  await page.locator('[data-mode=tool]').click()
+  await selected('step', 20)
+  await page.locator('#end').click()
+  const pending = page.waitForEvent('download')
+  await page.getByRole('button', { name: 'Download run' }).click()
+  const path = info.outputPath('gears.json')
+  await (await pending).saveAs(path)
+  const record = parseRecord(readFileSync(path, 'utf8'))
+  expect(
+    record.commands.flatMap(({ command }) => (command.op === 'drive' ? [command.step] : [])),
+  ).toEqual([5, 20])
+  execFileSync(process.execPath, ['--import', 'tsx', 'scripts/verify.ts', path])
 })

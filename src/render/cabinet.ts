@@ -11,6 +11,8 @@ import { workshop } from './workshop'
 import { add, box, oval, solid, standard, texture, tube } from './geometry'
 import { Christmas, tabletopRadio, gold, lacquer, mergeDecor } from './holiday'
 import { installMarquee } from './marquee'
+import { walnut } from './finishes'
+import { benchTools } from './bench'
 import { playFelt } from './deck'
 import radioURL from '../assets/jukebox.webp'
 import manhattanURL from '../assets/manhattan.webp'
@@ -28,8 +30,9 @@ export async function buildCabinet(scene: T.Scene, full: boolean, cloth: ReturnT
   const floorMat = playFelt()
   const chrome = gold(),
     pearl = lacquer('#245444'),
-    red = lacquer('#ac1020'),
     pine = lacquer('#074038')
+  const timber = walnut()
+  timber.color.setRGB(1.85, 1.92, 1.72)
   const mint = lacquer('#008479'),
     recess = standard('#102630', 0.48, 0.14)
   const cool = solid('#9cffe5'),
@@ -100,17 +103,14 @@ export async function buildCabinet(scene: T.Scene, full: boolean, cloth: ReturnT
   tube(rimGroup, rim(half - 0.003, 0.071), 0.00145, cool, true)
   tube(rimGroup, rim(half - 0.003, 0.021), 0.00175, mint, true)
   for (const sign of [-1, 1]) {
-    box(trim, [0.318, sign * 0.41, 0.072], [0.86, 0.042, 0.068], pine, 0.014)
-    box(trim, [0.318, sign * 0.405, 0.107], [0.86, 0.026, 0.01], chrome, 0.004)
-    box(trim, [0.318, sign * 0.393, 0.11], [0.86, 0.004, 0.005], warm)
-    box(trim, [0.403, sign * 0.419, 0.126], [0.68, 0.033, 0.026], red, 0.007)
-    box(trim, [0.403, sign * 0.419, 0.14], [0.675, 0.009, 0.003], chrome, 0.001)
-    for (let i = 0; i < 9; i++) {
-      oval(trim, [0.094 + i * 0.076, sign * 0.403, 0.126], [0.004, 0.002, 0.004], warm, 10)
+    box(trim, [0.318, sign * 0.419, 0.069], [0.86, 0.048, 0.083], timber, 0.006)
+    for (const x of [0.207, 0.644]) {
+      box(trim, [x, sign * 0.419, 0.111], [0.032, 0.043, 0.002], chrome, 0.001)
+      oval(trim, [x, sign * 0.419, 0.112], [0.0048, 0.0048, 0.0016], pine, 12)
     }
   }
-  box(trim, [0.735, 0, 0.048], [0.034, 0.851, 0.108], red, 0.008)
-  box(trim, [0.756, 0, 0.053], [0.014, 0.794, 0.068], pine, 0.006)
+  box(trim, [0.735, 0, 0.048], [0.034, 0.851, 0.108], timber, 0.008)
+  box(trim, [0.756, 0, 0.053], [0.014, 0.794, 0.068], timber, 0.006)
   const marquee = installMarquee(g)
   for (const s of [-1, 1]) oval(trim, [0.7635, s * 0.376, 0.053], [0.003, 0.006, 0.006], chrome, 14)
   for (const sign of [-1, 1])
@@ -125,6 +125,7 @@ export async function buildCabinet(scene: T.Scene, full: boolean, cloth: ReturnT
     oval(trim, [0.166, k * 0.092, 0.119], [0.0025, 0.0037, 0.0037], chrome, 12)
   const shop = new T.Group()
   Christmas(shop, env)
+  benchTools(shop, timber, chrome)
   const radio = tabletopRadio(shop, jacket)
   const { velboa, knit } = await cloth
   const parcel = prizeParcel(shop, velboa, knit)
@@ -188,7 +189,7 @@ export async function buildCabinet(scene: T.Scene, full: boolean, cloth: ReturnT
   const make: ToyMaker = (id) =>
     stuffedFriend(id, (full ? 0.32 : 0.18) * (id === 'bunny' ? 1.25 : 1), velboa.clone(), knit.clone())
   let pose = workshop(props, stage, make)
-  const update = (frame: Frame) => {
+  const update = (frame: Frame, align: number) => {
     shop.visible = !quiet
     if (stage !== frame.stage || wasQuiet !== quiet) {
       const changed = stage !== frame.stage
@@ -211,7 +212,7 @@ export async function buildCabinet(scene: T.Scene, full: boolean, cloth: ReturnT
     }
     parcel(frame)
     pose(frame)
-    marquee(frame)
+    marquee(frame, align)
   }
   return { playMeshes, radio, shadow, key, marquee: update }
 }

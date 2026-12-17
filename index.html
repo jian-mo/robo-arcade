@@ -7,13 +7,13 @@
     <title>Robo Grab · Robo Arcade · Christmas 2026</title>
     <meta
       name="description"
-      content="Santa’s retiring. Can you beat Robo-Santa to the sleigh keys? Play ten robot arm games and challenge a friend to beat your replay."
+      content="Santa’s retiring! Can you beat the robot arm and convince him to stay? Play ten robot arm games and challenge a friend to beat your replay."
     />
     <meta property="og:site_name" content="Robo Arcade" />
     <meta property="og:title" content="Robo Grab · Christmas 2026" />
     <meta
       property="og:description"
-      content="Santa’s retiring. Who gets the sleigh keys? Humans vs AI in ten robot arm games."
+      content="Santa’s retiring! Can you beat the robot arm and convince him to stay? Humans vs AI in ten robot arm games."
     />
     <meta property="og:type" content="website" />
     <meta property="og:image" content="https://robo-grab.vercel.app/robo-grab-2027.jpg" />
@@ -74,7 +74,7 @@
             id="scene"
             aria-label="Live 3D arena. Click a visible point to measure its coordinates."
           ></canvas>
-          <canvas id="celebration" aria-hidden="true" hidden></canvas>
+          <output id="celebration" hidden></output>
           <button
             id="camToggle"
             class="float"
@@ -117,17 +117,16 @@
             <i data-icon="Maximize"></i>
           </button>
           <div class="overlays">
-            <button id="inset" aria-label="Inset" aria-pressed="false" title="Second camera">
+            <button id="inset" aria-label="Inset" aria-pressed="true" title="Second camera">
               <i data-icon="PictureInPicture2"></i><span>Inset</span>
             </button>
             <button id="guides" aria-label="Guides" aria-pressed="false" title="Tool and command target">
               <i data-icon="Crosshair"></i><span>Guides</span>
             </button>
           </div>
-          <button id="mini" hidden aria-label="Swap with second camera"><span>Wrist</span></button>
+          <button id="mini" aria-label="Swap with second camera"><span>Wrist</span></button>
           <button
             id="moveInset"
-            hidden
             title="Move inset to other corner"
             aria-label="Move inset to other corner"
           >
@@ -140,16 +139,22 @@
           <div class="measure" id="chuteNotice" role="status" hidden></div>
           <div id="opponent" role="status" hidden></div>
           <div id="stageState" hidden></div>
-          <div id="loading" role="status" aria-live="polite">
+          <dialog id="loading" aria-labelledby="loaderText">
             <div class="shopMark" aria-hidden="true"><img src="./mochi.svg" alt="" /></div>
-            <strong id="loaderText">Who gets the sleigh keys?</strong>
-            <p id="openingStory">Santa’s retiring. Can you beat Robo-Santa?</p>
+            <strong id="loaderText"
+              ><span>Santa’s retiring!</span> Can you beat the robot arm and convince him to
+              stay?</strong
+            >
+            <div id="pilotChoice" role="group" aria-label="Choose your side">
+              <button id="humanPilot"><i data-icon="UserRound"></i>Human</button>
+              <button id="robotPilot"><i data-icon="Bot"></i>Robot</button>
+            </div>
             <div id="startup">
               <progress id="loadMeter" max="8" aria-label="Opening the shop"></progress>
-              <span id="loadStep">Loading Robo Arcade…</span>
+              <span role="status" id="loadStep">Loading Robo Arcade…</span>
             </div>
             <button hidden id="reload">Reload</button>
-          </div>
+          </dialog>
         </div>
         <div class="telemetry">
           <div>
@@ -217,7 +222,7 @@
           <fieldset id="inputs" disabled>
             <div id="tool">
               <div class="row">
-                <h3>Step size</h3>
+                <h3 title="Tap Shift to change speed">Step <kbd>Shift</kbd></h3>
                 <div class="switch">
                   <button data-step="5" aria-pressed="false">5</button
                   ><button data-step="20" aria-pressed="true">20</button
@@ -240,6 +245,14 @@
                   <button data-jog="s" aria-label="Move forward, S">
                     <i data-icon="ArrowDown"></i><kbd>S</kbd>
                   </button>
+                  <button class="tilt" data-jog="j" aria-label="Roll left, J">Roll ←<kbd>J</kbd></button>
+                  <button class="tilt" data-jog="l" aria-label="Roll right, L">
+                    Roll →<kbd>L</kbd>
+                  </button>
+                  <button class="tilt" data-jog="k" aria-label="Pitch down, K">
+                    Pitch ↓<kbd>K</kbd>
+                  </button>
+                  <button class="tilt" data-jog="i" aria-label="Pitch up, I">Pitch ↑<kbd>I</kbd></button>
                 </div>
                 <div class="vertical">
                   <button data-jog="r"><i data-icon="ChevronsUp"></i>Raise <kbd>R</kbd></button>
@@ -249,7 +262,10 @@
               <div class="yaw">
                 <button data-jog="q" aria-label="Turn left 10 degrees">
                   <i data-icon="RotateCcw"></i><kbd>Q</kbd></button
-                ><span>Yaw <output id="yaw">0°</output></span
+                ><span class="attitude"
+                  ><span>Yaw <output id="yaw">0°</output></span
+                  ><span>Pitch <output id="pitch">0°</output></span
+                  ><span>Roll <output id="roll">0°</output></span></span
                 ><button data-jog="e" aria-label="Turn right 10 degrees">
                   <i data-icon="RotateCw"></i><kbd>E</kbd>
                 </button>
@@ -272,6 +288,12 @@
                     <label
                       >Yaw °<input name="yaw" type="number" required min="-90" max="90" value="0"
                     /></label>
+                    <label
+                      >Pitch °<input name="pitch" type="number" required min="-80" max="80" value="0"
+                    /></label>
+                    <label
+                      >Roll °<input name="roll" type="number" required min="-80" max="80" value="0"
+                    /></label>
                   </div>
                   <button class="primary" type="submit">Move arm</button>
                 </form>
@@ -279,7 +301,7 @@
             </div>
             <div id="joints" hidden>
               <div class="row">
-                <h3>Step size</h3>
+                <h3 title="Tap Shift to change speed">Step <kbd>Shift</kbd></h3>
                 <div class="switch">
                   <button data-deg="1" aria-pressed="false">1°</button
                   ><button data-deg="3" aria-pressed="true">3°</button
@@ -305,8 +327,9 @@
             <div class="gripper">
               <h3>Gripper</h3>
               <div class="gripbuttons">
-                <button id="open"><i data-icon="UnfoldHorizontal"></i>Open <kbd>O</kbd></button
-                ><button id="close" class="primary">
+                <button id="open" title="Tap to open 5 mm. Hold to keep opening.">
+                  <i data-icon="UnfoldHorizontal"></i>Open <kbd>O</kbd></button
+                ><button id="close" title="Tap to close 5 mm. Hold to keep closing." class="primary">
                   <i data-icon="FoldHorizontal"></i>Close <kbd>P</kbd>
                 </button>
               </div>

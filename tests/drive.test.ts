@@ -122,3 +122,70 @@ test('visual interpolation never mutates a simulator snapshot and handles quater
     assert.deepEqual(m.bodies.slice(3, 7), a.bodies.slice(3, 7))
   })
 })
+
+test('pitch, roll and six-axis poses keep the calibrated tool point and replay', () => {
+  fixture((s) => {
+    const start = s.frame().tool
+    for (const axis of [4, 5]) {
+      const axes = [0, 0, 0, 0, 0, 0]
+      axes[axis] = 1
+      s.command({ ...drive, axes })
+      s.command({ op: 'release' })
+      advance(s, 80)
+      const f = s.frame()
+      assert.ok(Math.abs((axis === 4 ? f.pitch : f.roll) - 5) < 0.2, JSON.stringify([f.pitch, f.roll]))
+      assert.ok(Math.hypot(...start.map((p, i) => p - f.tool[i])) < 0.5)
+    }
+    s.command({ op: 'move', xyz: [-65, 20, 175], yaw: 10, tilt: [-10, 12] })
+    advance(s, 160)
+    const f = s.frame()
+    assert.ok(
+      Math.abs(f.pitch + 10) < 0.15 && Math.abs(f.roll - 12) < 0.15 && Math.abs(f.yaw - 10) < 0.15,
+    )
+  })
+})
+test('jaw jog taps are incremental and a hold can stop at a partial opening', () => {
+  fixture((s) => {
+    const close: Drive = { ...drive, axes: [0, 0, 0, 0], jaw: -1 }
+    s.command(close)
+    s.command({ op: 'release' })
+    advance(s, 45)
+    assert.ok(Math.abs(s.frame().grip - 75) < 0.25)
+    s.command(close)
+    advance(s, 43)
+    s.command({ op: 'release' })
+    advance(s, 60)
+    const gap = s.frame().grip
+    assert.ok(gap > 36 && gap < 50, String(gap))
+    s.command({ ...close, jaw: 1 })
+    s.command({ op: 'release' })
+    advance(s, 55)
+    assert.ok(Math.abs(s.frame().grip - gap - 5) < 0.3)
+  })
+  assert.throws(() => validated({ ...drive, jaw: 2 }))
+  assert.throws(() => validated({ op: 'move', xyz: [0, 0, 140], yaw: 0, tilt: [100, 1] }))
+})
+
+test('gears increase translation and rotation speeds without changing the wrist tap angle', () => {
+  let previous = [0, 0]
+  for (const step of [5, 20, 50]) {
+    fixture((s) => {
+      const wrist = { ...drive, step, axes: [0, 0, 0, 0, 1, 0] }
+      s.command(wrist)
+      s.command({ op: 'release' })
+      advance(s, 60)
+      assert.ok(Math.abs(s.frame().pitch - 5) < 0.2)
+      const x = s.frame().tool[0]
+      s.command({ ...wrist, axes: [1, 0, 0, 0, 1, 0] })
+      advance(s, 28)
+      const delta = [s.frame().tool[0] - x, s.frame().pitch - 5]
+      assert.ok(
+        delta.every((v, i) => v > previous[i] + 1),
+        JSON.stringify([previous, delta]),
+      )
+      previous = delta
+      s.command({ op: 'release' })
+      advance(s, 40)
+    })
+  }
+})

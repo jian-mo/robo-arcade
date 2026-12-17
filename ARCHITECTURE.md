@@ -28,7 +28,13 @@ keyboard / pointer / program
 
 The view consumes read-only snapshots. `ui/timeline.ts` interpolates positions and quaternion components for display with an 18 ms buffer. The controller, contact measurements, command log and score never consume a rendered pose.
 
-WebGPU runs a secondary, critically damped spring response on the fleece. Loads from the simulated finger pads drive local compression. WebGL 2 can render the same rigid poses and compliant joints without those visual dents. On capable desktop devices the perspective cameras also use depth-based contact shading and a restrained bloom pass. The close-up alone uses depth of field. An optional inset renders a second camera in a scissored region. Small screens use a lower fiber count and skip the expensive post-processing passes.
+WebGPU runs a secondary, critically damped spring response on the fleece. Loads from the simulated finger pads drive local compression. WebGL 2 can render the same rigid poses and compliant joints without those visual dents. On capable desktop devices the perspective cameras also use depth-based contact shading and a restrained bloom pass. The close-up alone uses depth of field. A wrist inset uses a scissored region at the bottom right. It starts on for desktop and off on compact screens. An explicit choice survives orientation changes.
+
+### Sound and deliveries
+
+The browser samples joint and jaw velocity and normal force by body pair every 10 ms. An optional read-only collector sends the steps with each live or replay frame. A deterministic 48 kHz synthesizer renders the motor, gripper, rolling ball and material impacts for the speakers and video encoder. Server scoring never consumes the audio stream. Music starts off on every visit.
+
+After a chute win, the return slide runs beneath the workbench. The camera stays put and the score appears immediately. This decoration starts after the final MuJoCo tick and never changes the recorded evidence. Small screens use a lower fiber count and skip the expensive post-processing passes.
 
 The front camera keeps a stable projection and a stationary, softly lit window behind the fingers. High-contrast decoration stays outside the play area. The high-roughness felt has no planar reflection. Shadows, the faint grid, the contrasting chute rim, printed label and distance markings provide depth and orientation. Wide shows the train, fir garlands, shop millwork and street. Only the exterior street uses a background picture. The interior is modeled in 3D.
 
@@ -36,7 +42,7 @@ Each finger reports normal force. The sensor panel bins pad contacts into a 4 ×
 
 ## Win and recording
 
-The simulated chute sensor checks the torso’s horizontal position against the actual opening. Its center must sit more than 40 mm below the deck and the head center must be below the rim. Each 10 ms sample checks for a contact above 0.03 N between any arm part and any plush part. A continuous half second inside, clear of the arm, wins. The jaw opening, earlier lift and motion at the bottom of the tray do not affect eligibility. The player sees guidance for a rim or held toy. The first free arrival starts the landing sound. The final win triggers the score ticket and optional fireworks. A separate lift indicator records 100 ms of bilateral contact with the torso center more than 40 mm above the deck.
+The simulated chute sensor checks the torso’s horizontal position against the actual opening. Its center must sit more than 40 mm below the deck and the head center must be below the rim. Each 10 ms sample checks for a contact above 0.03 N between any arm part and any plush part. A continuous half second inside, clear of the arm, wins. The jaw opening, earlier lift and motion at the bottom of the tray do not affect eligibility. The player sees guidance for a rim or held toy. The first free arrival starts the landing sound. The final win displays the score without changing cameras. A separate lift indicator records 100 ms of bilateral contact with the torso center more than 40 mm above the deck.
 
 A run file has the rules version `arcade/1.1.0`, layout, tick-stamped executed commands, total ticks, status, score and elapsed milliseconds. `src/physics/verify.ts` parses the bounded file, creates a fresh simulation, replays the commands at their recorded ticks and rejects a mismatched score or outcome. Changing contacts, controller timing or score semantics requires a new compatible replay version. Replays sample physics at 25 Hz plus the final tick and render interpolated poses.
 
@@ -44,7 +50,7 @@ The v1.0.0 reader preserves the old scoring implementation. A previously unsucce
 
 The free camera bounds the orbit, height and target within the cabinet scene. Dragging suppresses pointer measurement. It keeps a separate pose across preset changes. Export freezes the chosen composition. Daily challenges use the UTC day and a deterministic public layout number. A link can select a seed but cannot trigger a motion or submit a score.
 
-Video exports use the chosen camera. WebCodecs uses explicit frame timestamps, bounded audio blocks and encoder backpressure. A secondary canvas handles the overlay and the MediaRecorder fallback. Live and exported effects share the same deterministic note synthesis and particle trajectories. The ticket extends a successful film by 3.2 seconds without adding simulated time. Switching to another run or scrubbing stops the previous effects.
+Video exports use the chosen camera. WebCodecs uses explicit frame timestamps, bounded audio blocks and encoder backpressure. A secondary canvas handles the overlay and the MediaRecorder fallback. Live and exported effects share the same deterministic sound synthesis. The final frame holds for the short reward chord without adding simulated time. Switching to another run or scrubbing stops the previous effects.
 
 ## Scenes and competition
 

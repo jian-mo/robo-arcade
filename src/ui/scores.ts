@@ -2,7 +2,6 @@ import type { Stage } from '../core/stages'
 import { challengeURL, gameHome } from '../core/challenge'
 import {
   validId,
-  validPilot,
   nickname,
   type Entry,
   type Pilot,
@@ -37,10 +36,12 @@ function remember(name: string, value: string) {
 const slot = (stage: Stage, seed: number, pilot: Pilot) => [stage, seed, pilot].join('.')
 export const mine = (e: Entry) => recall('id.' + slot(e.stage, e.seed, e.pilot)) === e.id
 export const lastNickname = () => nickname(recall('name')) ?? ''
-export const lastPilot = () => {
-  const pilot = recall('pilot')
-  return validPilot(pilot) ? pilot : 'Open'
+// This choice belongs to the current player on a shared cabinet.
+let pilotChoice: Pilot = 'Open'
+export const choosePilot = (pilot: Pilot) => {
+  pilotChoice = pilot
 }
+export const lastPilot = () => pilotChoice
 export function publicGame(stage: Stage, layout: number) {
   return challengeURL(new URL(gameHome), layout, stage)
 }
@@ -115,7 +116,7 @@ export async function postScore(run: Evidence, name: string, pilot: Pilot) {
     key,
   })
   remember('name', result.entry.nickname)
-  remember('pilot', pilot)
+  choosePilot(pilot)
   remember('id.' + slotId, result.entry.id)
   window.dispatchEvent(new Event('new-standings'))
   return result

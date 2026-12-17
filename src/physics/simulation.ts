@@ -1,10 +1,11 @@
 import type { MainModule, MjModel, MjData, DoubleBuffer } from '@mujoco/mujoco'
 import { props, trainCount, downPins, crowned } from './missions.ts'
+import { Acoustics } from './acoustics.ts'
 import { sceneXML } from './scene.ts'
 import { inWagon, motor, packedCount, taskDims } from './workshop.ts'
 import { isStage, type Stage } from '../core/stages.ts'
 import { chuteState } from './chute.ts'
-import { InverseKinematics } from './ik.ts'
+import { InverseKinematics, tiltOf, tilted } from './ik.ts'
 import { validated, describe } from '../core/commands.ts'
 import {
   arena,
@@ -35,6 +36,7 @@ import {
 type Path = { knots: Float64Array[]; duration: number; hold: number; start: number; goal?: Vec }
 type Jog = {
   cmd: Drive
+  gap: number
   origin: number[]
   start: number
   held: boolean
@@ -52,6 +54,13 @@ export class Simulation {
   private d: MjData
   private ik: InverseKinematics
   private contact: DoubleBuffer
+  private acoustics?: Acoustics
+  enableSound() {
+    this.acoustics = new Acoustics(this.stage)
+  }
+  soundFrame(pending = 0): Frame {
+    return { ...this.frame(pending), sounds: this.acoustics?.take() }
+  }
   private active: Path | null = null
   private jog: Jog | null = null
   private log: Entry[] = []
@@ -187,14 +196,19 @@ export class Simulation {
         const here = cabinet(this.d.site_xpos),
           turn = this.yaw(),
           dist = distance(here, cmd.xyz)
-        const via = Math.ceil(Math.max(1, dist / 18, Math.abs(turn - cmd.yaw) / 8))
+        const [p, r] = tiltOf(this.d.site_xmat)
+        const tiltDistance = cmd.tilt ? Math.hypot(cmd.tilt[0] - p, cmd.tilt[1] - r) : 0
+        const via = Math.ceil(Math.max(1, dist / 18, Math.abs(turn - cmd.yaw) / 8, tiltDistance / 5))
         const knots = [from]
         let motion = 0
         for (let i = 1; i <= via; i++) {
           const t = i / via
           const xyz = here.map((p, k) => p + (cmd.xyz[k] - p) * t) as Vec
           const prior = knots[i - 1]
-          const joints = this.ik.solve(prior, xyz, turn + (cmd.yaw - turn) * t)
+          const attitude = cmd.tilt
+            ? tilted(p + (cmd.tilt[0] - p) * t, r + (cmd.tilt[1] - r) * t)
+            : undefined
+          const joints = this.ik.solve(prior, xyz, turn + (cmd.yaw - turn) * t, attitude)
           if (!joints) throw Error('Point outside reach. Try a closer point or a smaller rotation.')
           const next = from.slice()
           next.set(joints)
@@ -204,7 +218,8 @@ export class Simulation {
           knots.push(next)
         }
         const duration = Math.ceil(
-          HZ * Math.max(0.14, dist / 225, motion / 1.0, Math.abs(cmd.yaw - turn) / 70),
+          HZ *
+            Math.max(0.14, dist / 225, motion / 1.0, Math.abs(cmd.yaw - turn) / 70, tiltDistance / 50),
         )
         return { start, duration, knots, hold: 155, goal: cmd.xyz }
       }
@@ -216,9 +231,19 @@ export class Simulation {
     const ctrl = this.d.ctrl as Float64Array
     const ref = this.ik.reference(ctrl)
     const origin =
-      cmd.mode === 'tool' ? [...cabinet(ref.p), ref.yaw] : Array.from(ctrl.slice(0, 7), (v) => v / DEG)
+      cmd.mode === 'tool'
+        ? [...cabinet(ref.p), ref.yaw, ...(cmd.axes.length === 6 ? tiltOf(ref.rotation) : [])]
+        : Array.from(ctrl.slice(0, 7), (v) => v / DEG)
     const chord = this.driving
-    this.jog = { cmd, origin, start: this.tick, held: true, chord, rotation: ref.rotation }
+    this.jog = {
+      cmd,
+      origin,
+      gap: ctrl[7] * 2000,
+      start: this.tick,
+      held: true,
+      chord,
+      rotation: ref.rotation,
+    }
     this.target = null
     this.message = describe(cmd)
   }
@@ -251,12 +276,32 @@ export class Simulation {
     const ramp = chord ? 0.02 : 0.06
     const elapsed = t < ramp ? (t * t) / (2 * ramp) : t - ramp * 0.5
     const s = Math.min(elapsed / period, held ? Infinity : 1)
+    // Preserve four-axis replay timing. New wrist commands use increasing
+    // angular rates with the same tap angle at every translation speed.
+    const turn =
+      tool && axes.length === 6
+        ? Math.min(elapsed / (step === 5 ? 0.3 : step === 20 ? 0.15 : 0.11), held ? Infinity : 1)
+        : s
+    if (cmd.jaw) {
+      // A tap requests 5 mm. A held key accelerates to 90 mm/s.
+      const travel = held ? 50 * elapsed + 40 * Math.max(0, elapsed - 0.1) : Math.min(5, 50 * elapsed)
+      const opening = clamp(jog.gap + cmd.jaw * travel, 0, 80)
+      this.d.ctrl[7] = opening / 2000
+      if (!axes.some(Boolean)) {
+        if (opening === 0 || opening === 80 || (!held && travel >= 5)) this.jog = null
+        return
+      }
+    }
     const norm = Math.max(1, Math.hypot(...(tool ? axes.slice(0, 3) : axes)))
     let limited = false
     const goal = origin.map((a, i) => {
-      const delta = axes[i] * (tool && i === 3 ? 10 : step / norm)
-      const value = a + delta * s
-      const [lo, hi] = tool ? workspace[i] : [ranges[i][0] / DEG + 0.6, ranges[i][1] / DEG - 0.6]
+      const delta = axes[i] * (tool && i >= 3 ? (i === 3 ? 10 : 5) : step / norm)
+      const value = a + delta * (tool && i >= 3 ? turn : s)
+      const [lo, hi] = tool
+        ? i >= 4
+          ? [-80, 80]
+          : workspace[i]
+        : [ranges[i][0] / DEG + 0.6, ranges[i][1] / DEG - 0.6]
       // A joint move may already have placed the wrist beyond a soft Cartesian
       // limit. Allow travel back in bounds without snapping any other axis.
       const constrained = clamp(value, Math.min(a, lo), Math.max(a, hi))
@@ -265,7 +310,9 @@ export class Simulation {
     })
     const point = goal.slice(0, 3) as Vec
     const next = tool
-      ? this.ik.solve(this.d.ctrl, point, goal[3] - origin[3], jog.rotation)
+      ? axes[4] || axes[5]
+        ? this.ik.solve(this.d.ctrl, point, goal[3], tilted(goal[4], goal[5]))
+        : this.ik.solve(this.d.ctrl, point, goal[3] - origin[3], jog.rotation)
       : new Float64Array(goal.map((a) => a * DEG))
     // Do not accumulate a large actuator target behind a blocked fingertip
     // or allow a discontinuous IK branch change at the edge of the workspace.
@@ -280,7 +327,10 @@ export class Simulation {
     }
     this.d.ctrl.set(next)
     if (tool) this.target = point
-    if (limited || (!held && s >= 1)) {
+    const tapDone =
+      (!tool || !axes.slice(0, 3).some(Boolean) || s >= 1) &&
+      (tool ? !axes.slice(3).some(Boolean) || turn >= 1 : s >= 1)
+    if (limited || (!held && tapDone)) {
       this.jog = null
       if (limited) this.message = 'Motion blocked · at limit'
     }
@@ -306,7 +356,8 @@ export class Simulation {
       if (!this.jog.chord && this.tick - this.jog.start <= 0.115 * HZ) {
         this.jog.held = false
       } else {
-        this.brake(0.018)
+        if (this.jog.cmd.axes.some(Boolean)) this.brake(0.018)
+        else this.jog = null
       }
     } else {
       this.active = this.path(cmd)
@@ -358,12 +409,19 @@ export class Simulation {
         const pair = item.geom as Int32Array
         const a = ids[pair[0]],
           b = ids[pair[1]]
+        // Avoid measuring resting deck contacts in headless score checks.
+        if (!this.acoustics && (a === 0 || b === 0) && a !== 10 && b !== 10 && a !== 11 && b !== 11) {
+          item.delete()
+          continue
+        }
+        mj.mj_contactForce(model, d, i, this.contact)
+        const load = Math.abs(this.contact.GetView()[0])
+        this.acoustics?.contact(a, b, load)
         const armOnPlush =
           (a > 0 && a < 12 && b >= 12 && b <= 18) || (b > 0 && b < 12 && a >= 12 && a <= 18)
         const armOnProp = (a > 0 && a < 12 && b > 18) || (b > 0 && b < 12 && a > 18)
         if (this.stage === 'bowling' && (armOnProp || (Math.min(a, b) === 19 && Math.max(a, b) > 19))) {
-          mj.mj_contactForce(model, d, i, this.contact)
-          if (this.contact.GetView()[0] > 0.01) {
+          if (load > 0.01) {
             if (armOnProp && (Math.max(a, b) > 19 || d.qpos[24] > 0.045))
               this.message = 'Foul · start a new run'
             if (!armOnProp) this.struck = true
@@ -371,8 +429,7 @@ export class Simulation {
         }
         if (a !== 10 && a !== 11 && b !== 10 && b !== 11) {
           if (armOnPlush || armOnProp) {
-            mj.mj_contactForce(model, d, i, this.contact)
-            if (Math.abs(this.contact.GetView()[0]) > 0.03) {
+            if (load > 0.03) {
               if (armOnPlush) armTouching = true
               if (armOnProp) touchingProp = true
             }
@@ -381,8 +438,6 @@ export class Simulation {
           continue
         }
         this.contactCount++
-        mj.mj_contactForce(model, d, i, this.contact)
-        const load = Math.abs(this.contact.GetView()[0])
         if (armOnPlush && load > 0.03) armTouching = true
         if (armOnProp && load > 0.03) touchingProp = true
         if (armOnProp && load > 0.35 && (this.stage !== 'star' || Math.max(a, b) === 20)) pressing = true
@@ -415,6 +470,11 @@ export class Simulation {
     } finally {
       contacts.delete()
     }
+    this.acoustics?.step(
+      this.tick,
+      d.qvel,
+      this.stage === 'bell' ? d.qpos[23] : this.stage === 'star' ? d.qpos[30] : 0,
+    )
     this.force = forces
     this.peak = [Math.max(this.peak[0], forces[0]), Math.max(this.peak[1], forces[1])]
     const tool = cabinet(d.site_xpos)
@@ -547,6 +607,7 @@ export class Simulation {
       transforms.set(xyz.subarray(j * 3, j * 3 + 3), i * 7)
       transforms.set(quat.subarray(j * 4, j * 4 + 4), i * 7 + 3)
     }
+    const [pitch, roll] = tiltOf(d.site_xmat)
     const torques = new Float32Array(7)
     torques.set(d.actuator_force.subarray(0, 7))
     return {
@@ -565,6 +626,8 @@ export class Simulation {
       bodies: transforms,
       tool: cabinet(d.site_xpos),
       yaw: this.yaw(),
+      pitch,
+      roll,
       joints: Array.from(d.qpos.slice(0, 7) as Float64Array, (v) => v / DEG),
       grip: 1000 * (d.qpos[7] + d.qpos[8]),
       force: [...this.force],

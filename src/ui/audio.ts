@@ -1,3 +1,5 @@
+import { Foley } from '../core/foley'
+import type { SoundStep } from '../core/protocol'
 import { jukebox } from './jukebox'
 import { RATE, soundFor, type Cue } from '../core/sound'
 import { $, iconButton, notify } from './dom'
@@ -25,13 +27,51 @@ export function arcadeSound() {
     live = active
     player.update(device, live, muted)
   }
-  const visibility = () => background(live)
+  let engine = new Foley()
+  const effects = new Set<AudioBufferSourceNode>()
+  let end = 0
+  function hush() {
+    for (const node of effects) {
+      node.stop()
+      node.disconnect()
+    }
+    effects.clear()
+    engine = new Foley()
+    end = 0
+  }
+  const visibility = () => {
+    if (document.hidden) hush()
+    background(live)
+  }
+  function emit(pcm: Float32Array<ArrayBuffer>, stream = false) {
+    if (!device || device.state !== 'running' || muted || document.hidden) return
+    const ctx = device
+    const node = ctx.createBufferSource()
+    node.buffer = ctx.createBuffer(1, pcm.length, RATE)
+    node.buffer.copyToChannel(pcm, 0)
+    node.connect(ctx.destination)
+    effects.add(node)
+    node.onended = () => {
+      effects.delete(node)
+      node.disconnect()
+    }
+    const now = ctx.currentTime
+    const start = stream && end > now && end < now + 0.15 ? end : now + (stream ? 0.032 : 0)
+    if (stream) end = start + pcm.length / RATE
+    node.start(start)
+  }
+  function motion(steps?: SoundStep[]) {
+    if (!steps?.length || !device || muted || document.hidden) return
+    if (!engine.active && !steps.some((s) => s.arm || s.jaw || s.roll || s.hits.length)) return
+    emit(engine.render(steps), true)
+  }
   document.addEventListener('visibilitychange', visibility)
   function paint() {
     iconButton('sound', muted ? 'VolumeX' : 'Volume2', muted ? 'Enable sound' : 'Mute sound')
   }
   function cancel() {
     background()
+    hush()
     for (const player of active) {
       player.stop()
       player.disconnect()
@@ -91,6 +131,8 @@ export function arcadeSound() {
   paint()
   return {
     background,
+    motion,
+    hush,
     enabled: () => !muted,
     play,
     cancel,

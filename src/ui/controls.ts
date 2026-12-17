@@ -33,9 +33,13 @@ export function controls(
     const tab = document.querySelector<HTMLButtonElement>('[data-mode="' + name + '"]')!
     select('[data-mode]', tab)
   }
+  function tilt() {
+    const f = current()
+    return [Math.round(f?.pitch ?? 0), Math.round(f?.roll ?? 0)] as [number, number]
+  }
   function fill(p: Vec, yaw: number) {
-    const values = [...p, yaw]
-    for (const [i, field] of ['x', 'y', 'z', 'yaw'].entries()) {
+    const values = [...p, yaw, ...tilt()]
+    for (const [i, field] of ['x', 'y', 'z', 'yaw', 'pitch', 'roll'].entries()) {
       const input = form.elements.namedItem(field) as HTMLInputElement
       const next = String(Math.round(values[i]))
       if (input.value !== next) input.value = next
@@ -57,6 +61,10 @@ export function controls(
     f: [0, 0, -1, 0],
     q: [0, 0, 0, 1],
     e: [0, 0, 0, -1],
+    i: [0, 0, 0, 0, 1, 0],
+    k: [0, 0, 0, 0, -1, 0],
+    j: [0, 0, 0, 0, 0, -1],
+    l: [0, 0, 0, 0, 0, 1],
   }
   const jointKeys: Record<string, HTMLButtonElement> = {}
   const toolKeys: Record<string, HTMLButtonElement> = {}
@@ -91,21 +99,21 @@ export function controls(
   all('[data-step]').forEach(
     (b) =>
       (b.onclick = () => {
-        hold.abort()
         mm = Number(b.dataset.step)
         select('[data-step]', b)
+        hold.refresh()
       }),
   )
   all('[data-deg]').forEach(
     (b) =>
       (b.onclick = () => {
-        hold.abort()
         deg = Number(b.dataset.deg)
         select('[data-deg]', b)
+        hold.refresh()
       }),
   )
-  $('open').onclick = () => single({ op: 'grip', mm: 80 })
-  $('close').onclick = () => single({ op: 'grip', mm: 0 })
+  hold.bind($('open'), [])
+  hold.bind($('close'), [])
   form.onsubmit = (e) => {
     e.preventDefault()
     const data = new FormData(form)
@@ -113,6 +121,7 @@ export function controls(
       op: 'move',
       xyz: ['x', 'y', 'z'].map((k) => Number(data.get(k))) as Vec,
       yaw: Number(data.get('yaw')),
+      tilt: [Number(data.get('pitch')), Number(data.get('roll'))],
     })
   }
   $('insert').onclick = () => {
@@ -120,7 +129,7 @@ export function controls(
     if (!f) return
     editor.value +=
       (editor.value.trim() ? '\n' : '') +
-      describe({ op: 'move', xyz: f.tool.map(Math.round) as Vec, yaw: Math.round(f.yaw) })
+      describe({ op: 'move', xyz: f.tool.map(Math.round) as Vec, yaw: Math.round(f.yaw), tilt: tilt() })
     editor.focus()
     editor.scrollTop = editor.scrollHeight
   }
@@ -132,7 +141,32 @@ export function controls(
     }
   }
   $('syntax').onclick = () => guide(true, current()?.stage)
+  // Commit on release so Shift-drag and other keyboard shortcuts retain their meaning.
+  let shifting = false
+  const disarm = () => {
+    shifting = false
+  }
+  window.addEventListener('blur', disarm)
+  document.addEventListener('pointerdown', disarm, true)
+  document.addEventListener('keyup', (e) => {
+    if (e.key !== 'Shift' || !shifting) return
+    disarm()
+    if (
+      e.ctrlKey ||
+      e.metaKey ||
+      e.altKey ||
+      modal.open ||
+      !current() ||
+      mode === 'program' ||
+      (e.target as Element)?.closest('textarea,input,select,[contenteditable]')
+    )
+      return
+    const gears = all(mode === 'tool' ? '[data-step]' : '[data-deg]')
+    const index = gears.findIndex((b) => b.getAttribute('aria-pressed') === 'true')
+    gears[(index + 1) % gears.length].click()
+  })
   document.addEventListener('keydown', (e) => {
+    if (e.key !== 'Shift' && !e.repeat) disarm()
     if (e.ctrlKey || e.metaKey || e.altKey || e.repeat || e.isComposing || modal.open || !current())
       return
     if (e.key === 'Escape') {
@@ -144,8 +178,12 @@ export function controls(
       $<HTMLFieldSetElement>('inputs').disabled
     )
       return
+    if (e.key === 'Shift') {
+      shifting = true
+      return
+    }
     const k = e.key.toLowerCase()
-    if (k === 'o' || k === 'p') $(k === 'o' ? 'open' : 'close').click()
+    if (k === 'o' || k === 'p') hold.key(k, $(k === 'o' ? 'open' : 'close'))
     else if (mode === 'tool' && Object.hasOwn(toolKeys, k)) hold.key(k, toolKeys[k])
     else if (mode === 'joints' && Object.hasOwn(jointKeys, k)) hold.key(k, jointKeys[k])
     else return
@@ -181,6 +219,8 @@ export function controls(
     frame(f: Frame) {
       if (!exact.open && !f.busy) fill(f.tool, f.yaw)
       text('yaw', Math.round(f.yaw) + '°')
+      text('pitch', Math.round(f.pitch) + '°')
+      text('roll', Math.round(f.roll) + '°')
       f.joints.forEach((v, i) => text('joint' + i, v.toFixed(1) + '°'))
     },
   }

@@ -9,6 +9,8 @@ export function heldControls(
   jogging: () => boolean,
   settings: () => Pick<Drive, 'mode' | 'step'>,
 ) {
+  const open = document.getElementById('open') as HTMLButtonElement
+  const close = document.getElementById('close') as HTMLButtonElement
   const bindings = new Map<HTMLButtonElement, number[]>()
   const pressed = new Map<string, HTMLButtonElement>()
   let active = '',
@@ -28,13 +30,15 @@ export function heldControls(
   }
   function update() {
     const { mode, step } = settings()
-    const axes = Array<number>(mode === 'tool' ? 4 : 7).fill(0)
+    const axes = Array<number>(mode === 'tool' ? 6 : 7).fill(0)
     const down = new Set(pressed.values())
     for (const [b, v] of bindings) {
       b.classList.toggle('held', down.has(b))
       if (down.has(b)) v.forEach((n, i) => (axes[i] += n))
     }
-    const signature = axes.some((n) => n !== 0) ? axes.join(',') : ''
+    const jaw = Number(down.has(open)) - Number(down.has(close))
+    const signature =
+      jaw || axes.some((n) => n !== 0) ? [axes.some(Boolean) ? step : 0, ...axes, jaw].join(',') : ''
     if (signature === active) return
     active = signature
     if (!signature) {
@@ -43,7 +47,11 @@ export function heldControls(
       post({ type: pressed.size ? 'stop' : 'release' })
       return
     }
-    post({ type: 'drive', command: { op: 'drive', mode, step, axes } })
+    if (mode === 'tool' && !axes[3] && !axes[4] && !axes[5]) axes.length = 4
+    post({
+      type: 'drive',
+      command: { op: 'drive', mode, step, axes, ...(jaw ? { jaw: jaw > 0 ? 1 : -1 } : {}) },
+    })
     pulse ??= window.setInterval(() => post({ type: 'pulse' }), 70)
   }
   function down(source: string, b: HTMLButtonElement) {
@@ -92,5 +100,11 @@ export function heldControls(
   document.addEventListener('focusin', (e) => {
     if ((e.target as Element)?.closest('input,textarea,select,[contenteditable]')) abort()
   })
-  return { bind, clear, abort, key: (k: string, b: HTMLButtonElement) => down('k' + k, b) }
+  return {
+    bind,
+    clear,
+    abort,
+    refresh: update,
+    key: (k: string, b: HTMLButtonElement) => down('k' + k, b),
+  }
 }

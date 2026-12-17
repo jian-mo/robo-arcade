@@ -52,6 +52,11 @@ export function walnut() {
   })
 }
 
+export function grain() {
+  if (!figure) walnut().dispose()
+  return figure!.image as HTMLCanvasElement
+}
+
 // Small static props beyond the shadow frustum need a contact penumbra.
 // Project onto the shelf alone. Keep it out of the picking hierarchy.
 export function shelfShade(parent: T.Group, p: Vec, w: number, d: number, angle: number) {

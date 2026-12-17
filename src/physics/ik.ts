@@ -1,6 +1,20 @@
 import type { MainModule, MjModel, MjData, DoubleBuffer } from '@mujoco/mujoco'
 import { clamp, DEG, ranges, world, type Vec } from '../core/protocol.ts'
 
+// Yaw is around world Z. Pitch and roll follow the yawed wrist axes.
+// The downward neutral pose is Rx(pi), so a positive pitch swings the
+// fingertip toward the rear and a positive roll swings it to the right.
+export function tiltOf(r: ArrayLike<number>): [number, number] {
+  return [Math.atan2(-r[6], Math.hypot(r[0], r[3])) / DEG, Math.atan2(-r[7], -r[8]) / DEG]
+}
+export function tilted(pitch: number, roll: number) {
+  const c = Math.cos(DEG * pitch),
+    s = Math.sin(DEG * pitch)
+  const u = Math.cos(DEG * roll),
+    v = Math.sin(DEG * roll)
+  return new Float64Array([c, -s * v, -s * u, 0, -u, v, -s, -c * v, -c * u])
+}
+
 /** Damped least-squares, solved in task space. All kinematic trials run on
  * scratch data. The live arm only ever receives bounded actuator targets. */
 export class InverseKinematics {

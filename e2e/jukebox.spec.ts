@@ -5,6 +5,7 @@ test('jukebox loads recordings on demand and stays outside the camera', async ({
     if (/\.(m4a|mp3)$/.test(r.url())) downloads.push(r.url())
   })
   await page.goto('./')
+  await page.locator('#humanPilot').click()
   await expect(page.locator('#status')).toHaveText('Ready')
   const media = page.locator('#recordPlayer')
   const canDecode = await media.evaluate(
@@ -60,6 +61,7 @@ test('jukebox loads recordings on demand and stays outside the camera', async ({
   await page.locator('#sound').click()
   await expect.poll(() => media.evaluate((e: HTMLAudioElement) => e.paused)).toBe(true)
   await page.reload()
+  await page.locator('#humanPilot').click()
   await expect(page.locator('#status')).toHaveText('Ready')
   await page.locator('#jukebox').click()
   await expect(page.locator('#discTitle')).toHaveText('December Window Seat')

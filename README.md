@@ -23,13 +23,13 @@ Choose **Scenes → First Bell**. Hold **F** until the red bell lights up. Relea
 | [Santa’s Sleigh](https://robo-grab.vercel.app/?stage=sleigh&layout=1) | Pack two gifts of different weights and keep both aboard. |
 | [The North Star](https://robo-grab.vercel.app/?stage=star&layout=1) | Seat the star on the tree and ring the bell to send Santa on his way. |
 
-- **Tool** — WASD moves across the table. R and F raise and lower. Q and E turn. O opens the fingers and P closes them. Tap to step or hold to move continuously. Escape stops motion.
+- **Tool** — WASD moves across the table. R and F raise and lower. Q/E turn, I/K pitch and J/L roll. O opens the fingers and P closes them by 5 mm per tap. Hold for continuous motion. At the score, press Enter to continue or R to retry. Tap **Shift** to cycle slow, normal and fast while moving. Tool steps are 5, 20 and 50 mm. Joint steps are 1°, 3° and 10°. Shift-drag still pans the free camera. Escape stops motion.
 - **View** — drag to orbit in Free. Shift-drag to pan, scroll to zoom or pinch on a phone. Switch to Top for alignment or Wrist to check clearance. Click a surface to measure the visible point.
 - **Joints** — Q W E R T Y U decrease joints 1–7. A S D F G H J increase them.
 - **Program** — write up to 32 lines using `MOVE`, `GRIP`, `JOINT` and `WAIT`. Open **How to play** for units, bounds, examples and instructions for computer-use agents.
 - **Replay** — choose **My runs** to watch, change camera, download a JSON recording or save a video where supported. The last 20 takes stay on this device when browser storage is available.
 
-Choose **Jukebox** or tap the jukebox on the left shelf. The first move starts *After the Last Customer Leaves*. Pick *December Window Seat* for the second record. Only the selected recording loads during online play. The standalone HTML includes both recordings. Pause music to keep just game sounds in play, replays and new video exports. The sound button mutes both music and effects. Choose **Scenes → Clean view** to take away the shop backdrop and felt patterns. Compare the [decorated](https://robo-grab.vercel.app/?stage=search&layout=1&clean=0) and [clean](https://robo-grab.vercel.app/?stage=search&layout=1&clean=1) versions with the same layout.
+Choose **Human** or **Robot** to set your suggested scoring category. Robot is for an AI operating the same controls. The lower-right wrist camera can be moved or hidden with **Inset**. Music starts off. Open **Jukebox** and pick *After the Last Customer Leaves* or *December Window Seat*. Only the selected recording loads during online play. The standalone HTML includes both recordings. Pause music to keep just game sounds in play, replays and new video exports. The sound button mutes both music and effects. Choose **Scenes → Clean view** to take away the shop backdrop and felt patterns. Compare the [decorated](https://robo-grab.vercel.app/?stage=search&layout=1&clean=0) and [clean](https://robo-grab.vercel.app/?stage=search&layout=1&clean=1) versions with the same layout.
 
 ## A fair challenge
 

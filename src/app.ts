@@ -6,7 +6,8 @@ import './season.css'
 import './jukebox.css'
 import { firstMove, collect } from './ui/medals'
 import { teamDisplay, initTeams } from './ui/teams'
-import { dispatch, par } from './core/story'
+import { chuteStage, slideDuration } from './core/delivery'
+import { par } from './core/story'
 import { gameInfo, nextStage, selectedStage, setStage, type Stage } from './core/stages'
 import { chooseScene, sceneHeading, stamp } from './ui/scenes'
 import { leaderboard } from './ui/leaderboard'
@@ -47,8 +48,8 @@ import { guide } from './ui/guide'
 import { sensors } from './ui/sensors'
 import { metrics, milestones } from './ui/summary'
 import { recent, save } from './ui/storage'
+import { choosePilot } from './ui/scores'
 import { arcadeSound } from './ui/audio'
-import { celebration } from './ui/celebration'
 
 initIcons()
 const sensorFrame = sensors()
@@ -77,17 +78,36 @@ let previousMode = '',
 const scrub = $<HTMLInputElement>('scrub')
 const tail = (f?: Frame) => !!f && f.phase !== 'playing' && f.phase !== 'ready'
 const audio = arcadeSound()
-const ticket = celebration($<HTMLCanvasElement>('celebration'))
 let arrived = false,
   replayDrop = Infinity
+let finale: number | undefined
+let slideFrame = 0
+const reduced = matchMedia('(prefers-reduced-motion: reduce)')
 function clearReward() {
-  ticket.clear()
+  cancelAnimationFrame(slideFrame)
+  $('celebration').hidden = true
+  if (finale !== undefined) {
+    finale = undefined
+    redraw()
+  }
   audio.cancel()
 }
 function award(score: number, game: Stage = stage) {
+  text('celebration', score + ' points')
+  $('celebration').hidden = false
   audio.background()
-  ticket.start(score, game)
   audio.play('prize')
+  // The physical cabinet can finish emptying underneath the workbench
+  // while results are visible. No extra camera shot or input lock.
+  if (chuteStage(game) && !reduced.matches && !document.hidden) {
+    const start = performance.now()
+    const slide = (now: number) => {
+      finale = Math.min(slideDuration, Math.max(0, (now - start) / 1000))
+      redraw()
+      if (finale < slideDuration) slideFrame = requestAnimationFrame(slide)
+    }
+    slideFrame = requestAnimationFrame(slide)
+  }
 }
 // Count actual prerequisites. Network, physics and GPU initialization can
 // complete in any order, so the status describes the next unfinished part.
@@ -102,6 +122,27 @@ const tasks = {
   draw: 'Lighting the shop…',
 }
 const todo = new Set(Object.keys(tasks) as (keyof typeof tasks)[])
+const opening = $<HTMLDialogElement>('loading')
+opening.oncancel = (e) => e.preventDefault()
+opening.showModal()
+let chosen = false
+function enter() {
+  if (failed || todo.size || !chosen) return
+  opening.close()
+  opening.hidden = true
+}
+for (const [id, pilot] of [
+  ['humanPilot', 'Human'],
+  ['robotPilot', 'AI'],
+] as const) {
+  $(id).onclick = () => {
+    if (failed) return
+    choosePilot(pilot)
+    chosen = true
+    $('pilotChoice').hidden = true
+    enter()
+  }
+}
 const meter = $<HTMLProgressElement>('loadMeter')
 meter.max = todo.size
 function loaded(step: keyof typeof tasks) {
@@ -115,7 +156,9 @@ function fatal(msg: string) {
   failed = true
   panel.clear()
   text('status', 'Unavailable')
-  $('loading').hidden = false
+  opening.hidden = false
+  if (!opening.open) opening.showModal()
+  $('pilotChoice').hidden = true
   $('startup').hidden = true
   text('loaderText', msg)
   $('reload').hidden = false
@@ -133,7 +176,7 @@ function stop() {
   else if (document.body.classList.contains('expanded')) $('expand').click()
 }
 const panel = controls(
-  () => (clip || !world ? undefined : live),
+  () => (opening.open || clip || !world ? undefined : live),
   (commands: Command[]) => {
     if (!world || waiting || paused || clip || live?.busy || !live || tail(live)) return
     waiting = true
@@ -222,13 +265,24 @@ all('[data-cam]').forEach(
       if (!taking) setView(b.dataset.cam as View)
     }),
 )
-$('inset').onclick = () => {
-  if (!world || taking) return
-  const on = $('mini').hidden
+const compactView = matchMedia(
+  '(max-width: 740px), (max-width: 1200px) and (any-pointer: coarse), (max-height: 490px)',
+)
+let insetChosen = false
+function setInset(on: boolean) {
   $('mini').hidden = !on
   $('moveInset').hidden = !on
   $('inset').setAttribute('aria-pressed', String(on))
-  world.inset(on)
+  world?.inset(on)
+}
+setInset(!compactView.matches)
+compactView.addEventListener('change', () => {
+  if (!insetChosen) setInset(!compactView.matches)
+})
+$('inset').onclick = () => {
+  if (!world || taking) return
+  insetChosen = true
+  setInset($('mini').hidden)
 }
 $('mini').onclick = () => {
   if (!taking) setView(secondCamera())
@@ -475,7 +529,7 @@ function present(f: Frame) {
   block($('stages'), !!clip || !!source)
   block($('leaderboard'), !!clip || !!source)
   block(inputs, waiting || (f.busy && !f.jogging) || paused || done || !!clip)
-  for (const id of ['open', 'close', 'runCode']) block($(id), f.jogging)
+  block($('runCode'), f.jogging)
   sensorFrame(f, !clip && !paused)
   if (!clip) {
     if (!f.busy && f.phase === 'playing' && f.message.startsWith('Motion blocked'))
@@ -512,13 +566,14 @@ function present(f: Frame) {
   text('fl', f.force[0].toFixed(1))
   text('fr', f.force[1].toFixed(1))
   if (!taking && (dirty || !lastPainted || changed(f, lastPainted))) {
-    world.draw(f)
+    world.draw(f, finale)
   }
   lastPainted = f
   dirty = false
-  if (!$('loading').hidden && !failed) {
+  if (todo.has('draw') && !failed) {
     loaded('draw')
-    $('loading').hidden = true
+    $('startup').hidden = true
+    enter()
   }
 }
 const fileName = (e: Evidence) => 'robo-grab-' + (e.stage ? e.stage + '-' : '') + e.seed + '-' + e.ticks
@@ -534,16 +589,22 @@ function showOutcome(e: Evidence) {
   $('liveControls').hidden = true
   const card = $('outcome')
   card.hidden = false
-  card.innerHTML = `<img src="./mochi.svg" alt=""><strong>${won ? gameInfo[stage].success : e.status === 'timeout' ? 'Time’s up' : e.status === 'limit' ? 'Move limit reached' : e.status === 'fault' ? 'Simulation stopped' : live?.message.startsWith('Foul') ? 'Foul · try again' : 'Run saved'}</strong>
- <h3>${e.score} points · ${(e.ticks / HZ).toFixed(2)}s simulated</h3><p>${e.commands.length} commands · ${(e.elapsedMs / 1000).toFixed(1)}s elapsed</p>`
-  if (won) {
-    const rewards = collect(e)
-    const note = document.createElement('p')
-    note.className = 'nextStory'
-    note.textContent = (rewards ? rewards + ' · ' : '') + dispatch[stage]
-    card.append(note)
-  }
-  if (live) card.append(metrics(live))
+  const label = won
+    ? gameInfo[stage].success
+    : e.status === 'timeout'
+      ? 'Time’s up'
+      : e.status === 'limit'
+        ? 'Move limit reached'
+        : e.status === 'fault'
+          ? 'Simulation stopped'
+          : live?.message.startsWith('Foul')
+            ? 'Foul · try again'
+            : 'Run saved'
+  card.innerHTML = `<strong>${label}</strong><h3>${e.score} points</h3>`
+  if (won) collect(e)
+  const details = document.createElement('details')
+  details.innerHTML = `<summary>Run details</summary><p>${(e.ticks / HZ).toFixed(2)}s simulated · ${e.commands.length} commands · ${(e.elapsedMs / 1000).toFixed(1)}s elapsed</p>`
+  if (live) details.append(metrics(live))
   if (opponent) {
     const result = document.createElement('p')
     result.className = 'versusResult'
@@ -559,26 +620,68 @@ function showOutcome(e: Evidence) {
   const next = nextStage(stage)
   const actions = document.createElement('div')
   actions.className = 'shareRow'
-  actions.append(
+  function shortcut(b: HTMLButtonElement, key: string) {
+    const cap = document.createElement('kbd')
+    cap.setAttribute('aria-hidden', 'true')
+    cap.textContent = key
+    b.setAttribute('aria-keyshortcuts', key)
+    b.append(cap)
+    return b
+  }
+  const retry = shortcut(
     button('Try again', () => init(seed, stage, opponent)),
-    button('New layout', askReset),
+    'R',
   )
-  if (won)
-    card.append(
-      button(
-        next ? 'Next · ' + gameInfo[next].title : 'See all scenes',
-        () => (next ? init(seed, next) : $('stages').click()),
-        true,
-      ),
-    )
+  actions.append(retry, button('New layout', askReset))
+  const proceed = won
+    ? shortcut(
+        button(
+          next ? 'Next · ' + gameInfo[next].title : 'See all scenes',
+          () => (next ? init(seed, next) : $('stages').click()),
+          true,
+        ),
+        'Enter',
+      )
+    : retry
+  if (won) card.append(proceed)
   const primary = document.createElement('div')
   primary.className = 'shareRow'
   primary.append(
     button('Watch replay', () => watch(e), !won),
     scores.postButton(e) ?? button('Leaderboard', () => scores.show(stage, seed)),
   )
-  card.append(primary, shareRow, actions)
+  card.append(actions, primary, shareRow, details)
+  proceed.focus({ preventScroll: true })
 }
+document.addEventListener('keydown', (event) => {
+  if (
+    clip ||
+    source ||
+    taking ||
+    failed ||
+    modal.open ||
+    opening.open ||
+    $('outcome').hidden ||
+    event.altKey ||
+    event.ctrlKey ||
+    event.metaKey ||
+    event.isComposing
+  )
+    return
+  const target = event.target as HTMLElement
+  if (target.closest('textarea,input,select,[contenteditable]')) return
+  const key = event.key.toLowerCase()
+  if (key !== 'enter' && key !== 'r') return
+  // Respect keyboard focus if the user has tabbed to a different button.
+  if (key === 'enter' && target.closest('button,summary,a')) return
+  event.preventDefault()
+  if (!event.repeat)
+    $('outcome')
+      .querySelector<HTMLButtonElement>(
+        key === 'r' ? '[aria-keyshortcuts="R"]' : '[aria-keyshortcuts="Enter"],[aria-keyshortcuts="R"]',
+      )
+      ?.click()
+})
 function watch(e: Evidence) {
   if (taking || source) return
   if (paused || live?.phase !== 'playing') {
@@ -742,7 +845,7 @@ $('movie').onclick = async () => {
       (v) => {
         text('movie', 'Cancel export · ' + Math.round(v * 100) + '%')
       },
-      { withSound, still: ticket.still.matches },
+      { withSound },
     )
     if (!signal.aborted) download(movie, name + (movie.type === 'video/mp4' ? '.mp4' : '.webm'))
   } catch (error) {
@@ -768,6 +871,11 @@ function frame(now: number) {
       const from = clipPos
       clipPos = Math.min(source.ticks, clipPos + (Math.max(0, now - lastTick) * HZ) / 1000)
       lastTick = now
+      const samples = clip
+        .slice(Math.floor(from / 20) + 1, Math.ceil(clipPos / 20) + 1)
+        .flatMap((f) => f.sounds ?? [])
+        .filter((s) => s.tick > from && s.tick <= clipPos)
+      audio.motion(samples)
       if (clipPos >= source.ticks) {
         play(false)
         if (source.status === 'won') award(source.score, source.stage ?? 'grab')
@@ -812,6 +920,7 @@ worker.onmessage = ({ data }: { data: Reply }) => {
         showProgress(data.frame)
       if (!live) loaded('physics')
       live = data.frame
+      if (!clip && !paused && !requestedSeed) audio.motion(live.sounds)
       if (!arrived && live.released && !clip && !requestedSeed) {
         arrived = true
         audio.play('arrival')
@@ -836,6 +945,7 @@ worker.onmessage = ({ data }: { data: Reply }) => {
     case 'paused':
       paused = data.value
       if (paused) {
+        audio.hush()
         panel.clear()
         motion.reset()
       }

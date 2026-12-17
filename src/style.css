@@ -237,10 +237,38 @@ main {
   min-height: 0;
 }
 #celebration {
+  position: absolute;
   pointer-events: none;
+  bottom: 10px;
+  left: 10px;
+  color: #ffe39a;
+  background: #09332df5;
+  padding: 6px 16px;
+  border: 1px solid #d6a657;
+  border-radius: 9px;
+  font:
+    900 clamp(15px, 2.5cqw, 23px) Nunito,
+    sans-serif;
+  white-space: nowrap;
+}
+.swap:has(#mini:not([hidden])) #celebration {
+  left: auto;
+  right: 10px;
+}
+#stage:has(#celebration:not([hidden])) :is(#probe, #chuteNotice) {
+  visibility: hidden;
+}
+#outcome kbd {
+  margin-left: 6px;
+}
+#outcome details {
+  margin-block: 8px;
+}
+#outcome summary {
+  cursor: pointer;
+  font-weight: 700;
 }
 #scene,
-#celebration,
 #loading {
   position: absolute;
   inset: 0;
@@ -301,20 +329,85 @@ main {
   border-radius: 8px;
   pointer-events: none;
 }
+#loading {
+  position: fixed;
+  margin: 0;
+  max-height: none;
+  max-width: none;
+  border: none;
+  border-radius: 0;
+  height: 100dvh;
+  gap: clamp(12px, 4vh, 40px);
+  justify-content: safe center;
+}
+#loading::backdrop {
+  background: #06261f;
+}
 #loading strong {
-  font-size: clamp(20px, 6cqh, 34px);
-  max-width: 86%;
-}
-#openingStory {
-  color: #f9e9c8;
-  max-width: 86%;
-  font-size: clamp(13px, 3.3cqh, 18px);
-  font-weight: 600;
+  font-size: clamp(22px, min(5vw, 4.4cqh), 39px);
+  max-width: min(89%, 25ch);
   text-wrap: balance;
-  margin: -0.22em 0 0.5em;
+  line-height: 1.18;
 }
-#loading:has(#reload:not([hidden])) #openingStory {
-  display: none;
+#loaderText span {
+  display: block;
+  font-size: 1.47em;
+  margin-bottom: 0.24em;
+  color: #ffd691;
+}
+#pilotChoice {
+  display: flex;
+  gap: clamp(10px, 2.5vw, 22px);
+  width: min(89%, 425px);
+}
+#pilotChoice button {
+  flex: 1;
+  min-height: clamp(50px, 9cqh, 72px);
+  background: #a71832;
+  color: var(--milk);
+  border: 1px solid #ffae91;
+  box-shadow:
+    inset 0 -4px 0 #45061442,
+    0 6px 12px #041e1942;
+  font:
+    900 clamp(17px, 4vw, 23px) Nunito,
+    sans-serif;
+  gap: 0.4em;
+  border-radius: 14px;
+}
+#pilotChoice #robotPilot {
+  background: #ffedc9;
+  color: #0c4237;
+  border-color: #ffd691;
+}
+#pilotChoice button:is(:hover, :focus-visible) {
+  filter: brightness(1.1);
+  outline: 2px solid var(--gold);
+  outline-offset: 4px;
+}
+#pilotChoice svg {
+  width: 1.15em;
+  height: 1.15em;
+}
+#startup {
+  position: absolute;
+  bottom: 6%;
+}
+@media (max-height: 540px) {
+  #loading {
+    gap: 12px;
+  }
+  #startup {
+    position: static;
+  }
+  #loading .shopMark img {
+    width: 52px;
+  }
+}
+@media (max-height: 360px) {
+  #loading .shopMark {
+    display: none;
+  }
 }
 .shopMark {
   position: relative;
@@ -654,7 +747,31 @@ fieldset button:enabled:active {
   grid-row: 2;
   grid-column: 3;
 }
-.pad button:last-child {
+.pad .tilt {
+  font-size: clamp(10px, 1.24cqw, 12px);
+  background: #f1e7d5;
+  color: #614121;
+  letter-spacing: -0.03em;
+  padding: 0 0 9px;
+  white-space: nowrap;
+}
+.pad .tilt kbd {
+  bottom: 3px;
+  right: 4px;
+}
+.pad [data-jog='j'] {
+  grid-area: 1/1;
+}
+.pad [data-jog='l'] {
+  grid-area: 1/3;
+}
+.pad [data-jog='k'] {
+  grid-area: 3/1;
+}
+.pad [data-jog='i'] {
+  grid-area: 3/3;
+}
+.pad button[data-jog='s'] {
   grid-row: 3;
   grid-column: 2;
 }
@@ -688,8 +805,21 @@ kbd {
   font-size: 14px;
   font-weight: 650;
 }
+.yaw .attitude {
+  display: flex;
+  flex: 1;
+  justify-content: space-evenly;
+  gap: 2px;
+  font-size: 12px;
+  text-align: center;
+}
+.yaw .attitude output {
+  display: block;
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+}
 .yaw button {
-  width: 25%;
+  width: 20%;
 }
 .yaw output {
   font-weight: 800;
@@ -721,7 +851,7 @@ summary::-webkit-details-marker {
 }
 .fields {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
+  grid-template-columns: repeat(3, 1fr);
   gap: 6px;
 }
 .fields label {
@@ -1645,6 +1775,7 @@ body.expanded {
   }
 }
 [data-jog],
+.gripbuttons button,
 .keyrow button {
   touch-action: none;
   user-select: none;
@@ -1759,22 +1890,21 @@ footer #backend {
 #stage:has(#scene[data-drag]) .measure {
   bottom: 7px;
 }
-@container (min-width: 690px) {
+#stage:has(#scene[data-drag]) #mini {
+  width: clamp(102px, 18%, 218px);
+}
+@container (max-width: 540px) {
   #stage:has(#scene[data-drag]) #mini {
-    top: 64px;
-    bottom: auto;
-    width: min(22%, 250px);
+    width: 22%;
+    min-height: 0;
   }
-  #stage:has(#scene[data-drag]) #moveInset {
-    top: 64px;
-    bottom: auto;
-    border-radius: 0 12px 0 8px;
+  #mini span {
+    font-size: 10px;
+    padding: 2px 5px;
   }
-  #stage.swap:has(#scene[data-drag]) :is(#mini, #moveInset) {
-    top: 110px;
-  }
-  #stage.swap:has(#scene[data-drag]) #moveInset {
-    border-radius: 12px 0 8px 0;
+  #stage:has(#mini:not([hidden])) #moveInset {
+    width: 26px;
+    padding: 3px;
   }
 }
 @media (max-width: 600px) {

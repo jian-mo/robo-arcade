@@ -1,3 +1,4 @@
+import { grain } from './finishes'
 import { quiet } from '../core/presentation'
 import * as T from 'three'
 import { texture, random } from './geometry'
@@ -28,6 +29,39 @@ function flake(ctx: CanvasRenderingContext2D, x: number, y: number, r: number) {
 }
 import type { Stage } from '../core/stages'
 import { solidDeck } from '../physics/workshop'
+function worktop(c: CanvasRenderingContext2D) {
+  const wood = grain()
+  for (let i = 0; i < 7; i++) {
+    const y = i * 162
+    c.drawImage(wood, 0, i * 34, 512, 151, 0, y, 1580, 162)
+    c.fillStyle = i % 2 ? '#ef91434a' : '#ffbd704c'
+    c.fillRect(0, y, 1580, 162)
+    c.fillStyle = '#321903b8'
+    c.fillRect(0, y, 1580, 3)
+    c.fillStyle = '#ffe7b96c'
+    c.fillRect(0, y + 3, 1580, 1.6)
+  }
+  // Brass bench rule recessed into the front plank.
+  const brass = c.createLinearGradient(0, 993, 0, 1083)
+  ;['#593513', '#ffdda0', '#d2a355', '#e6b963', '#a97738', '#653710'].forEach((s, i) =>
+    brass.addColorStop(i / 5, s),
+  )
+  c.fillStyle = brass
+  c.beginPath()
+  c.roundRect(68, 993, 1444, 90, 10)
+  c.fill()
+  c.fillStyle = '#54300f'
+  for (let k = -68; k <= 68; k++)
+    c.fillRect(790 + 10 * k - 1, 998, k % 10 ? 1.8 : 3, k % 10 === 0 ? 36 : k % 5 === 0 ? 26 : 14)
+  for (const x of [95, 1485]) {
+    c.beginPath()
+    c.arc(x, 1038, 10, 0, Math.PI * 2)
+    c.fill()
+    c.fillStyle = '#ffd78a'
+    c.fillRect(x - 7, 1037, 14, 2)
+    c.fillStyle = '#54300f'
+  }
+}
 function printDeck(c: CanvasRenderingContext2D, stage: Stage) {
   const rng = random(5836)
   c.scale(1.5, 1.5)
@@ -47,6 +81,22 @@ function printDeck(c: CanvasRenderingContext2D, stage: Stage) {
   felt.addColorStop(0, palette[0])
   felt.addColorStop(0.67, palette[1])
   felt.addColorStop(1, palette[2])
+  if (!quiet) {
+    worktop(c)
+    c.save()
+    c.beginPath()
+    c.roundRect(92, 115, 1396, 847, 25)
+    c.shadowColor = '#281105'
+    c.shadowBlur = 10
+    c.shadowOffsetY = 6
+    c.fillStyle = '#53271c'
+    c.fill()
+    c.restore()
+    c.save()
+    c.beginPath()
+    c.roundRect(92, 115, 1396, 847, 25)
+    c.clip()
+  }
   c.fillStyle = felt
   c.fillRect(0, 0, 1580, 1110)
   c.translate(790, 610)
@@ -94,18 +144,22 @@ function printDeck(c: CanvasRenderingContext2D, stage: Stage) {
         c.arc(i * 50, j * 50, i % 2 || j % 2 ? 1.25 : 2.1, 0, 7)
         c.fill()
       }
-    c.strokeStyle = '#ffce7b'
-    for (const m of [0, 10]) {
-      c.lineWidth = m ? 1.4 : 4.4
-      c.beginPath()
-      c.roundRect(-760 + m, -573 + m, 1520 - 2 * m, 1042 - 2 * m, 53 - m)
-      c.stroke()
-    }
-    c.strokeStyle = '#f6b27c80'
-    for (const x of [-675, 675]) {
-      flake(c, x, -485, 45)
-      flake(c, x, 379, 34)
-    }
+    c.restore()
+    c.translate(790, 610)
+    c.save()
+    c.strokeStyle = '#ffdba4bd'
+    c.lineWidth = 2.4
+    c.setLineDash([9, 5])
+    c.beginPath()
+    c.roundRect(-685, -482, 1370, 820, 14)
+    c.stroke()
+    c.restore()
+    c.strokeStyle = '#ffd292a1'
+    flake(c, -623, -418, 34)
+    c.textAlign = 'left'
+    c.fillStyle = '#fed490ca'
+    c.font = '950 27px Nunito'
+    c.fillText('NORTH POLE', -573, -410)
   } else {
     c.strokeStyle = '#ffde99'
     c.lineWidth = 2
@@ -113,9 +167,9 @@ function printDeck(c: CanvasRenderingContext2D, stage: Stage) {
   c.textAlign = 'center'
   c.font = '800 24px Nunito'
   for (let i = -3; i <= 3; i++) {
-    c.fillStyle = '#ffedbf'
-    c.fillRect(i * 200 - 1, 404, 2.6, 17)
-    c.fillText(String(i * 100), i * 200, 449)
+    c.fillStyle = quiet ? '#ffedbf' : '#47260f'
+    if (quiet) c.fillRect(i * 200 - 1, 404, 2.6, 17)
+    c.fillText(String(i * 100), i * 200, quiet ? 449 : 456)
   }
   if (solidDeck(stage)) {
     c.fillStyle = '#ffde99'
