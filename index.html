@@ -141,6 +141,7 @@
           <div id="stageState" hidden></div>
           <dialog id="loading" aria-labelledby="loaderText">
             <div class="shopMark" aria-hidden="true"><img src="./mochi.svg" alt="" /></div>
+            <small class="season">The Last Bench of 2026</small>
             <strong id="loaderText"
               ><span>Santa’s retiring!</span> Can you beat the robot arm and convince him to
               stay?</strong
@@ -245,30 +246,50 @@
                   <button data-jog="s" aria-label="Move forward, S">
                     <i data-icon="ArrowDown"></i><kbd>S</kbd>
                   </button>
-                  <button class="tilt" data-jog="j" aria-label="Roll left, J">Roll ←<kbd>J</kbd></button>
-                  <button class="tilt" data-jog="l" aria-label="Roll right, L">
-                    Roll →<kbd>L</kbd>
-                  </button>
-                  <button class="tilt" data-jog="k" aria-label="Pitch down, K">
-                    Pitch ↓<kbd>K</kbd>
-                  </button>
-                  <button class="tilt" data-jog="i" aria-label="Pitch up, I">Pitch ↑<kbd>I</kbd></button>
                 </div>
-                <div class="vertical">
-                  <button data-jog="r"><i data-icon="ChevronsUp"></i>Raise <kbd>R</kbd></button>
-                  <button data-jog="f"><i data-icon="ChevronsDown"></i>Lower <kbd>F</kbd></button>
+                <div class="wrist" role="group" aria-label="Wrist rotation">
+                  <button
+                    data-jog="q"
+                    aria-label="Yaw left, Q or left arrow"
+                    aria-keyshortcuts="Q ArrowLeft"
+                  >
+                    <i data-icon="RotateCcw"></i><kbd>Q</kbd>
+                  </button>
+                  <span>Yaw<output id="yaw">0°</output></span>
+                  <button
+                    data-jog="e"
+                    aria-label="Yaw right, E or right arrow"
+                    aria-keyshortcuts="E ArrowRight"
+                  >
+                    <i data-icon="RotateCw"></i><kbd>E</kbd>
+                  </button>
+                  <button
+                    data-jog="k"
+                    aria-label="Pitch down, K or down arrow"
+                    aria-keyshortcuts="K ArrowDown"
+                  >
+                    <i data-icon="ArrowDown"></i><kbd>K</kbd>
+                  </button>
+                  <span>Pitch<output id="pitch">0°</output></span>
+                  <button
+                    data-jog="i"
+                    aria-label="Pitch up, I or up arrow"
+                    aria-keyshortcuts="I ArrowUp"
+                  >
+                    <i data-icon="ArrowUp"></i><kbd>I</kbd>
+                  </button>
+                  <button data-jog="j" aria-label="Roll left, J">
+                    <i data-icon="RotateCcw"></i><kbd>J</kbd>
+                  </button>
+                  <span>Roll<output id="roll">0°</output></span>
+                  <button data-jog="l" aria-label="Roll right, L">
+                    <i data-icon="RotateCw"></i><kbd>L</kbd>
+                  </button>
                 </div>
               </div>
-              <div class="yaw">
-                <button data-jog="q" aria-label="Turn left 10 degrees">
-                  <i data-icon="RotateCcw"></i><kbd>Q</kbd></button
-                ><span class="attitude"
-                  ><span>Yaw <output id="yaw">0°</output></span
-                  ><span>Pitch <output id="pitch">0°</output></span
-                  ><span>Roll <output id="roll">0°</output></span></span
-                ><button data-jog="e" aria-label="Turn right 10 degrees">
-                  <i data-icon="RotateCw"></i><kbd>E</kbd>
-                </button>
+              <div class="vertical">
+                <button data-jog="r"><i data-icon="ChevronsUp"></i>Raise <kbd>R</kbd></button>
+                <button data-jog="f"><i data-icon="ChevronsDown"></i>Lower <kbd>F</kbd></button>
               </div>
               <details id="exact">
                 <summary aria-label="Move to coordinates">
@@ -277,13 +298,13 @@
                 <form id="pose">
                   <div class="fields">
                     <label
-                      >X<input name="x" type="number" required min="-320" max="320" value="-65"
+                      >X<input name="x" type="number" required min="-720" max="720" value="-65"
                     /></label>
                     <label
-                      >Y<input name="y" type="number" required min="-180" max="220" value="20"
+                      >Y<input name="y" type="number" required min="-365" max="350" value="20"
                     /></label>
                     <label
-                      >Z<input name="z" type="number" required min="10" max="330" value="175"
+                      >Z<input name="z" type="number" required min="10" max="490" value="175"
                     /></label>
                     <label
                       >Yaw °<input name="yaw" type="number" required min="-90" max="90" value="0"

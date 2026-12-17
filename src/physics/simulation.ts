@@ -1,7 +1,7 @@
 import type { MainModule, MjModel, MjData, DoubleBuffer } from '@mujoco/mujoco'
 import { props, trainCount, downPins, crowned } from './missions.ts'
 import { Acoustics } from './acoustics.ts'
-import { sceneXML } from './scene.ts'
+import { sceneXML, shopKeys } from './scene.ts'
 import { inWagon, motor, packedCount, taskDims } from './workshop.ts'
 import { isStage, type Stage } from '../core/stages.ts'
 import { chuteState } from './chute.ts'
@@ -19,8 +19,9 @@ import {
   MAX_COMMANDS,
   MAX_TICKS,
   ranges,
-  RULES,
   STAGE_RULES,
+  SHOP_RULES,
+  legacyWorkspace,
   ORIGINAL_RULES,
   STRIDE,
   workspace,
@@ -77,6 +78,9 @@ export class Simulation {
   private peak: [number, number] = [0, 0]
   private contactCount = 0
   private padIds: number[] = []
+  private keyIds: number[] = []
+  private lastPress = [0, 0]
+  private lastTouch = [-HZ, -HZ]
   private target: Vec | null = null
   private endpointError = 0
   private moves = 0
@@ -92,7 +96,7 @@ export class Simulation {
   constructor(
     private mj: MainModule,
     readonly seed: number,
-    private rules: Evidence['schema'] = RULES,
+    private rules: Evidence['schema'] = SHOP_RULES,
     readonly stage: Stage = 'grab',
   ) {
     if (
@@ -101,8 +105,9 @@ export class Simulation {
       (stage !== 'grab' && rules === ORIGINAL_RULES)
     )
       throw Error('Stage and rule version do not match')
-    if (stage !== 'grab') this.rules = STAGE_RULES
-    const m = (this.model = mj.MjModel.from_xml_string(sceneXML(seed, stage)))
+    const shop = rules === SHOP_RULES
+    if (!shop && stage !== 'grab') this.rules = STAGE_RULES
+    const m = (this.model = mj.MjModel.from_xml_string(sceneXML(seed, stage, shop)))
     this.d = new mj.MjData(m)
     this.ik = new InverseKinematics(mj, m)
     this.contact = new mj.DoubleBuffer(6)
@@ -110,14 +115,16 @@ export class Simulation {
       const [extraBodies, extraQ] = taskDims(stage)
       if (m.nbody !== bodies.length + 1 + extraBodies || m.nu !== 8 || m.nq !== 23 + extraQ)
         throw Error('Unexpected mechanism layout')
-      this.padIds = ['left_finger_pad', 'right_finger_pad'].map((name) => {
+      const geomId = (name: string) => {
         const g = m.geom(name)
         try {
           return g.id
         } finally {
           g.delete()
         }
-      })
+      }
+      this.padIds = ['left_finger_pad', 'right_finger_pad'].map(geomId)
+      if (shop) this.keyIds = shopKeys.map(({ name }) => geomId(name))
       bodies.forEach((name, i) => {
         const b = m.body(name)
         try {
@@ -300,7 +307,7 @@ export class Simulation {
       const [lo, hi] = tool
         ? i >= 4
           ? [-80, 80]
-          : workspace[i]
+          : (this.rules === SHOP_RULES ? workspace : legacyWorkspace)[i]
         : [ranges[i][0] / DEG + 0.6, ranges[i][1] / DEG - 0.6]
       // A joint move may already have placed the wrist beyond a soft Cartesian
       // limit. Allow travel back in bounds without snapping any other axis.
@@ -436,6 +443,31 @@ export class Simulation {
           }
           item.delete()
           continue
+        }
+        // Only a loaded finger contact counts. Require a clean release
+        // before rearming, even when the solver alternates contact points.
+        if (this.keyIds.length && load > 0.05 && (a === 0 || b === 0)) {
+          const key = this.keyIds.indexOf(a === 0 ? pair[0] : pair[1])
+          if (key >= 0) {
+            if (
+              this.tick - this.lastTouch[key] > HZ * 0.16 &&
+              (!this.lastPress[key] || this.tick - this.lastPress[key] > HZ * 0.5)
+            ) {
+              this.lastPress[key] = this.tick
+              // A descending drive stops at the switch instead of winding up the servo.
+              if (this.jog?.cmd.mode === 'tool' && this.jog.cmd.axes[2] < 0) {
+                this.brake()
+                this.message = 'Motion blocked · switch pressed'
+              } else if (this.active?.goal && this.active.goal[2] < cabinet(d.site_xpos)[2]) {
+                const goal = this.active.goal
+                this.endpointError += distance(cabinet(d.site_xpos), goal)
+                this.moves++
+                this.active = null
+                this.brake()
+              }
+            }
+            this.lastTouch[key] = this.tick
+          }
         }
         this.contactCount++
         if (armOnPlush && load > 0.03) armTouching = true
@@ -588,7 +620,7 @@ export class Simulation {
   evidence(elapsedMs: number): Evidence {
     return {
       schema: this.rules,
-      ...(this.stage === 'grab' ? {} : { stage: this.stage }),
+      ...(this.stage === 'grab' && this.rules !== SHOP_RULES ? {} : { stage: this.stage }),
       seed: this.seed,
       ticks: this.tick,
       commands: this.log.slice(),
@@ -613,6 +645,8 @@ export class Simulation {
     return {
       tick: this.tick,
       stage: this.stage,
+      recordTick: this.lastPress[0],
+      whistleTick: this.lastPress[1],
       mechanism:
         this.stage === 'star'
           ? d.qpos[30]

@@ -1,4 +1,5 @@
 import type { ToyMaker } from './reindeer'
+import { departureAt } from '../core/delivery'
 import { missionArt } from './missions'
 import { props } from '../physics/missions'
 import * as T from 'three'
@@ -18,7 +19,7 @@ import {
 import { add, box, disposeTree, oval, ring, solid, standard, texture, tube } from './geometry'
 import { gold, lacquer, mergeDecor, plane } from './holiday'
 const { table, center, goal } = arena
-type Update = (frame: Frame) => void
+type Update = (frame: Frame, seconds?: number) => void
 function paint() {
   return {
     red: lacquer('#b61832'),
@@ -187,7 +188,11 @@ function express(g: T.Group, m: Paint): Update {
   mergeDecor(car)
   mergeDecor(g)
   g.add(car)
-  return (f) => car.position.set(x, y + f.mechanism, z)
+  return (f, seconds = 0) => {
+    const p = departureAt(f.stage, seconds, f.mechanism)
+    car.position.set(p.x, p.y, z)
+    car.rotation.z = p.turn
+  }
 }
 function gift(i: number, m: Paint) {
   const g = new T.Group()
@@ -308,12 +313,25 @@ export function workshop(g: T.Group, stage: Stage, make: ToyMaker): Update {
       const update = missionArt(art, stage, make)
       const bellUpdate = stage === 'star' ? firstBell(g, m) : undefined
       g.add(art)
-      return (f) => {
-        update(f)
+      return (f, seconds) => {
+        update(f, seconds)
         bellUpdate?.(f)
       }
     }
-    if (stage === 'sleigh') return santa(g, m)
+    if (stage === 'sleigh') {
+      const cradle = new T.Group(),
+        carrier = new T.Group()
+      const place = santa(cradle, m)
+      cradle.position.set(-sleigh.x, -sleigh.y, 0)
+      carrier.add(cradle)
+      g.add(carrier)
+      return (f, seconds = 0) => {
+        place(f)
+        const p = departureAt(f.stage, seconds)
+        carrier.position.set(p.x, p.y, p.lift)
+        carrier.rotation.z = p.turn
+      }
+    }
     if (stage === 'express') return express(g, m)
     if (stage === 'bell') return firstBell(g, m)
     if (stage === 'chimney') chimneyStack(g, m)

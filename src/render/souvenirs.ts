@@ -82,7 +82,9 @@ export function prizeParcel(parent: T.Group, pile: T.Texture, knit: T.Texture) {
   box(g, [0, 0, 0.08], [0.153, 0.019, 0.161], ribbon, 0.001)
   bow(g, ribbon, brass, 0.164, 0.174)
   santaCap(g, pile, knit)
-  shelfShade(parent, [-0.363, 0.766, -0.05645], 0.193, 0.153, -0.16)
+  box(parent, [-0.354, 0.767, -0.008], [0.19, 0.245, 0.098], ribbon, 0.005)
+  box(parent, [-0.354, 0.767, 0.042], [0.195, 0.252, 0.008], brass, 0.002)
+  shelfShade(parent, [-0.363, 0.766, 0.0465], 0.193, 0.153, -0.16)
   oval(g, [0, 0, 0.164], [0.014, 0.016, 0.012], ribbon)
   // A skeleton key lies across the lid band, held by a keeper under the bow.
   // The dark velvet backing separates the gold shaft from the foil wrap.
@@ -103,7 +105,7 @@ export function prizeParcel(parent: T.Group, pile: T.Texture, knit: T.Texture) {
   paper.rotation.order = 'XYZ'
   paper.rotateZ(-0.065)
   mergeDecor(g)
-  g.position.set(-0.354, 0.767, -0.057)
+  g.position.set(-0.354, 0.767, 0.046)
   g.rotation.z = -0.16
   parent.add(g)
   let last = ''

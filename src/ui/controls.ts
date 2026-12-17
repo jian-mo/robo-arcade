@@ -112,6 +112,13 @@ export function controls(
         hold.refresh()
       }),
   )
+  for (const [arrow, key] of Object.entries({
+    arrowleft: 'q',
+    arrowright: 'e',
+    arrowup: 'i',
+    arrowdown: 'k',
+  }))
+    toolKeys[arrow] = toolKeys[key]
   hold.bind($('open'), [])
   hold.bind($('close'), [])
   form.onsubmit = (e) => {

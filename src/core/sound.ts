@@ -3,7 +3,7 @@ import { HZ, type Frame } from './protocol.ts'
 /** Original mono sounds, shared by the audio device and the movie encoder.
  * Every cue is seekable by sample. No sound assets, mic or wall clock. */
 export const RATE = 48000
-export type Cue = 'arrival' | 'prize' | 'preview'
+export type Cue = 'arrival' | 'prize' | 'preview' | 'whistle'
 export type EventTone = { at: number; cue: Cue }
 const wave = (cycles: number) => Math.sin(cycles * 2 * Math.PI)
 const bank = new Map<Cue, Float32Array<ArrayBuffer>>()
@@ -26,7 +26,25 @@ export function soundFor(cue: Cue) {
       pcm[i] += amp * env * (main * Math.exp(-t / decay) + shine * bell * Math.exp((-t * 2.75) / decay))
     }
   }
-  if (cue === 'arrival') {
+  if (cue === 'whistle') {
+    // Two breathy puffs from a miniature steam whistle.
+    for (const [start, length] of [
+      [0, 0.128],
+      [0.18, 0.286],
+    ]) {
+      for (let i = 0; i < length * RATE; i++) {
+        const t = i / RATE
+        const env = Math.sin((Math.min(1, t / 0.026, (length - t) / 0.058) * Math.PI) / 2) ** 2
+        const p = t - 0.003 * (1 - Math.exp(-t * 45)) + 0.00013 * wave(t * 5)
+        pcm[Math.floor(start * RATE) + i] +=
+          env *
+          (0.039 * wave(523 * p) +
+            0.028 * wave(661 * p) +
+            0.014 * wave(792 * p) +
+            0.008 * wave(1045 * p))
+      }
+    }
+  } else if (cue === 'arrival') {
     // The soft thud of the catch tray followed by a two-note toy piano.
     let state = 19476,
       air = 0
@@ -55,8 +73,14 @@ export function soundFor(cue: Cue) {
 
 /** Trigger only the first valid release. Oscillating contacts can move the
  * released flag back and forth before a run is actually won. */
-export function rewardEvents(frames: Pick<Frame, 'tick' | 'phase' | 'released'>[]) {
+export function rewardEvents(frames: Pick<Frame, 'tick' | 'phase' | 'released' | 'whistleTick'>[]) {
   const result: EventTone[] = []
+  let whistle = 0
+  for (const f of frames)
+    if (f.whistleTick && f.whistleTick > whistle) {
+      whistle = f.whistleTick
+      result.push({ at: whistle / HZ, cue: 'whistle' })
+    }
   const drop = frames.find((f) => f.released)
   if (drop) result.push({ at: drop.tick / HZ, cue: 'arrival' })
   const end = frames.at(-1)

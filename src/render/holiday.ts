@@ -308,7 +308,24 @@ function shop(g: T.Group, street: T.Texture) {
     box(g, [0.821, s * 0.266, -0.502], [0.027, 0.508, 0.531], wood, 0.016)
     box(g, [0.839, s * 0.266, -0.502], [0.011, 0.44, 0.462], brass, 0.004)
     box(g, [0.846, s * 0.266, -0.502], [0.013, 0.432, 0.453], frame, 0.004)
-    box(g, [0.855, s * 0.266, -0.502], [0.018, 0.39, 0.406], wood, 0.006)
+    for (let j = 0; j < 3; j++) {
+      const z = -0.335 - j * 0.167
+      box(g, [0.856, s * 0.266, z], [0.019, 0.423, 0.158], wood, 0.006)
+      box(g, [0.866, s * 0.266, z], [0.008, 0.386, 0.127], wood, 0.005)
+      for (const sign of [-1, 1])
+        oval(g, [0.875, s * 0.266 + sign * 0.06, z], [0.011, 0.015, 0.015], brass, 12)
+      tube(
+        g,
+        [
+          [0.876, s * 0.266 - 0.06, z],
+          [0.899, s * 0.266 - 0.044, z],
+          [0.899, s * 0.266 + 0.044, z],
+          [0.876, s * 0.266 + 0.06, z],
+        ],
+        0.006,
+        brass,
+      )
+    }
     box(g, [0.286, s * 0.56, -0.502], [0.938, 0.025, 0.53], wood, 0.01)
   }
   box(g, [0.311, 0, -0.84], [1.047, 1.134, 0.092], wood, 0.014)
@@ -378,10 +395,10 @@ export function tabletopRadio(shop: T.Group, map: T.Texture) {
   g.traverse((o) => {
     o.castShadow = o.receiveShadow = false
   })
-  g.position.set(-0.387, -0.746, -0.057)
-  g.rotation.z = 0.24
+  g.scale.setScalar(0.87)
+  g.position.set(0.231, -0.546, 0.068)
   shop.add(g)
-  shelfShade(shop, [-0.385, -0.746, -0.05655], 0.219, 0.145, 0.24)
+  shelfShade(shop, [0.23, -0.546, 0.0685], 0.185, 0.132, 0)
   return g
 }
 export function Christmas(parent: T.Group, street: T.Texture) {

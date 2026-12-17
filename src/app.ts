@@ -6,7 +6,7 @@ import './season.css'
 import './jukebox.css'
 import { firstMove, collect } from './ui/medals'
 import { teamDisplay, initTeams } from './ui/teams'
-import { chuteStage, slideDuration } from './core/delivery'
+import { chuteStage, slideDuration, railStage, departureDuration } from './core/delivery'
 import { par } from './core/story'
 import { gameInfo, nextStage, selectedStage, setStage, type Stage } from './core/stages'
 import { chooseScene, sceneHeading, stamp } from './ui/scenes'
@@ -99,12 +99,13 @@ function award(score: number, game: Stage = stage) {
   audio.play('prize')
   // The physical cabinet can finish emptying underneath the workbench
   // while results are visible. No extra camera shot or input lock.
-  if (chuteStage(game) && !reduced.matches && !document.hidden) {
+  const duration = railStage(game) ? departureDuration : chuteStage(game) ? slideDuration : 0
+  if (duration && !reduced.matches && !document.hidden) {
     const start = performance.now()
     const slide = (now: number) => {
-      finale = Math.min(slideDuration, Math.max(0, (now - start) / 1000))
+      finale = Math.min(duration, Math.max(0, (now - start) / 1000))
       redraw()
-      if (finale < slideDuration) slideFrame = requestAnimationFrame(slide)
+      if (finale < duration) slideFrame = requestAnimationFrame(slide)
     }
     slideFrame = requestAnimationFrame(slide)
   }
@@ -876,6 +877,12 @@ function frame(now: number) {
         .flatMap((f) => f.sounds ?? [])
         .filter((s) => s.tick > from && s.tick <= clipPos)
       audio.motion(samples)
+      if (
+        clip
+          .slice(Math.floor(from / 20), Math.ceil(clipPos / 20) + 1)
+          .some((f) => (f.whistleTick ?? 0) > from && (f.whistleTick ?? 0) <= clipPos)
+      )
+        audio.play('whistle')
       if (clipPos >= source.ticks) {
         play(false)
         if (source.status === 'won') award(source.score, source.stage ?? 'grab')
@@ -918,6 +925,11 @@ worker.onmessage = ({ data }: { data: Reply }) => {
       // Deliver physical state changes even between animation frames.
       if (!clip && data.frame.chute !== live?.chute && data.frame.phase === 'playing')
         showProgress(data.frame)
+      if (!clip && !requestedSeed && live && data.frame.tick > live.tick) {
+        if ((data.frame.recordTick ?? 0) > live.tick)
+          notify('Record · ' + audio.nextByArm() + (audio.enabled() ? '' : ' (muted)'))
+        if ((data.frame.whistleTick ?? 0) > live.tick) audio.play('whistle')
+      }
       if (!live) loaded('physics')
       live = data.frame
       if (!clip && !paused && !requestedSeed) audio.motion(live.sounds)

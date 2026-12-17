@@ -1,6 +1,7 @@
 /** Versioned wire contract. All player positions are in mm in the cabinet frame.
  * Native physics and renderer poses use metres and MuJoCo's world frame. */
 import type { Stage } from './stages.ts'
+export const SHOP_RULES = 'arcade/1.3.0'
 export const RULES = 'arcade/1.1.0'
 export const STAGE_RULES = 'arcade/1.2.0'
 export const ORIGINAL_RULES = 'arcade/1.0.0'
@@ -24,7 +25,7 @@ export type Command =
 export type Entry = { tick: number; command: Command }
 export type Status = 'ready' | 'playing' | 'won' | 'timeout' | 'ended' | 'limit' | 'fault'
 export type Evidence = {
-  schema: typeof RULES | typeof ORIGINAL_RULES | typeof STAGE_RULES
+  schema: typeof SHOP_RULES | typeof RULES | typeof ORIGINAL_RULES | typeof STAGE_RULES
   stage?: Stage
   seed: number
   commands: Entry[]
@@ -38,6 +39,9 @@ export type Strike = { material: MaterialSound; strength: number }
 export type SoundStep = { tick: number; arm: number; jaw: number; roll: number; hits: Strike[] }
 export type Frame = {
   sounds?: SoundStep[]
+  /** Most recent physical presses, in simulation ticks. Zero means untouched. */
+  recordTick?: number
+  whistleTick?: number
   stage: Stage
   mechanism: number
   cargo?: Float32Array
@@ -113,10 +117,16 @@ export const ranges = [
   [-0.0175, 3.7525],
   [-2.8973, 2.8973],
 ]
-export const workspace = [
+export const legacyWorkspace = [
   [-320, 320],
   [-180, 220],
   [10, 330],
+  [-90, 90],
+]
+export const workspace = [
+  [-720, 720],
+  [-365, 350],
+  [10, 490],
   [-90, 90],
 ]
 export const arena = {

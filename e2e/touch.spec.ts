@@ -97,11 +97,17 @@ test('a touch-only player can lift and deliver with the pad in portrait and land
   await step(50)
   const adjustGrip = async (sel: string) => {
     for (let i = 0; i < 11; i++) {
-      await tap(sel)
+      // A completed drop replaces the pad between the last two taps.
+      // Only stop early for the real win, never for an unresponsive control.
+      try {
+        await page.locator(sel).tap({ timeout: 2000 })
+      } catch (error) {
+        if (sel === '#open' && (await page.locator('#outcome').isVisible())) break
+        throw error
+      }
       await page.waitForTimeout(210)
-      // Delivery may finish as soon as the jaws clear the plush.
+      await expect(page.locator('#status')).toHaveText(sel === '#open' ? /^(Live|Finished)$/ : 'Live')
       if (sel === '#open' && (await page.locator('#outcome').isVisible())) break
-      await expect(page.locator('#status')).toHaveText('Live')
     }
   }
   await adjustGrip('#close')

@@ -205,6 +205,14 @@ export function jukebox(refresh: () => void, unmute: () => void) {
   paint()
   return {
     update,
+    nextByArm() {
+      index = (index + 1) % records.length
+      remember()
+      failed = false
+      manual = true
+      setMusic(true)
+      return records[index].title
+    },
     dispose() {
       manual = false
       requested = false

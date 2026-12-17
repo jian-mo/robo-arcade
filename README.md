@@ -8,6 +8,10 @@
 
 ## Your first minute
 
+**The Last Bench of 2026** brings ten challenges to a toy shop counter. Watch the miniature railway and sleigh leave for the snow-covered street after scenes 7–9. Press Enter to continue immediately.
+
+Two switches hide beyond the side rails. Raise the wrist to clear the trim before reaching across. The music note changes records and the star blows the train whistle. These are optional and award no bonus points. The clock, travel and contact penalties continue as usual.
+
 Choose **Scenes → First Bell**. Hold **F** until the red bell lights up. Release, then hold **R** to lift clear. The first motion starts both the clock and the recording. Try the next scene or choose any game from the map.
 
 | Play a scene | Your challenge |
@@ -23,7 +27,7 @@ Choose **Scenes → First Bell**. Hold **F** until the red bell lights up. Relea
 | [Santa’s Sleigh](https://robo-grab.vercel.app/?stage=sleigh&layout=1) | Pack two gifts of different weights and keep both aboard. |
 | [The North Star](https://robo-grab.vercel.app/?stage=star&layout=1) | Seat the star on the tree and ring the bell to send Santa on his way. |
 
-- **Tool** — WASD moves across the table. R and F raise and lower. Q/E turn, I/K pitch and J/L roll. O opens the fingers and P closes them by 5 mm per tap. Hold for continuous motion. At the score, press Enter to continue or R to retry. Tap **Shift** to cycle slow, normal and fast while moving. Tool steps are 5, 20 and 50 mm. Joint steps are 1°, 3° and 10°. Shift-drag still pans the free camera. Escape stops motion.
+- **Tool** — WASD moves across the table. R and F raise and lower. Arrow keys turn and pitch the wrist. Q/E also turn, I/K pitch and J/L roll. O opens the fingers and P closes them by 5 mm per tap. Hold for continuous motion. At the score, press Enter to continue or R to retry. Tap **Shift** to cycle slow, normal and fast while moving. Tool steps are 5, 20 and 50 mm. Joint steps are 1°, 3° and 10°. Shift-drag still pans the free camera. Escape stops motion.
 - **View** — drag to orbit in Free. Shift-drag to pan, scroll to zoom or pinch on a phone. Switch to Top for alignment or Wrist to check clearance. Click a surface to measure the visible point.
 - **Joints** — Q W E R T Y U decrease joints 1–7. A S D F G H J increase them.
 - **Program** — write up to 32 lines using `MOVE`, `GRIP`, `JOINT` and `WAIT`. Open **How to play** for units, bounds, examples and instructions for computer-use agents.

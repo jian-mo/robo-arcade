@@ -299,7 +299,7 @@
     min-height: 0;
   }
   #inputs:has(#tool:not([hidden])) {
-    grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     grid-template-rows: var(--step) repeat(4, minmax(0, 1fr));
     column-gap: 10px;
     row-gap: var(--gap);
@@ -340,16 +340,16 @@
     gap: var(--gap);
     min-height: 0;
   }
-  .pad .tilt {
-    padding: 0;
-    font-size: 10px;
+  .wrist {
+    grid-column: 2;
+    grid-row: 2 / 5;
+    grid-template-columns: minmax(0, 1fr) 36px minmax(0, 1fr);
+    gap: var(--gap) 2px;
   }
-  .yaw .attitude span {
-    font-size: 10px;
-  }
-  .yaw button[data-jog] {
-    width: 19%;
-    min-width: 26px;
+  .wrist span,
+  .wrist output {
+    font-size: 11px;
+    line-height: 1.1;
   }
   .pad button svg {
     width: 25px;
@@ -360,9 +360,8 @@
     height: 22px;
   }
   .vertical {
-    grid-column: 2;
-    grid-row: 2 / 4;
-    grid-template-rows: 1fr 1fr;
+    grid-column: 1;
+    grid-row: 5;
     height: 100%;
     gap: var(--gap);
     min-height: 0;
@@ -381,25 +380,6 @@
     width: 20px;
     height: 20px;
   }
-  .yaw {
-    grid-column: 1;
-    grid-row: 5;
-    font-size: 12px;
-    gap: 2px;
-  }
-  .yaw button {
-    height: 100%;
-    min-height: 0;
-    width: 28%;
-    padding: 1px;
-  }
-  .yaw span {
-    text-align: center;
-    line-height: 1.18;
-  }
-  .yaw output {
-    margin: 0;
-  }
   .gripper {
     margin: 0;
     padding: 0;
@@ -415,11 +395,18 @@
   }
   #inputs:has(#tool:not([hidden])) .gripper {
     grid-column: 2;
-    grid-row: 4/6;
+    grid-row: 5;
   }
-  #inputs:has(#tool:not([hidden])) .gripbuttons {
-    grid-template-columns: 1fr;
-    grid-template-rows: repeat(2, minmax(0, 1fr));
+  #inputs:has(#tool:not([hidden])) :is(.vertical, .gripbuttons) button {
+    min-width: 0;
+    gap: 3px;
+    font-size: 13px;
+    padding: 0;
+  }
+  @media (orientation: landscape) and (max-width: 675px), (max-width: 359px) {
+    #inputs:has(#tool:not([hidden])) :is(.vertical, .gripbuttons) svg {
+      display: none;
+    }
   }
   #exact {
     grid-row: 1;
@@ -455,7 +442,7 @@
     padding: 5px;
     background: var(--milk);
   }
-  #tool:has(#exact[open]) :is(.pad, .vertical, .yaw),
+  #tool:has(#exact[open]) :is(.pad, .vertical, .wrist),
   #inputs:has(#tool:not([hidden]) #exact[open]) .gripper {
     visibility: hidden;
   }
@@ -897,7 +884,15 @@
   }
   #inputs:has(#tool:not([hidden])) {
     column-gap: 6px;
-    grid-template-columns: 1.25fr 1fr;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  #tool > .row {
+    grid-column: 1 / -1;
+    margin-right: 86px;
+  }
+  #exact {
+    width: 80px;
+    justify-self: end;
   }
   .vertical button,
   .gripbuttons button {
@@ -910,8 +905,5 @@
   }
   .shareRow button {
     font-size: 12px;
-  }
-  .yaw span {
-    font-size: 11px;
   }
 }

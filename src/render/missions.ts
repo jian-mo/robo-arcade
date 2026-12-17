@@ -1,5 +1,6 @@
 import { walnut } from './finishes'
 import type { ToyMaker } from './reindeer'
+import { departureAt } from '../core/delivery'
 import * as T from 'three'
 import type { Frame, Vec } from '../core/protocol'
 import type { Stage } from '../core/stages'
@@ -299,12 +300,13 @@ export function missionArt(g: T.Group, stage: Stage, make: ToyMaker) {
     if (stage !== 'search') mergeDecor(item)
     g.add(item)
   }
-  return (f: Frame) => {
+  return (f: Frame, seconds = 0) => {
     if (!f.cargo) return
     const q = f.cargo
     items.forEach((o, i) => {
       const j = i * 7
       o.position.fromArray(q, j)
+      if (stage === 'train') o.position.x -= departureAt(stage, seconds).travel
       o.quaternion.set(q[j + 4], q[j + 5], q[j + 6], q[j + 3]).normalize()
     })
     lights?.(f)

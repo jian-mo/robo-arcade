@@ -54,6 +54,7 @@ export function locomotive(parent: T.Group, brass: T.Material, pine: T.Material,
   }
   box(a, [0, -0.149, 0.195], [0.149, 0.236, 0.018], red, 0.008)
   box(a, [0, -0.149, 0.185], [0.144, 0.234, 0.006], brass)
+  return a
 }
 
 /** Fir trimmings follow a pair of shallow catenaries above the front camera.

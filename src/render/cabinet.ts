@@ -11,8 +11,8 @@ import { workshop } from './workshop'
 import { add, box, oval, solid, standard, texture, tube } from './geometry'
 import { Christmas, tabletopRadio, gold, lacquer, mergeDecor } from './holiday'
 import { installMarquee } from './marquee'
-import { walnut } from './finishes'
-import { benchTools } from './bench'
+import { streets } from './railway'
+import { toyCounter } from './bench'
 import { playFelt } from './deck'
 import radioURL from '../assets/jukebox.webp'
 import manhattanURL from '../assets/manhattan.webp'
@@ -30,9 +30,8 @@ export async function buildCabinet(scene: T.Scene, full: boolean, cloth: ReturnT
   const floorMat = playFelt()
   const chrome = gold(),
     pearl = lacquer('#245444'),
+    red = lacquer('#ac1020'),
     pine = lacquer('#074038')
-  const timber = walnut()
-  timber.color.setRGB(1.85, 1.92, 1.72)
   const mint = lacquer('#008479'),
     recess = standard('#102630', 0.48, 0.14)
   const cool = solid('#9cffe5'),
@@ -80,7 +79,7 @@ export async function buildCabinet(scene: T.Scene, full: boolean, cloth: ReturnT
     } else if (['left', 'right', 'glass'].includes(b.name)) {
       const panel = box(g, p, size, glass)
       panel.castShadow = panel.receiveShadow = false
-    } else box(g, p, size, b.name === 'catch' ? mint : pearl, 0.004)
+    } else if (b.name !== 'ledge') box(g, p, size, b.name === 'catch' ? mint : pearl, 0.004)
   }
   const rim = (r: number, z: number) => {
     const points: Vec[] = []
@@ -103,30 +102,49 @@ export async function buildCabinet(scene: T.Scene, full: boolean, cloth: ReturnT
   tube(rimGroup, rim(half - 0.003, 0.071), 0.00145, cool, true)
   tube(rimGroup, rim(half - 0.003, 0.021), 0.00175, mint, true)
   for (const sign of [-1, 1]) {
-    box(trim, [0.318, sign * 0.419, 0.069], [0.86, 0.048, 0.083], timber, 0.006)
-    for (const x of [0.207, 0.644]) {
-      box(trim, [x, sign * 0.419, 0.111], [0.032, 0.043, 0.002], chrome, 0.001)
-      oval(trim, [x, sign * 0.419, 0.112], [0.0048, 0.0048, 0.0016], pine, 12)
+    box(trim, [0.318, sign * 0.41, 0.072], [0.86, 0.042, 0.068], pine, 0.014)
+    box(trim, [0.318, sign * 0.405, 0.107], [0.86, 0.026, 0.01], chrome, 0.004)
+    box(trim, [0.318, sign * 0.393, 0.11], [0.86, 0.004, 0.005], warm)
+    box(trim, [0.403, sign * 0.419, 0.126], [0.68, 0.033, 0.026], red, 0.007)
+    box(trim, [0.403, sign * 0.419, 0.14], [0.675, 0.009, 0.003], chrome, 0.001)
+    for (let i = 0; i < 9; i++) {
+      oval(trim, [0.094 + i * 0.076, sign * 0.403, 0.126], [0.004, 0.002, 0.004], warm, 10)
     }
   }
-  box(trim, [0.735, 0, 0.048], [0.034, 0.851, 0.108], timber, 0.008)
-  box(trim, [0.756, 0, 0.053], [0.014, 0.794, 0.068], timber, 0.006)
+  box(trim, [0.735, 0, 0.048], [0.034, 0.851, 0.108], red, 0.008)
+  box(trim, [0.756, 0, 0.053], [0.014, 0.794, 0.068], pine, 0.006)
   const marquee = installMarquee(g)
   for (const s of [-1, 1]) oval(trim, [0.7635, s * 0.376, 0.053], [0.003, 0.006, 0.006], chrome, 14)
   for (const sign of [-1, 1])
     box(trim, [0.761, 0, 0.053 + sign * 0.034], [0.01, 0.805, 0.006], chrome, 0.003)
   box(trim, [0.727, 0, 0.102], [0.017, 0.821, 0.005], chrome, 0.002)
   box(trim, [0.732, 0, 0.106], [0.005, 0.808, 0.004], warm)
-  box(trim, [0.149, 0, 0.105], [0.031, 0.795, 0.064], pine, 0.006)
-  box(trim, [0.164, 0, 0.14], [0.012, 0.8, 0.007], chrome, 0.003)
-  box(trim, [0.166, 0, 0.133], [0.007, 0.794, 0.0035], warm)
-  box(trim, [0.165, 0, 0.102], [0.009, 0.792, 0.003], chrome)
-  for (let k = -4; k <= 4; k++)
-    oval(trim, [0.166, k * 0.092, 0.119], [0.0025, 0.0037, 0.0037], chrome, 12)
+  const gate = new T.Group()
+  g.add(gate)
+  for (const [from, to, part] of [
+    [-0.397, 0.064, trim],
+    [0.064, 0.32, gate],
+    [0.32, 0.397, trim],
+  ] as const) {
+    const y = (from + to) / 2,
+      w = to - from
+    box(part, [0.149, y, 0.105], [0.031, w, 0.064], pine, 0.003)
+    box(part, [0.164, y, 0.14], [0.012, w, 0.007], chrome, 0.002)
+    box(part, [0.166, y, 0.133], [0.007, w, 0.0035], warm)
+    box(part, [0.165, y, 0.102], [0.009, w, 0.003], chrome)
+    for (let k = -4; k <= 4; k++)
+      if (k * 0.092 > from && k * 0.092 < to)
+        oval(part, [0.166, k * 0.092, 0.119], [0.0025, 0.0037, 0.0037], chrome, 12)
+  }
+  mergeDecor(gate)
   const shop = new T.Group()
   Christmas(shop, env)
-  benchTools(shop, timber, chrome)
-  const radio = tabletopRadio(shop, jacket)
+  const departure = streets(shop, gate, chrome, pine, red)
+  const display = new T.Group()
+  g.add(display)
+  const respond = toyCounter(display, chrome, red, pine)
+  playMeshes.push(display)
+  const radio = tabletopRadio(g, jacket)
   const { velboa, knit } = await cloth
   const parcel = prizeParcel(shop, velboa, knit)
   g.add(shop)
@@ -189,8 +207,10 @@ export async function buildCabinet(scene: T.Scene, full: boolean, cloth: ReturnT
   const make: ToyMaker = (id) =>
     stuffedFriend(id, (full ? 0.32 : 0.18) * (id === 'bunny' ? 1.25 : 1), velboa.clone(), knit.clone())
   let pose = workshop(props, stage, make)
-  const update = (frame: Frame, align: number) => {
+  const update = (frame: Frame, align: number, seconds = 0) => {
+    departure(frame, seconds)
     shop.visible = !quiet
+    respond(frame)
     if (stage !== frame.stage || wasQuiet !== quiet) {
       const changed = stage !== frame.stage
       wasQuiet = quiet
@@ -211,7 +231,7 @@ export async function buildCabinet(scene: T.Scene, full: boolean, cloth: ReturnT
       if (changed) pose = workshop(props, stage, make)
     }
     parcel(frame)
-    pose(frame)
+    pose(frame, seconds)
     marquee(frame, align)
   }
   return { playMeshes, radio, shadow, key, marquee: update }

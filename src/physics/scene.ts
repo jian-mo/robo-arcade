@@ -28,12 +28,43 @@ export const blocks = [
   slab('north', back, center - half, goal - half, goal + half, -0.06, table),
   slab('south', center + half, front, goal - half, goal + half, -0.06, table),
   slab('catch', center - half, center + half, goal - half, goal + half, -0.07, -0.045),
-  slab('left', back, front, -side - 0.012, -side, table, 0.58),
-  slab('right', back, front, side, side + 0.012, table, 0.58),
-  slab('glass', front, front + 0.008, -side, side, table, 0.58),
+  slab('left', back, front, -0.436, -side, 0, 0.141),
+  slab('right', back, front, side, 0.436, 0, 0.141),
+  slab('glass', front, front + 0.034, -side, side, 0, 0.11),
   slab('ledge', back - 0.01, back, -side, side, table, 0.14),
   slab('base', -0.11, back, -side, side, -0.06, 0),
 ]
+
+// Geometry shared between MuJoCo and the two toy-shop displays. All are
+// world geoms so the robot, plush and task joint indices stay unchanged.
+export const shopKeys = [
+  { name: 'recordKey', x: 0.384, y: -0.515 },
+  { name: 'whistleKey', x: 0.384, y: 0.515 },
+] as const
+export const keyHeight = 0.128
+export const keyRadius = 0.047
+export const shelves = [
+  slab('recordShelf', 0.142, 0.46, -0.657, -0.437, -0.091, 0.068),
+  slab('trainShelf', 0.142, 0.46, 0.437, 0.691, -0.091, 0.068),
+]
+const shopFixtures = [
+  ...shelves,
+  slab('rearTrim', 0.133, 0.164, -0.396, 0.396, 0.06, 0.14),
+  slab('recordCase', 0.158, 0.289, -0.64, -0.452, 0.068, 0.296),
+  slab('recordKeys', 0.289, 0.331, -0.614, -0.478, 0.155, 0.197),
+  slab('trainCase', 0.196, 0.284, 0.445, 0.685, 0.068, 0.167),
+  ...[-1, 1].map((s, i) =>
+    slab('pillar' + i, 0.056, 0.134, s * 0.427 - 0.036, s * 0.427 + 0.036, 0.024, 0.832),
+  ),
+]
+const buttonsXML = shopKeys
+  .map(
+    ({ x, y, name }) => `
+  <geom type="cylinder" pos="${x} ${y} 0.085" size=".052 .017" />
+  <geom name="${name}" type="cylinder" pos="${x} ${y} ${keyHeight - 0.013}" size="${keyRadius} .013" />
+`,
+  )
+  .join('')
 
 export function spawn(seed: number) {
   if (!validSeed(seed)) throw Error('Invalid layout number')
@@ -103,7 +134,21 @@ export function deckBlocks(stage: Stage) {
     ? [slab('playfield', back, front, -side, side, -0.06, table), ...blocks.slice(5)]
     : blocks
 }
-export const sceneXML = (seed: number, stage: Stage = 'grab') =>
+function cabinetBlocks(stage: Stage, shop: boolean) {
+  const deck = deckBlocks(stage)
+  if (shop) return [...deck, ...shopFixtures]
+  // Older input recordings used closed, full-height glass walls.
+  return deck.map((b) =>
+    b.name === 'left'
+      ? slab('left', back, front, -side - 0.012, -side, table, 0.58)
+      : b.name === 'right'
+        ? slab('right', back, front, side, side + 0.012, table, 0.58)
+        : b.name === 'glass'
+          ? slab('glass', front, front + 0.008, -side, side, table, 0.58)
+          : b,
+  )
+}
+export const sceneXML = (seed: number, stage: Stage = 'grab', shop = true) =>
   panda.xml
     .replace(
       '<default>',
@@ -111,10 +156,10 @@ export const sceneXML = (seed: number, stage: Stage = 'grab') =>
     )
     .replace(
       '</worldbody>',
-      `${deckBlocks(stage)
+      `${cabinetBlocks(stage, shop)
         .map(
           (b) =>
             `<geom type="box" name="${b.name}" pos="${b.center.join(' ')}" size="${b.half.join(' ')}" friction=".86 .002 .0002"/>`,
         )
-        .join('')}${plush(seed, stage)}${fixtureXML(stage, seed)}</worldbody>`,
+        .join('')}${shop ? buttonsXML : ''}${plush(seed, stage)}${fixtureXML(stage, seed)}</worldbody>`,
     )

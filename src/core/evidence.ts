@@ -5,6 +5,8 @@ import {
   MAX_TICKS,
   RULES,
   STAGE_RULES,
+  SHOP_RULES,
+  legacyWorkspace,
   ORIGINAL_RULES,
   STRIDE,
   validSeed,
@@ -17,9 +19,11 @@ export function parseRecord(raw: string): Evidence {
   if (raw.length > REPLAY_BYTES) throw Error('Run file too large')
   const e = JSON.parse(raw) as Evidence
   if (
-    (e?.schema === STAGE_RULES
-      ? !isStage(e.stage) || e.stage === 'grab'
-      : (e?.schema !== RULES && e?.schema !== ORIGINAL_RULES) || e.stage !== undefined) ||
+    (e?.schema === SHOP_RULES
+      ? !isStage(e.stage)
+      : e?.schema === STAGE_RULES
+        ? !isStage(e.stage) || e.stage === 'grab'
+        : (e?.schema !== RULES && e?.schema !== ORIGINAL_RULES) || e.stage !== undefined) ||
     !validSeed(e.seed) ||
     !tick(e.ticks) ||
     !Array.isArray(e.commands) ||
@@ -38,7 +42,14 @@ export function parseRecord(raw: string): Evidence {
     if (!item || !tick(item.tick) || item.tick < last || item.tick > e.ticks || (!i && item.tick !== 0))
       throw Error('Invalid action timing')
     last = item.tick
-    return { tick: last, command: validated(item.command) }
+    const command = validated(item.command)
+    if (
+      e.schema !== SHOP_RULES &&
+      command.op === 'move' &&
+      command.xyz.some((v, i) => v < legacyWorkspace[i][0] || v > legacyWorkspace[i][1])
+    )
+      throw Error('Outside original cabinet')
+    return { tick: last, command }
   })
   return {
     schema: e.schema,

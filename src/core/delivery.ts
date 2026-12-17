@@ -28,3 +28,25 @@ export function deliveryAt(seconds: number) {
   const bounce = Math.exp(-8 * since) * Math.sin(21 * since)
   return { y, z: z - 0.019 * bounce, tilt: 0.31 - 0.46 * t + 0.12 * bounce, bounce }
 }
+
+export const railStage = (s: Stage) => s === 'train' || s === 'express' || s === 'sleigh'
+export const departureDuration = 3.7
+const ease = (n: number) => {
+  const u = clamp(n, 0, 1)
+  return u * u * (3 - 2 * u)
+}
+// The scored pose is the first frame. Once the crossing opens, the vehicle
+// accelerates down the model street, keeping cargo fixed in its local frame.
+export function departureAt(stage: Stage, seconds: number, offset = 0) {
+  const active = railStage(stage)
+  const t = active ? clamp(seconds, 0, departureDuration) : 0
+  const sleigh = stage === 'sleigh'
+  const turn = stage === 'train' ? 0 : (ease((t - 0.37) / 0.65) * Math.PI) / 2
+  const u = Math.max(0, t - (stage === 'train' ? 0.48 : 0.98))
+  const ramp = Math.min(u, 0.88)
+  const travel = Math.min(1.27, 0.56 * ((ramp * ramp) / 1.76 + u - ramp))
+  const x = 0.47 - travel
+  const y = stage === 'express' ? 0.184 + offset * (1 - ease(t / 0.42)) : stage === 'train' ? 0.186 : 0.2
+  const lift = sleigh ? ease(u / 1.05) * (0.088 + 0.009 * Math.sin(5 * u)) : 0
+  return { x, y, lift, turn, travel, gate: ease(t / 0.43) }
+}

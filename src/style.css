@@ -68,6 +68,21 @@ h2,
   letter-spacing: -0.03em;
   line-height: 1.15;
 }
+#loading .season {
+  font:
+    800 clamp(12px, 1.5vw, 17px)/1.25 Nunito,
+    sans-serif;
+  text-transform: uppercase;
+  letter-spacing: 0.17em;
+  color: #ffe3a9;
+  margin-bottom: -1vh;
+}
+@media (max-height: 420px) {
+  #loading .season {
+    margin: 0;
+    font-size: 11px;
+  }
+}
 h1 {
   font-size: clamp(17px, 1.44vw, 24px);
   text-wrap: balance;
@@ -148,7 +163,6 @@ footer span,
 .tabs,
 .actions,
 .gripbuttons,
-.yaw,
 .measure,
 .cams,
 .dialogtop {
@@ -596,7 +610,6 @@ main {
 }
 .commandtop,
 .row,
-.yaw,
 .dialogtop {
   justify-content: space-between;
   gap: 8px;
@@ -680,7 +693,7 @@ fieldset {
 }
 .jog {
   display: grid;
-  grid-template-columns: 1.5fr 1fr;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.08fr);
   gap: 14px;
   margin: 16px 0;
 }
@@ -693,7 +706,7 @@ fieldset {
 }
 .pad button,
 .vertical button,
-.yaw button,
+.wrist button,
 .gripbuttons button,
 .keyrow button,
 #program button:not(.primary):not(#syntax),
@@ -747,30 +760,6 @@ fieldset button:enabled:active {
   grid-row: 2;
   grid-column: 3;
 }
-.pad .tilt {
-  font-size: clamp(10px, 1.24cqw, 12px);
-  background: #f1e7d5;
-  color: #614121;
-  letter-spacing: -0.03em;
-  padding: 0 0 9px;
-  white-space: nowrap;
-}
-.pad .tilt kbd {
-  bottom: 3px;
-  right: 4px;
-}
-.pad [data-jog='j'] {
-  grid-area: 1/1;
-}
-.pad [data-jog='l'] {
-  grid-area: 1/3;
-}
-.pad [data-jog='k'] {
-  grid-area: 3/1;
-}
-.pad [data-jog='i'] {
-  grid-area: 3/3;
-}
 .pad button[data-jog='s'] {
   grid-row: 3;
   grid-column: 2;
@@ -790,10 +779,10 @@ kbd {
 .vertical {
   display: grid;
   gap: 8px;
-  align-self: center;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
 }
 .vertical button {
-  min-height: clamp(42px, 6.5dvh, 64px);
+  min-height: clamp(36px, 5.3dvh, 52px);
   font-size: 14px;
   justify-content: space-around;
 }
@@ -801,29 +790,40 @@ kbd {
   width: 17px;
   height: 17px;
 }
-.yaw {
-  font-size: 14px;
-  font-weight: 650;
+.wrist {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 46px minmax(0, 1fr);
+  grid-template-rows: repeat(3, minmax(0, 1fr));
+  gap: 5px 2px;
 }
-.yaw .attitude {
-  display: flex;
-  flex: 1;
-  justify-content: space-evenly;
-  gap: 2px;
-  font-size: 12px;
+.wrist span {
+  align-self: center;
   text-align: center;
+  font-size: 12px;
+  color: var(--sub);
+  line-height: 1.25;
 }
-.yaw .attitude output {
+.wrist output {
   display: block;
-  margin: 0;
+  color: var(--ink);
+  font-weight: 800;
+  font-size: 13px;
   font-variant-numeric: tabular-nums;
 }
-.yaw button {
-  width: 20%;
+.wrist button[data-jog] {
+  min-width: 0;
+  min-height: 0;
+  padding: 0;
+  gap: 2px;
+  flex-direction: column;
+  background: #f4eddf;
 }
-.yaw output {
-  font-weight: 800;
-  margin-left: 5px;
+.wrist button svg {
+  width: 17px;
+  height: 17px;
+}
+.wrist kbd {
+  font-size: 10px;
 }
 details {
   border-top: 1px solid var(--line);

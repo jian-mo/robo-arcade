@@ -1,64 +1,79 @@
 import * as T from 'three'
-import { add, box, ring, standard } from './geometry'
+import { add, box, ring, oval, standard, texture } from './geometry'
 import { mergeDecor } from './holiday'
+import { locomotive } from './shop-window'
+import { walnut } from './finishes'
+import { HZ, type Frame } from '../core/protocol'
+import { shopKeys, keyRadius, keyHeight, shelves } from '../physics/scene'
 
-// All of the tools sit outside the collision walls.
-export function benchTools(shop: T.Group, wood: T.Material, brass: T.Material) {
-  const tools = new T.Group()
-  shop.add(tools)
-  const cream = standard('#f4d69b'),
-    iron = standard('#514542', 0.52, 0.58)
-  const threads = ['#b51826', '#f5e9cf', '#266245'].map((s) => standard(s, 0.92))
-  function drum(x: number, y: number, z: number, r: number, h: number, m: T.Material) {
-    const mesh = add(tools, new T.CylinderGeometry(r, r, h, 32), m, [x, y, z])
-    mesh.rotation.x = Math.PI / 2
-    return mesh
-  }
-  for (const s of [-1, 1]) {
-    box(tools, [0.435, 0.488 * s, 0.08], [0.462, 0.09, 0.058], wood, 0.006)
-    for (const x of [0.202, 0.66]) box(tools, [x, s * 0.488, 0.069], [0.014, 0.096, 0.104], wood, 0.003)
-  }
-  for (let i = 0; i < 3; i++) {
-    const x = 0.422 + 0.075 * i,
-      y = 0.489,
-      h = [0.056, 0.076, 0.048][i]
-    drum(x, y, 0.109 + h / 2, 0.029, h, threads[i])
-    for (const z of [0.115, 0.109 + h]) drum(x, y, z, 0.034, 0.008, cream)
-    drum(x, y, 0.113 + h, 0.009, 0.003, iron)
-    for (let j = 0; j < 10; j++) {
-      const loop = ring(tools, [x, y, 0.122 + ((h - 0.019) * j) / 10], 0.0288, 0.0016, threads[i])
-      loop.rotation.y = Math.cos(j * 7) * 0.063
+// The two plinths and pressure switches share their dimensions with MuJoCo.
+export function toyCounter(parent: T.Group, brass: T.Material, red: T.Material, pine: T.Material) {
+  const trim = new T.Group()
+  parent.add(trim)
+  const wood = walnut()
+  const train = locomotive(trim, brass, pine, red)
+  train.position.set(0.24, 0.565, 0.069)
+  train.scale.setScalar(0.44)
+  const lamps: T.MeshStandardMaterial[] = []
+  for (const [i, { x, y }] of shopKeys.entries()) {
+    const [cx, cy, cz] = shelves[i].center
+    const [w, h, d] = shelves[i].half
+    box(trim, [cx, cy, cz], [w * 2, h * 2, d * 2], wood, 0.01)
+    for (const [z, m] of [
+      [0.042, brass],
+      [0.051, pine],
+      [0.062, brass],
+    ] as const)
+      box(trim, [cx, cy, z], [w * 2 + 0.004, h * 2 + 0.004, m === pine ? 0.016 : 0.004], m, 0.002)
+    function disc(z: number, r: number, height: number, m: T.Material) {
+      const v = add(trim, new T.CylinderGeometry(r, r, height, 40), m, [x, y, z])
+      v.rotation.x = Math.PI / 2
     }
+    disc(0.085, 0.052, 0.034, pine)
+    for (const z of [0.073, 0.093, 0.101]) ring(trim, [x, y, z], 0.052, 0.003, brass)
+    const button = standard(i ? '#217d89' : '#af1623', 0.29, 0.16)
+    button.emissive.set(i ? '#57fffb' : '#ff7929')
+    lamps.push(button)
+    disc(keyHeight - 0.013, keyRadius, 0.026, button)
+    ring(trim, [x, y, keyHeight], keyRadius - 0.004, 0.0018, brass)
+    const emblem = texture(128, 128, (c) => {
+      c.fillStyle = '#ffecab'
+      c.font = 'bold 94px Georgia'
+      c.textAlign = 'center'
+      c.textBaseline = 'middle'
+      c.fillText(i ? '★' : '♫', 64, 66)
+    })
+    const icon = add(
+      trim,
+      new T.PlaneGeometry(0.074, 0.074),
+      new T.MeshBasicMaterial({ map: emblem, alphaTest: 0.4 }),
+      [x, y, keyHeight + 0.0005],
+    )
+    icon.rotation.z = Math.PI / 2
+    box(trim, [0.461, cy, -0.009], [0.004, 0.159, 0.048], pine, 0.002)
+    for (let j = -2; j <= 2; j++)
+      oval(trim, [0.464, cy + j * 0.03, -0.009], [0.002, 0.004, 0.004], brass, 10)
   }
-  // A tin of sharpened pencils, a small joiner's mallet and a bench peg.
-  drum(0.499, -0.491, 0.15, 0.035, 0.082, threads[2])
-  for (const z of [0.115, 0.187]) ring(tools, [0.499, -0.491, z], 0.035, 0.0033, brass)
-  drum(0.499, -0.491, 0.191, 0.032, 0.002, iron)
-  for (let j = 0; j < 7; j++) {
-    const a = j * 2.4,
-      r = j === 0 ? 0 : 0.025,
-      h = 0.041 + 0.019 * Math.sin(j * 4)
-    const v = new T.Vector3(0.17 * Math.cos(a), 0.24 * Math.sin(a), 1).normalize()
-    const p = new T.Vector3(0.499 + r * Math.cos(a), -0.491 + r * Math.sin(a), 0.19)
-    const ink = [threads[0], brass, threads[2], cream][j % 4]
-    for (const [len, offset, r0, r1, m] of [
-      [h, h * 0.5, 0.006, 0.006, ink],
-      [0.017, h + 0.008, 0.0015, 0.006, cream],
-      [0.005, h + 0.019, 0, 0.002, iron],
-    ] as const) {
-      const tip = add(
-        tools,
-        new T.CylinderGeometry(r0, r1, len, 6),
-        m,
-        p.clone().addScaledVector(v, offset).toArray(),
-      )
-      tip.quaternion.setFromUnitVectors(new T.Vector3(0, 1, 0), v)
-    }
+  mergeDecor(trim)
+  const steam = Array.from({ length: 7 }, () => {
+    const m = new T.MeshBasicMaterial({ color: '#fff5e5', transparent: true, depthWrite: false })
+    const puff = oval(parent, [0, 0, 0], [1, 1, 1], m, 12)
+    // Decorative steam has no measurable surface, even when visible.
+    puff.raycast = () => {}
+    return puff
+  })
+  return (frame: Frame) => {
+    const age = (tick?: number) => (tick ? (frame.tick - tick) / HZ : Infinity)
+    const t = age(frame.whistleTick)
+    lamps[0].emissiveIntensity = 1.6 * Math.exp(-age(frame.recordTick) * 3)
+    lamps[1].emissiveIntensity = 1.6 * Math.exp(-t * 3)
+    steam.forEach((p, i) => {
+      const u = t - i * 0.083
+      p.visible = u >= 0 && u < 1
+      if (!p.visible) return
+      p.position.set(0.24 + 0.012 * Math.sin(5 * u + i), 0.649 - 0.064 * u, 0.176 + 0.164 * u)
+      p.scale.setScalar(0.006 + 0.028 * u)
+      p.material.opacity = 0.57 * (1 - u) ** 2
+    })
   }
-  box(tools, [0.267, -0.491, 0.132], [0.065, 0.084, 0.046], cream, 0.007)
-  box(tools, [0.364, -0.491, 0.129], [0.151, 0.019, 0.019], wood, 0.006)
-  for (let i = 0; i < 2; i++) {
-    drum(0.318 + i * 0.044, 0.484, 0.123, 0.013, 0.031, wood)
-  }
-  mergeDecor(tools)
 }

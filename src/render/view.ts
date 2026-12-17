@@ -9,7 +9,7 @@ import { buildReindeer } from './reindeer'
 import { fabrics } from './textiles'
 import { compliance } from './compression'
 import { optics } from './optics'
-import { chuteStage } from '../core/delivery'
+import { chuteStage, departureAt } from '../core/delivery'
 import { returnSlide } from './delivery'
 import { freeCamera } from './free-camera'
 import { buildCabinet } from './cabinet'
@@ -197,6 +197,7 @@ export async function createView(
           ? 1
           : -1
         : 0,
+      quiet ? 0 : finale,
     )
     for (let i = 0; i < bodies.length; i++) {
       const g = groups[bodies[i]],
@@ -204,6 +205,17 @@ export async function createView(
         q = f.bodies
       g.position.fromArray(q, j)
       g.quaternion.set(q[j + 4], q[j + 5], q[j + 6], q[j + 3]).normalize()
+    }
+    if (!quiet && finale !== undefined && f.stage === 'express') {
+      const path = departureAt(f.stage, finale, f.mechanism)
+      const turn = new T.Quaternion().setFromAxisAngle(new T.Vector3(0, 0, 1), path.turn)
+      const start = new T.Vector3(0.47, 0.184 + f.mechanism, 0),
+        end = new T.Vector3(path.x, path.y, 0)
+      for (const name of bodies.slice(bodies.indexOf('mochi'))) {
+        const toy = groups[name]
+        toy.position.sub(start).applyQuaternion(turn).add(end)
+        toy.quaternion.premultiply(turn)
+      }
     }
     animateMochi()
     springs?.update(f)

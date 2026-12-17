@@ -166,3 +166,33 @@ test('Shift changes gear mid-drive, preserves separate joint settings and record
   ).toEqual([5, 20])
   execFileSync(process.execPath, ['--import', 'tsx', 'scripts/verify.ts', path])
 })
+
+test('arrow keys tilt and turn without moving the tool, arm contact changes the record once', async ({
+  page,
+}) => {
+  await page.goto('./')
+  await page.locator('#humanPilot').click()
+  await expect(page.locator('#status')).toHaveText('Ready')
+  for (const [key, id, value] of [
+    ['ArrowUp', 'pitch', '5°'],
+    ['ArrowDown', 'pitch', '0°'],
+    ['ArrowLeft', 'yaw', '10°'],
+    ['ArrowRight', 'yaw', '0°'],
+  ]) {
+    await page.keyboard.press(key)
+    await expect(page.locator('#' + id)).toHaveText(value)
+    await expect(page.locator('#status')).toHaveText('Live')
+  }
+  await expect(page.locator('#tx')).toHaveText('-65')
+  const button = page.locator('#jukebox')
+  const initial = await button.getAttribute('title')
+  await page.locator('[data-mode=program]').click()
+  await page
+    .locator('#script')
+    .fill('MOVE -300 86 170\nMOVE -515 86 160\nMOVE -515 86 30\nWAIT 800\nMOVE -515 86 160')
+  await page.locator('#runCode').click()
+  await expect(button).not.toHaveAttribute('title', initial!, { timeout: 20000 })
+  const changed = await button.getAttribute('title')
+  await expect(page.locator('#status')).toHaveText('Live')
+  await expect(button).toHaveAttribute('title', changed!)
+})

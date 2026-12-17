@@ -134,6 +134,7 @@ export function arcadeSound() {
     motion,
     hush,
     enabled: () => !muted,
+    nextByArm: player.nextByArm,
     play,
     cancel,
     dispose: () => {
