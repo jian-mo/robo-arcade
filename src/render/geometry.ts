@@ -35,6 +35,7 @@ export function tube(
   radius: number,
   mat: T.Material,
   closed = false,
+  subdivisions = 4,
 ) {
   const line = new T.CatmullRomCurve3(
     points.map((p) => new T.Vector3(...p)),
@@ -42,7 +43,7 @@ export function tube(
   )
   return add(
     parent,
-    new T.TubeGeometry(line, Math.max(12, points.length * 4), radius, 8, closed),
+    new T.TubeGeometry(line, Math.max(12, points.length * subdivisions), radius, 8, closed),
     mat,
     [0, 0, 0],
   )

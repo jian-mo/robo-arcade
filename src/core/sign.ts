@@ -38,8 +38,8 @@ export function signMessage(
         ? 'ONE MORE GIFT  ·  1 / 2'
         : info.sign
   if (f.stage === 'express' && f.chute === 'settling') return 'ALL ABOARD!'
-  if (f.chute === 'held') return 'RELEASE MOCHI  ·  LIFT CLEAR'
-  if (f.chute === 'edge') return 'GUIDE MOCHI OFF THE RIM'
+  if (f.chute === 'held') return 'RELEASE REINDEER  ·  LIFT CLEAR'
+  if (f.chute === 'edge') return 'GUIDE REINDEER OFF THE RIM'
   if (f.chute === 'settling') return 'CHECKING DROP'
   return info.sign
 }

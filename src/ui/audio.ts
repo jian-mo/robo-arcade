@@ -1,3 +1,5 @@
+import ScoreWorker from './score.worker.ts?worker&inline'
+import { musicEnabled } from '../core/presentation'
 import { tune } from '../core/music'
 import type { Stage } from '../core/stages'
 import { RATE, soundFor, type Cue } from '../core/sound'
@@ -16,7 +18,37 @@ export function arcadeSound() {
   const clips = new Map<Cue, AudioBuffer>()
   let music: AudioBufferSourceNode | undefined, track: Stage | undefined
   let gain: GainNode | undefined
+  // Render the next take while the cabinet loads, away from the input loop.
+  let worker: Worker | undefined
+  let prepared: Stage | undefined
+  let samples: Float32Array<ArrayBuffer> | undefined
+  let waitingFor: Stage | undefined,
+    position = 0
+  function prepare(stage: Stage) {
+    if (muted || !musicEnabled || prepared === stage) return
+    worker?.terminate()
+    prepared = stage
+    samples = undefined
+    function ready(pcm: Float32Array<ArrayBuffer>) {
+      if (prepared !== stage) return
+      worker?.terminate()
+      worker = undefined
+      samples = pcm
+      if (waitingFor === stage) background(stage, position)
+    }
+    try {
+      worker = new ScoreWorker({ name: 'workshop-music' })
+      worker.onmessage = (event) => ready(event.data)
+      worker.onerror = () => ready(tune(stage))
+      worker.postMessage(stage)
+    } catch {
+      ready(tune(stage))
+    }
+  }
   function background(stage?: Stage, seconds = 0) {
+    if (!musicEnabled) stage = undefined
+    waitingFor = stage
+    position = seconds
     if (music && (muted || track !== stage || document.hidden)) {
       const old = music
       const now = device!.currentTime
@@ -26,7 +58,12 @@ export function arcadeSound() {
       music = undefined
     }
     if (!stage || music || !device || muted || document.hidden || device.state === 'closed') return
-    const pcm = tune(stage)
+    if (prepared !== stage) {
+      prepare(stage)
+      return
+    }
+    if (!samples) return
+    const pcm = samples
     track = stage
     music = device.createBufferSource()
     music.buffer = device.createBuffer(1, pcm.length, RATE)
@@ -102,11 +139,14 @@ export function arcadeSound() {
   }
   paint()
   return {
+    prepare,
     background,
     enabled: () => !muted,
     play,
     cancel,
     dispose: () => {
+      worker?.terminate()
+      prepared = undefined
       window.removeEventListener('pointerdown', activate, true)
       window.removeEventListener('keydown', activate, true)
       cancel()

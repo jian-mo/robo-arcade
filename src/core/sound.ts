@@ -12,7 +12,7 @@ export function soundFor(cue: Cue) {
   const existing = bank.get(cue)
   if (existing) return existing
   const pcm = new Float32Array(
-    Math.ceil((cue === 'prize' ? 2.84 : cue === 'arrival' ? 0.82 : 0.48) * RATE),
+    Math.ceil((cue === 'prize' ? 1.68 : cue === 'arrival' ? 0.82 : 0.48) * RATE),
   )
   function note(at: number, hz: number, amp: number, decay: number, shine = 0.25) {
     const offset = Math.round(at * RATE)
@@ -22,7 +22,7 @@ export function soundFor(cue: Cue) {
         p = hz * t
       const main = wave(p) + 0.18 * wave(p * 1.003)
       const bell = wave(p * 2.01) + 0.42 * wave(p * 3.98) + 0.19 * wave(p * 5.17)
-      const env = Math.min(1, t / 0.0035, (pcm.length - i) / 480)
+      const env = Math.sin((Math.min(1, t / 0.015, (pcm.length - i) / 4800) * Math.PI) / 2) ** 2
       pcm[i] += amp * env * (main * Math.exp(-t / decay) + shine * bell * Math.exp((-t * 2.75) / decay))
     }
   }
@@ -35,31 +35,20 @@ export function soundFor(cue: Cue) {
       air = 0.82 * air + 0.18 * (state / 2147483648 - 1)
       const t = i / RATE
       const sweep = 83 * t + 3.25 * (1 - Math.exp(-t / 0.025))
-      pcm[i] += (0.37 * wave(sweep) + 0.56 * air) * Math.exp(-32 * t) * Math.min(1, t / 0.002)
+      pcm[i] += (0.098 * wave(sweep) + 0.072 * air) * Math.exp(-32 * t) * Math.min(1, t / 0.002)
     }
-    note(0.048, 523.251, 0.179, 0.083, 0.38)
-    note(0.125, 783.991, 0.135, 0.13, 0.32)
+    note(0.048, 329.628, 0.042, 0.086, 0.065)
+    note(0.145, 391.995, 0.036, 0.115, 0.06)
   } else if (cue === 'prize') {
-    // A rising music-box flourish. The final high bell coincides with
-    // the last star lighting up over the ticket.
-    for (const [at, hz, gain, decay] of [
-      [0, 392, 0.14, 0.17],
-      [0.01, 523.251, 0.145, 0.19],
-      [0.133, 659.255, 0.16, 0.163],
-      [0.258, 783.991, 0.187, 0.205],
-      [0.42, 1046.502, 0.15, 0.248],
-      [0.55, 987.767, 0.104, 0.178],
-      [0.661, 1174.659, 0.095, 0.205],
-      [0.84, 523.251, 0.138, 0.32],
-      [0.852, 783.991, 0.084, 0.3],
-      [0.875, 1318.51, 0.126, 0.362],
-      [1.084, 1567.98, 0.052, 0.178],
-      [1.22, 2093, 0.033, 0.21],
-      [1.576, 1567.98, 0.031, 0.148],
-      [1.688, 2093, 0.023, 0.149],
-    ])
-      note(at, hz, gain, decay, 0.31)
-  } else note(0, 783.991, 0.118, 0.078)
+    // Felt mallets, a low sustained tonic and a short, rounded resolution.
+    // Keep the high partials below the level of the workshop music.
+    note(0, 261.626, 0.032, 0.29, 0.065)
+    note(0.035, 329.628, 0.044, 0.18, 0.078)
+    note(0.216, 391.995, 0.049, 0.193, 0.086)
+    note(0.485, 523.251, 0.05, 0.257, 0.072)
+    note(0.49, 195.998, 0.023, 0.226, 0.055)
+    note(0.52, 329.628, 0.016, 0.235, 0.038)
+  } else note(0, 391.995, 0.064, 0.083, 0.075)
   bank.set(cue, pcm)
   return pcm
 }

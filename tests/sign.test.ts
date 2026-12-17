@@ -5,7 +5,7 @@ import { readFileSync } from 'node:fs'
 
 test('the cabinet shows the objective, contact, confirmation and actual points', () => {
   const playing = { phase: 'playing', score: 0 } as const
-  assert.equal(signMessage({ ...playing, chute: 'outside' }), 'DROP MOCHI IN THE CHUTE')
+  assert.equal(signMessage({ ...playing, chute: 'outside' }), 'DROP THE REINDEER IN THE CHUTE')
   assert.match(signMessage({ ...playing, chute: 'edge' }), /RIM/)
   assert.match(signMessage({ ...playing, chute: 'held' }), /LIFT CLEAR/)
   assert.equal(signMessage({ ...playing, chute: 'settling' }), 'CHECKING DROP')

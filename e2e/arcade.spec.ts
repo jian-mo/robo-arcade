@@ -43,7 +43,7 @@ test('layouts fit desktop, compact and mobile', async ({ page }, info) => {
     await page.screenshot({ path: info.outputPath('screen-' + w + '.png'), fullPage: true })
   }
   await page.setViewportSize({ width: 1400, height: 868 })
-  for (const name of ['Mochi', 'Wide', 'Top', 'Wrist']) {
+  for (const name of ['Reindeer', 'Wide', 'Top', 'Wrist']) {
     await button(page, name).click()
     await expect(button(page, name)).toHaveAttribute('aria-pressed', 'true')
     await page.locator('#stage').screenshot({ path: info.outputPath(name + '.png') })
@@ -134,8 +134,8 @@ test('physical delivery, resimulation, run export and encoded video', async ({ p
   await expect(button(page, 'Mute sound')).toBeVisible()
   await page.waitForTimeout(1030)
   await page.screenshot({ path: info.outputPath('win.png') })
-  // Opening loop, contact cue and win fanfare.
-  expect(await cues()).toEqual([20645, 820, 2840])
+  // Opening loop, contact cue and soft win chime.
+  expect(await cues()).toEqual([44651, 820, 1680])
   const json = page.waitForEvent('download')
   await button(page, 'Download run').click()
   const path = info.outputPath('delivery.json')

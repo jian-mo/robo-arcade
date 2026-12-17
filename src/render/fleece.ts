@@ -3,6 +3,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import { add, random } from './geometry'
 import type { Vec } from '../core/protocol'
 
+export type Animal = 'reindeer' | 'bunny' | 'kitten' | 'bear'
 type Part = 'head' | 'ear' | 'foot' | 'tine' | 'arm' | 'belly' | 'tail'
 type Shape = { color: string; nap: number; loft: number }
 const styles: Record<Part, Shape> = {
@@ -65,7 +66,14 @@ type Batch = { solid: T.BufferGeometry[]; pile: T.BufferGeometry[] }
 /** Local millimetres. A continuous, sculpted surface carries the albedo and
  * micro-normal detail. Fine combed fibres soften its contour at grazing angles.
  * Both layers follow the same parameterization, including cheeks and sockets. */
-export function fleece(quality: number, velboa?: T.Texture) {
+export function fleece(quality: number, velboa?: T.Texture, animal: Animal = 'reindeer') {
+  const fawn = animal === 'reindeer',
+    bunny = animal === 'bunny',
+    cat = animal === 'kitten'
+  const fur = new T.Color(bunny ? '#fffefd' : cat ? '#aaaec0' : '#cb8859')
+  const pink = new T.Color('#ffaeab')
+  const pads = bunny ? pink : cat ? new T.Color('#ea9b94') : new T.Color('#864a34')
+  const fiberScale = fawn ? 1 : bunny ? 1.13 : 1.02
   const parts = new Map<T.Group, Batch>()
   const rand = random(435809)
   const fabric = new T.MeshPhysicalMaterial({
@@ -122,7 +130,7 @@ export function fleece(quality: number, velboa?: T.Texture) {
       let pear = 0,
         depth = 0
       let shade = 1.05 + wave * 0.033 + fine * 0.021
-      tint.copy(base)
+      tint.copy(fawn ? base : fur)
       if (part === 'head') {
         pear = facePear
         if (x > 0) {
@@ -131,20 +139,32 @@ export function fleece(quality: number, velboa?: T.Texture) {
           depth += faceDepth(side, Z)
           const face = ((side - 15.8) / 15.8) ** 2 + ((Z + 7.6) / 21) ** 2
           const crown = ease(sat((face - 0.85) * 3.1)) * ease(sat((Z + 9) / 6))
-          tint.lerp(honey, Math.max(crown, ease(sat((0.49 - x) * 5)))).lerp(sepia, 0.48 * eye)
+          if (fawn) tint.lerp(honey, Math.max(crown, ease(sat((0.49 - x) * 5))))
+          if (cat) {
+            tint.lerp(bib, ease(sat((0.98 - (side / 17) ** 2 - ((Z + 13) / 13) ** 2) * 3.4)))
+            tint.lerp(
+              sepia,
+              0.77 * Math.max(patch(side - 10, Z - 16, 3.7, 11), patch(side, Z - 15, 3.8, 13)),
+            )
+          } else if (animal === 'bear') {
+            tint.lerp(bib, ease(sat((1 - (side / 13) ** 2 - ((Z + 8.2) / 9.3) ** 2) * 4)))
+          }
+          tint.lerp(sepia, 0.48 * eye)
           tint.lerp(blush, 0.83 * patch(side - 20.3, Z + 10.6, 6.3, 4.5))
           delta *= 1 - 0.85 * Math.max(eye, patch(side, Z + 7, 8, 6))
-        } else tint.copy(honey)
-        if (z > 0 && x > 0) {
+        } else if (fawn) tint.copy(honey)
+        if (fawn && z > 0 && x > 0) {
           const spots = Math.max(patch(Math.abs(Y) - 9, Z - 17, 2.6, 2.36), patch(Y, Z - 18, 3, 3.6))
           tint.lerp(base, ease(sat(spots * 2)))
         }
         shade -= 0.13 * sat((-z - 0.52) * 2)
       } else if (part === 'ear') {
-        pear = 0.17
+        pear = cat ? 0.52 : bunny ? 0.032 : 0.17
         const inner = ease(sat((x - 0.6) * 5))
         depth = -2.7 * inner
-        tint.lerp(lining, ease(sat((x - 0.39) * 7))).lerp(blush, inner * 0.85)
+        tint
+          .lerp(bunny ? bib : lining, ease(sat((x - 0.39) * 7)))
+          .lerp(bunny ? pink : blush, inner * 0.85)
       } else if (part === 'belly') {
         pear = 0.19
         if (x > 0) {
@@ -152,7 +172,7 @@ export function fleece(quality: number, velboa?: T.Texture) {
           tint.lerp(bib, ease(sat((1.14 - panel) * 2.96)))
           shade -= 0.21 * patch(Math.abs(Y) - 19, Z - 6, 8, 13)
         }
-        if (x < 0)
+        if (fawn && x < 0)
           tint.lerp(
             lining,
             ease(
@@ -169,13 +189,17 @@ export function fleece(quality: number, velboa?: T.Texture) {
         shade -= 0.34 * sat(z + 0.2)
       } else if (part === 'arm') {
         shade -= 0.31 * sat(z + 0.14)
-        tint.lerp(honey, 0.35 * sat(z + 0.4))
+        if (fawn) tint.lerp(honey, 0.35 * sat(z + 0.4))
       } else if (part === 'foot') {
         // A continuous fuzzy cuff with an inset split hoof. No intersecting sole mesh.
-        const cleft = patch(Y, Z - 6.15, 1.02, 5.2)
+        const cleft = !fawn ? 0 : patch(Y, Z - 6.15, 1.02, 5.2)
         const pad = ease(sat((x - 0.604 - 0.18 * cleft) * 11))
         depth = x > 0 ? -1.65 * cleft : 0
-        tint.lerp(honey, ease(sat((0.19 - x) * 3))).lerp(sole, pad)
+        if (fawn) tint.lerp(honey, ease(sat((0.19 - x) * 3))).lerp(sole, pad)
+        else if (x > 0) {
+          const toes = Math.max(patch(Math.abs(Y) - 3.95, Z - 3.2, 2, 2.4), patch(Y, Z - 4.5, 2, 2.5))
+          tint.lerp(pads, ease(sat((Math.max(patch(Y, Z + 2, 5.15, 4.6), toes) - 0.28) * 3.9)))
+        }
         shade -= 0.75 * cleft * pad + 0.18 * sat(-x + 0.25)
       } else if (part === 'tine') {
         // Stuffed tines have rounded tips and a nearly constant girth.
@@ -199,8 +223,28 @@ export function fleece(quality: number, velboa?: T.Texture) {
       n.applyQuaternion(rot)
       uv.set(u * tiling + shift + 0.008 * wave, (v * rz * Math.PI) / 70 + 0.5 * shift + 0.007 * fine)
     }
-    const seg = part === 'head' ? 128 : part === 'ear' ? 76 : Math.max(32, Math.ceil((rx + ry) * 1.85))
-    const rows = part === 'head' ? 76 : part === 'ear' ? 60 : Math.max(24, Math.ceil(rz * 2.2))
+    const seg = !fawn
+      ? part === 'head'
+        ? 66
+        : part === 'ear'
+          ? 40
+          : 32
+      : part === 'head'
+        ? 128
+        : part === 'ear'
+          ? 76
+          : Math.max(32, Math.ceil((rx + ry) * 1.85))
+    const rows = !fawn
+      ? part === 'head'
+        ? 48
+        : part === 'ear'
+          ? 30
+          : 24
+      : part === 'head'
+        ? 76
+        : part === 'ear'
+          ? 60
+          : Math.max(24, Math.ceil(rz * 2.2))
     const count = (seg + 1) * (rows + 1)
     const pos = new Float32Array(count * 3),
       normals = new Float32Array(count * 3),
@@ -263,7 +307,7 @@ export function fleece(quality: number, velboa?: T.Texture) {
           : part === 'foot' && n.x > 0.5
             ? 0.4
             : 1
-      const h = length * trim * (0.48 + 0.5 * rand() + 0.22 * curl)
+      const h = fiberScale * length * trim * (0.48 + 0.5 * rand() + 0.22 * curl)
       const width = (0.056 + 0.093 * rand()) / Math.sqrt(quality)
       p.addScaledVector(n, -0.09)
       tmp

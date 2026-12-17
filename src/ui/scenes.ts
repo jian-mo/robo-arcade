@@ -4,7 +4,7 @@ import { story } from '../core/story'
 import { dailyLayout } from '../core/challenge'
 import type { Evidence } from '../core/protocol'
 import { recent } from './storage'
-import { quiet, setQuiet } from '../core/presentation'
+import { quiet, setQuiet, musicEnabled, setMusic } from '../core/presentation'
 import { medals } from './medals'
 import levels from '../assets/levels.webp?url'
 
@@ -60,11 +60,14 @@ export function chooseScene(
   <strong id="stampTotal">${best.size} / ${stages.length}<small>Cleared</small></strong></div>
   <div class="sceneActions"><button id="regular" aria-pressed="${seed !== dailyLayout()}">Layout ${seed === dailyLayout() ? 1 : seed}</button><button id="dailyScene" aria-pressed="${seed === dailyLayout()}">Today’s challenge</button></div>
   <div id="sceneList"></div>
+  <label class="quietChoice"><input type="checkbox" id="musicEnabled" ${musicEnabled ? 'checked' : ''}> Workshop jazz <small>Background music in play, replays and videos</small></label>
   <label class="quietChoice"><input type="checkbox" id="quietView" ${quiet ? 'checked' : ''}> Clean view <small>Hide shop scenery and felt patterns</small></label>
   ${medals()}
   <p class="stageNote">${started ? 'Choosing a scene ends and saves the current run.' : 'Any scene is open. Progress is saved on this device.'}</p>
   <div class="ideas"><a target="_blank" rel="noopener noreferrer" href="https://github.com/jian-mo/robo-arcade/issues/new?template=scene.yml">Pitch a scene</a><a target="_blank" rel="noopener noreferrer" href="https://github.com/jian-mo/robo-arcade/issues?q=is%3Aissue+is%3Aopen+label%3Ascene+sort%3Areactions-%2B1-desc">Vote on ideas</a><a target="_blank" rel="noopener noreferrer" href="https://github.com/jian-mo/robo-arcade">GitHub</a></div></div>`,
   )
+  const music = $('musicEnabled') as HTMLInputElement
+  music.onchange = () => setMusic(music.checked)
   const clean = $('quietView') as HTMLInputElement
   clean.onchange = () => {
     setQuiet(clean.checked)

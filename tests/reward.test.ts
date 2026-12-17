@@ -40,7 +40,7 @@ test('movie audio stays bounded and independent of encoder block size', () => {
   }
   for (const samples of [combined, soundFor('arrival'), soundFor('prize'), soundFor('preview')]) {
     const peak = samples.reduce((a, b) => Math.max(a, Math.abs(b)), 0)
-    assert(peak > 0.06 && peak < 0.8, 'check peak amplitude ' + peak)
+    assert(peak > 0.025 && peak < 0.125, 'check peak amplitude ' + peak)
     assert(Math.abs(samples[0]) < 0.001)
     assert(Math.abs(samples.at(-1)!) < 0.001)
   }

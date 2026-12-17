@@ -29,7 +29,7 @@ Choose **Scenes → First Bell**. Hold **F** until the red bell lights up. Relea
 - **Program** — write up to 32 lines using `MOVE`, `GRIP`, `JOINT` and `WAIT`. Open **How to play** for units, bounds, examples and instructions for computer-use agents.
 - **Replay** — choose **My runs** to watch, change camera, download a JSON recording or save a video where supported. The last 20 takes stay on this device when browser storage is available.
 
-The ten scenes share a musical theme. Each has its own tempo and arrangement. The sound button mutes both music and effects. Choose **Scenes → Clean view** to take away the shop backdrop and felt patterns. Compare the [decorated](https://robo-grab.vercel.app/?stage=search&layout=1&clean=0) and [clean](https://robo-grab.vercel.app/?stage=search&layout=1&clean=1) versions with the same layout.
+The ten scenes share an original jazz theme. Each has its own tempo and arrangement for piano, upright bass and brushed drums. Turn off **Scenes → Workshop jazz** to keep only game sounds in play, replays and new video exports. The sound button mutes both music and effects. Choose **Scenes → Clean view** to take away the shop backdrop and felt patterns. Compare the [decorated](https://robo-grab.vercel.app/?stage=search&layout=1&clean=0) and [clean](https://robo-grab.vercel.app/?stage=search&layout=1&clean=1) versions with the same layout.
 
 ## A fair challenge
 

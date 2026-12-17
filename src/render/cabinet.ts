@@ -1,3 +1,5 @@
+import { stuffedFriend, type ToyMaker } from './reindeer'
+import type { fabrics } from './textiles'
 import * as T from 'three'
 import { arena, type Vec } from '../core/protocol'
 import { blocks } from '../physics/scene'
@@ -13,7 +15,7 @@ import { playFelt } from './deck'
 import manhattanURL from '../assets/manhattan.webp'
 
 const { center, goal, table, half, side, front, back } = arena
-export async function buildCabinet(scene: T.Scene, full: boolean) {
+export async function buildCabinet(scene: T.Scene, full: boolean, cloth: ReturnType<typeof fabrics>) {
   const g = new T.Group()
   scene.add(g)
   const env = await new T.TextureLoader().loadAsync(manhattanURL)
@@ -170,7 +172,11 @@ export async function buildCabinet(scene: T.Scene, full: boolean) {
   g.add(props)
   playMeshes.push(props)
   let stage: Frame['stage'] = 'grab'
-  let pose = workshop(props, stage)
+  const { velboa, knit } = await cloth
+  // Scene-owned texture handles use the decoded images already loaded for Mochi.
+  const make: ToyMaker = (id) =>
+    stuffedFriend(id, (full ? 0.32 : 0.18) * (id === 'bunny' ? 1.25 : 1), velboa.clone(), knit.clone())
+  let pose = workshop(props, stage, make)
   const update = (frame: Frame) => {
     shop.visible = !quiet
     if (stage !== frame.stage || wasQuiet !== quiet) {
@@ -190,7 +196,7 @@ export async function buildCabinet(scene: T.Scene, full: boolean) {
       floorMat.map = material.map
       floorMat.needsUpdate = true
       material.dispose()
-      if (changed) pose = workshop(props, stage)
+      if (changed) pose = workshop(props, stage, make)
     }
     parcel(frame)
     pose(frame)

@@ -1,6 +1,7 @@
 import * as T from 'three'
+import { mergeDecor } from './holiday'
 import { random, oval, ring, standard, tube } from './geometry'
-import { fleece, faceRadii, stitch } from './fleece'
+import { fleece, faceRadii, stitch, type Animal } from './fleece'
 import type { Part, Vec } from '../core/protocol'
 
 /** The knit wraps around the neck. Each chevron follows the scarf UVs. */
@@ -10,12 +11,14 @@ function scarf(
   dark: T.Material,
   knit?: T.Texture,
   velvety?: T.Texture,
+  animal: Animal = 'reindeer',
 ) {
+  const yarnColor = { reindeer: '#ab0720', bunny: '#11523c', kitten: '#265283', bear: '#992340' }[animal]
   const red = new T.MeshPhysicalMaterial({
-    color: '#ab0720',
+    color: yarnColor,
     roughness: 0.94,
     sheen: 0.45,
-    sheenColor: '#ff5352',
+    sheenColor: new T.Color(yarnColor).lerp(new T.Color('#ffe2b8'), 0.17),
     map: knit ?? null,
     bumpMap: knit ?? null,
     bumpScale: 0.96,
@@ -29,7 +32,7 @@ function scarf(
   // Individual interlocking loops. The yarn dives under the next stitch
   // before turning up and over, with loose edges at the top and bottom.
   const fiber = new T.MeshStandardMaterial({
-    color: '#98102a',
+    color: animal === 'reindeer' ? '#98102a' : yarnColor,
     roughness: 0.98,
     map: velvety ?? null,
     bumpMap: velvety ?? null,
@@ -39,7 +42,7 @@ function scarf(
   const rng = random(763)
   const lint: number[] = [],
     colors: number[] = []
-  const wool = new T.Color('#bf1933')
+  const wool = new T.Color(yarnColor).multiplyScalar(1.21)
   function fuzz(thread: T.Mesh) {
     thread.updateMatrix()
     const p = thread.geometry.getAttribute('position'),
@@ -48,7 +51,7 @@ function scarf(
       normal = new T.Vector3(),
       tangent = new T.Vector3(),
       across = new T.Vector3()
-    for (let k = 0; k < p.count; k += 2) {
+    for (let k = 0; k < p.count; k += animal === 'reindeer' ? 2 : 6) {
       root.fromBufferAttribute(p, k).applyMatrix4(thread.matrix)
       normal.fromBufferAttribute(n, k).transformDirection(thread.matrix)
       tangent.set(rng() - 0.5, rng() - 0.5, rng() - 0.5).normalize()
@@ -96,7 +99,7 @@ function scarf(
         ])
       }
     }
-    fuzz(tube(knitwork, path, 1.16, fiber, true))
+    fuzz(tube(knitwork, path, 1.16, fiber, true, animal === 'reindeer' ? 4 : 1))
   }
   const strands = new T.BufferGeometry()
   strands.setAttribute('position', new T.Float32BufferAttribute(lint, 3))
@@ -127,7 +130,7 @@ function scarf(
         -3.5 + 10.9 * Math.sin(a),
       ])
     }
-    tube(fold, path, 1.28, fiber, true)
+    tube(fold, path, 1.28, fiber, true, animal === 'reindeer' ? 4 : 2)
   }
   // Rolled seam, wire loop and slotted brass jingle bell.
   const bell = new T.Group()
@@ -151,8 +154,10 @@ function scarf(
     dark,
   )
 }
-export function buildReindeer(
-  groups: Record<Part, T.Group>,
+type Mounts = Record<'mochi' | 'head' | 'tail' | 'earL' | 'earR', T.Group>
+function sewAnimal(
+  animal: Animal,
+  groups: Mounts,
   quality: number,
   velboa?: T.Texture,
   knit?: T.Texture,
@@ -165,7 +170,7 @@ export function buildReindeer(
   }
   const head = make(groups.head),
     body = make(groups.mochi)
-  const { coat, finish } = fleece(quality, velboa)
+  const { coat, finish } = fleece(quality, velboa, animal)
   head.position.z = -0.0014
   head.rotation.set(0.024, -0.074, 0)
   const dark = standard('#311625', 0.8),
@@ -182,9 +187,19 @@ export function buildReindeer(
   coat(head, 'head', [0, 0, 0], faceRadii)
   for (const s of [-1, 1]) {
     const ear = make(s === 1 ? groups.earL : groups.earR)
-    coat(ear, 'ear', [9, s * 9, 4], [9, 10.2, 14.9], [-0.98 * s, 0.14, 0])
-    coat(head, 'tine', [-2, s * 15.4, 32], [4.45, 4.43, 14.4], [-s * 0.23, 0, 0])
-    coat(head, 'tine', [-2, s * 20.6, 32.7], [3.95, 4.02, 9.18], [-s * 0.99, 0, 0])
+    if (animal === 'bunny') {
+      coat(ear, 'ear', [1, s * 14, 36], [9.5, 11, 24], [-s * 0.19, 0.01, 0])
+    } else if (animal === 'kitten') {
+      for (const n of [-1, 1])
+        tube(head, [stitch(s * 18, -9), stitch(s * 23, -9 + n), stitch(s * 27, -9 + 2 * n)], 0.35, dark)
+      coat(ear, 'ear', [0, s * 23, 21], [9.5, 11.25, 16.9], [-s * 0.24, 0.09, 0])
+    } else if (animal === 'bear') {
+      coat(ear, 'ear', [0, s * 25, 19], [10.6, 12.4, 12.6], [-s * 0.15, 0.06, 0])
+    } else {
+      coat(ear, 'ear', [9, s * 9, 4], [9, 10.2, 14.9], [-0.98 * s, 0.14, 0])
+      coat(head, 'tine', [-2, s * 15.4, 32], [4.45, 4.43, 14.4], [-s * 0.23, 0, 0])
+      coat(head, 'tine', [-2, s * 20.6, 32.7], [3.95, 4.02, 9.18], [-s * 0.99, 0, 0])
+    }
     coat(body, 'foot', [23.3, s * 18.3, -19.3], [11, 9.25, 10.25], [s * -0.075, -0.18, s * 0.16])
     coat(body, 'arm', [20, s * 20, 2.2], [9.45, 8.4, 14.1], [-s * 0.38, -0.57, s * 0.35])
     oval(head, [28.19, s * 15.1, -5], [2.54, 2.59, 2.89], eyes)
@@ -196,14 +211,44 @@ export function buildReindeer(
       dark,
     )
   }
-  const nose = oval(head, stitch(0, -6.28), [1.1, 3.02, 1.78], standard('#714128', 0.58, 0), 40)
+  const nose = oval(
+    head,
+    stitch(0, -6.28),
+    [1.1, 3.02, 1.78],
+    standard(
+      animal === 'bunny'
+        ? '#ec8b7b'
+        : animal === 'kitten'
+          ? '#b86e72'
+          : animal === 'bear'
+            ? '#461d16'
+            : '#714128',
+      0.58,
+      0,
+    ),
+    40,
+  )
   const p = nose.geometry.getAttribute('position')
   for (let i = 0; i < p.count; i++) p.setY(i, p.getY(i) * (1 + 0.25 * p.getZ(i)))
   nose.geometry.computeVertexNormals()
   tube(head, [stitch(0, -7), stitch(0, -8), stitch(0, -9.54)], 0.38, dark)
-  coat(make(groups.tail), 'tail', [-12, 0, -10], [10.6, 10.4, 10.8])
-  scarf(body, honey, dark, knit, velboa)
+  const tail = make(groups.tail)
+  if (animal === 'kitten') {
+    coat(tail, 'tail', [-8, 7, -13], [6.7, 17, 6.9], [0.12, 0, 0.16])
+    coat(tail, 'tail', [-4, 20, -8], [6.5, 7.3, 10.7], [-0.36, 0.24, 0])
+  } else coat(tail, 'tail', [-12, 0, -10], [10.6, 10.4, 10.8])
+  scarf(body, honey, dark, knit, velboa, animal)
   finish()
+  return head
+}
+
+export function buildReindeer(
+  groups: Record<Part, T.Group>,
+  quality: number,
+  velboa?: T.Texture,
+  knit?: T.Texture,
+) {
+  const head = sewAnimal('reindeer', groups, quality, velboa, knit)
   return () => {
     const width = groups.cheekL.position.distanceTo(groups.cheekR.position)
     const compression = T.MathUtils.clamp((0.044 - width) / 0.018, 0, 1)
@@ -213,4 +258,24 @@ export function buildReindeer(
       0.001 * (1 + 0.09 * compression),
     )
   }
+}
+export type Friend = Exclude<Animal, 'reindeer'>
+export type ToyMaker = (animal: Friend) => T.Group
+/** The other toys follow free bodies. Separate local mounts allow us to
+ * use the same patterns as the articulated hero and batch the static seams. */
+export function stuffedFriend(animal: Friend, quality: number, velboa: T.Texture, knit: T.Texture) {
+  const g = new T.Group()
+  g.name = animal
+  const head = new T.Group(),
+    earL = new T.Group(),
+    earR = new T.Group(),
+    tail = new T.Group()
+  g.add(head, tail)
+  head.add(earL, earR)
+  head.position.z = 0.039
+  tail.position.x = -0.023
+  g.scale.setScalar(0.895)
+  sewAnimal(animal, { mochi: g, head, earL, earR, tail }, quality, velboa, knit)
+  mergeDecor(g)
+  return g
 }

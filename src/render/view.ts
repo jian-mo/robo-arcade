@@ -38,10 +38,11 @@ export async function createView(
     groups[name] = g
   }
   // Overlap device selection with network requests and image decoding.
+  const cloth = fabrics()
   const [{ velboa, knit }, , { playMeshes, shadow, key, marquee }] = await Promise.all([
-    fabrics(),
+    cloth,
     buildArm(groups),
-    buildCabinet(scene, !small),
+    buildCabinet(scene, !small, cloth),
     renderer.init(),
   ])
   const gpu = renderer.coordinateSystem === T.WebGPUCoordinateSystem

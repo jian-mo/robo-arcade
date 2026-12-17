@@ -1,9 +1,9 @@
 import type { Stage } from './stages'
 export const story: Record<Stage, string> = {
   bell: 'Ring the bell to open the workshop.',
-  grab: 'Send baby Mochi down the sorting chute.',
+  grab: 'Send Mochi the reindeer down the sorting chute.',
   crossing: 'Lift him over the jammed candy gate.',
-  search: 'Find his antlers among the toys.',
+  search: 'Find Mochi, the only toy with antlers.',
   chimney: 'Take a shortcut down the snowy chimney.',
   bowling: 'Bowl over the snowmen blocking the train.',
   train: 'Fit both cars back on the rails.',

@@ -1,3 +1,4 @@
+import type { ToyMaker } from './reindeer'
 import { missionArt } from './missions'
 import { props } from '../physics/missions'
 import * as T from 'three'
@@ -191,7 +192,34 @@ function express(g: T.Group, m: Paint): Update {
 function gift(i: number, m: Paint) {
   const g = new T.Group()
   const [x, y, z] = gifts[i].half
-  const wrapping = i === 0 ? lacquer('#c6143a') : lacquer('#1564ac')
+  const paper = texture(256, 256, (c) => {
+    c.fillStyle = i === 0 ? '#bb1430' : '#175fa0'
+    c.fillRect(0, 0, 256, 256)
+    c.strokeStyle = i === 0 ? '#ffc46499' : '#cff6ff99'
+    c.lineWidth = 2
+    for (let j = 0; j < 5; j++)
+      for (let k = 0; k < 5; k++) {
+        c.save()
+        c.translate(k * 52 + (j % 2 ? 0 : 26), j * 52 + 26)
+        c.beginPath()
+        for (let s = 0; s < 6; s++) {
+          c.rotate(Math.PI / 3)
+          c.moveTo(0, 0)
+          c.lineTo(0, 12)
+          c.moveTo(-4, 8)
+          c.lineTo(0, 5)
+          c.lineTo(4, 8)
+        }
+        c.stroke()
+        c.restore()
+      }
+  })
+  const wrapping = new T.MeshStandardMaterial({
+    map: paper,
+    roughness: 0.57,
+    bumpMap: paper,
+    bumpScale: 0.00009,
+  })
   const ribbon = i === 0 ? m.brass : m.white
   box(g, [0, 0, 0], [2 * x, 2 * y, 2 * z], wrapping, 0.002)
   box(g, [0, 0, z - 0.006], [2 * x + 0.001, 2 * y + 0.001, 0.011], wrapping, 0.001)
@@ -210,9 +238,7 @@ function gift(i: number, m: Paint) {
       0.0018,
       ribbon,
     )
-    for (const yy of [-0.014, 0.014])
-      for (const zz of [-0.017, -0.007, 0.004])
-        oval(g, [x * sign, yy, zz], [0.0005, 0.0011, 0.0011], m.creme, 9)
+    box(g, [sign * 0.009, sign * 0.006, z + 0.0008], [0.021, 0.005, 0.0006], ribbon).rotation.z = 0.59
   }
   oval(g, [0, 0, z + 0.004], [0.005, 0.005, 0.004], ribbon, 12)
   mergeDecor(g)
@@ -272,14 +298,14 @@ function santa(g: T.Group, m: Paint): Update {
     })
   }
 }
-export function workshop(g: T.Group, stage: Stage): Update {
+export function workshop(g: T.Group, stage: Stage, make: ToyMaker): Update {
   disposeTree(g)
   g.clear()
   if (stage !== 'grab') {
     const m = paint()
     if (props(stage)) {
       const art = new T.Group()
-      const update = missionArt(art, stage)
+      const update = missionArt(art, stage, make)
       const bellUpdate = stage === 'star' ? firstBell(g, m) : undefined
       g.add(art)
       return (f) => {

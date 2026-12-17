@@ -1,3 +1,4 @@
+import { musicEnabled } from '../core/presentation'
 import { tune, mixMusic } from '../core/music'
 import { gameInfo } from '../core/stages'
 import { HZ, type Frame } from '../core/protocol'
@@ -25,7 +26,7 @@ export async function encode(
   const last = frames.length - 1
   const finish = frames[last].tick
   const won = frames[last].phase === 'won'
-  const song = withSound ? tune(frames[0].stage) : undefined
+  const song = withSound && musicEnabled ? tune(frames[0].stage) : undefined
   const events = withSound ? rewardEvents(frames) : []
   const tail = won ? FINALE_SECONDS : events.length ? 0.85 : 0.48
   const count = Math.ceil((finish * FPS) / HZ) + Math.round(FPS * tail) + 1

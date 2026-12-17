@@ -49,10 +49,11 @@ test('ten distinct finite arrangements leave headroom and fade at the recording 
   const hashes = new Set()
   for (const stage of stages) {
     const song = tune(stage)
+    assert.ok(song.length >= 35 * 48000)
     hashes.add(createHash('sha256').update(song).digest('hex'))
     let peak = 0
     for (const n of song) peak = Math.max(peak, Math.abs(n))
-    assert.ok(peak > 0.01 && peak < 0.7)
+    assert.ok(peak > 0.01 && peak < 0.14)
     const mono = new Float32Array(48000)
     mixMusic(mono, song.length - 24000, song, song.length + 23000)
     assert.equal(mono.at(-1), 0)

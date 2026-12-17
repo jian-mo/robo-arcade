@@ -1,7 +1,8 @@
+import type { ToyMaker } from './reindeer'
 import * as T from 'three'
 import type { Frame, Vec } from '../core/protocol'
 import type { Stage } from '../core/stages'
-import { add, box, oval, ring, solid, standard, texture, tube } from './geometry'
+import { add, box, oval, ring, solid, standard, texture, tube, random } from './geometry'
 import { gold, lacquer, mergeDecor, plane } from './holiday'
 import { lane, tree, trackY, berths, props } from '../physics/missions'
 const signs = [-1, 1]
@@ -45,104 +46,58 @@ function label(g: T.Group, p: Vec, text: string, color: string, w: number) {
   )
   o.rotation.z = Math.PI / 2
 }
-function friend(g: T.Group, i: number, m: Paint) {
-  const cat = i % 3 === 0,
-    bun = i % 3 === 1
-  const body = standard(
-    (cat ? ['#bb7545', '#8f909f'] : bun ? ['#fff9e9', '#ffefd8'] : ['#bd8257', '#cc9a64'])[i % 2],
-    0.96,
-  )
-  const belly = standard('#fff3e0', 0.93)
-  const inner = standard('#ef9995', 0.97)
-  const scarf = cat ? m.blue : bun ? m.green : m.red
-  oval(g, [0, 0, -0.006], [0.025, 0.028, 0.022], body)
-  oval(g, [0.015, 0, -0.007], [0.013, 0.019, 0.017], belly)
-  oval(g, [0, 0, 0.026], [0.035, 0.037, 0.033], body)
-  if (!bun) oval(g, [0.03, 0, 0.019], [0.008, 0.016, 0.01], belly, 18)
-  if (bun) {
-    oval(g, [0.035, 0, 0.023], [0.002, 0.003, 0.002], inner, 14)
-    oval(g, [0.022, 0.019, 0.002], [0.003, 0.003, 0.003], m.brass, 12)
-    for (const s of signs) {
-      oval(g, [0.032, s * 0.014, -0.018], [0.003, 0.006, 0.006], inner, 14)
-      tube(
-        g,
-        [
-          [0.035, 0, 0.022],
-          [0.035, s * 0.002, 0.019],
-          [0.034, s * 0.005, 0.02],
-        ],
-        0.00048,
-        m.dark,
-      )
+// Each of the eleven bodies has its own pose. Share the three toys' mesh
+// buffers and materials, including the fleece, until this scene is unloaded.
+function toyPile(items: T.Group[], make: ToyMaker) {
+  const toys = [make('kitten'), make('bunny'), make('bear')]
+  items.forEach((slot, i) => {
+    const model = toys[i % 3]
+    const plush = i < 3 ? model : model.clone()
+    plush.traverse((node) => {
+      if (node instanceof T.Mesh && node.material.transparent) node.raycast = () => {}
+    })
+    slot.add(plush)
+  })
+}
+function maple() {
+  const roll = random(24)
+  const map = texture(512, 512, (c) => {
+    for (let j = 0; j < 13; j++) {
+      const x = (j * 512) / 13
+      c.fillStyle = ['#dab278', '#db9f61', '#edbb7a', '#e8b476'][Math.floor(roll() * 4)]
+      c.fillRect(x, 0, 41, 512)
+      c.fillStyle = '#80492388'
+      c.fillRect(x, 0, 1, 512)
+      c.fillRect(x, 50 + 400 * roll(), 39, 1)
+      for (let k = 0; k < 100; k++) {
+        const a = x + roll() * 39,
+          y = roll() * 600 - 100
+        c.strokeStyle = k % 3 ? '#66310c23' : '#fff6d43b'
+        c.lineWidth = 0.35 + roll()
+        c.beginPath()
+        c.moveTo(a, y)
+        c.bezierCurveTo(a + 4 * roll(), y + 61, a - 5 * roll(), y + 104, a, y + 157)
+        c.stroke()
+      }
     }
-  } else oval(g, [0.038, 0, 0.022], [0.003, 0.004, 0.003], m.dark, 16)
-  if (!bun)
-    for (const s of signs)
-      tube(
-        g,
-        [
-          [0.038, 0, 0.021],
-          [0.038, s * 0.003, 0.017],
-          [0.037, s * 0.006, 0.018],
-        ],
-        0.00065,
-        m.dark,
-      )
-
-  if (cat)
-    for (const s of [-1, 0, 1])
-      oval(
-        g,
-        [0.027, 0.008 * s, 0.045 - Math.abs(s) * 0.001],
-        [0.002, 0.002, 0.006],
-        m.dark,
-        14,
-      ).rotation.y = -0.62
-  ring(g, [0, 0, 0.004], 0.025, 0.004, scarf)
-  for (const d of signs) {
-    oval(g, [0.022, d * 0.014, -0.018], [0.012, 0.011, 0.01], body, 14)
-    oval(g, [0.009, d * 0.025, -0.004], [0.011, 0.009, 0.013], body, 14)
-    const ear: Vec = [0, 0.024 * d, 0.051]
-    if (cat) {
-      cylinder(g, ear, 0.002, 0.03, body, 0.014).rotation.x = -d * 0.31
-      const tri = cylinder(g, [0.006, 0.025 * d, 0.052], 0.001, 0.019, inner, 0.009)
-      tri.rotation.x = -d * 0.31
-      for (const z of [0.016, 0.021])
-        tube(
-          g,
-          [
-            [0.03, d * 0.017, z],
-            [0.029, d * 0.024, z + 0.001],
-            [0.026, d * 0.031, z + 0.003],
-          ],
-          0.00065,
-          m.dark,
-        )
-    } else {
-      oval(g, ear, [0.011, 0.013, bun ? 0.026 : 0.014], body, 20).rotation.x = -d * 0.28
-      oval(
-        g,
-        [0.007, ear[1] + d * 0.001, 0.054],
-        [0.005, 0.008, bun ? 0.019 : 0.008],
-        bun ? inner : belly,
-        16,
-      ).rotation.x = -d * 0.28
-    }
-    oval(g, [0.028, 0.021 * d, 0.022], [0.002, 0.005, 0.0025], inner, 14).rotation.z = d * 0.58
-    oval(g, [0.032, d * 0.014, 0.024], [0.003, 0.003, 0.0033], m.dark, 16)
-    oval(g, [0.0347, d * 0.014 - 0.00074, 0.025], [0.00053, 0.00053, 0.00054], m.light, 10)
-  }
+  })
+  return new T.MeshPhysicalMaterial({
+    map,
+    roughness: 0.44,
+    clearcoat: 0.26,
+    clearcoatRoughness: 0.37,
+    bumpMap: map,
+    bumpScale: 0.00018,
+  })
 }
 function bowling(g: T.Group, items: T.Group[], m: Paint) {
   box(g, [0.47, 0.014, 0.108], [0.216, 0.14, 0.016], m.wood, 0.003)
+  const boards = maple()
   for (const b of lane) {
     const board = new T.Group()
     const [x, y, z] = b.h
     box(board, [0, 0, 0], [2 * x, 2 * y, 2 * z], m.wood, 0.001)
-    for (let k = -6; k <= 6; k++) {
-      const tone = standard(k % 2 === 0 ? '#da9850' : '#efb46e', 0.32)
-      box(board, [k * 0.0165, 0, z], [0.0164, 2 * y, 0.0006], tone)
-    }
+    box(board, [0, 0, z], [0.2145, 2 * y, 0.0006], boards)
     for (const d of signs) box(board, [d * 0.107, 0, z], [0.004, 2 * y, 0.001], m.brass)
     mergeDecor(board)
     board.position.set(...b.p)
@@ -187,6 +142,7 @@ function bowling(g: T.Group, items: T.Group[], m: Paint) {
       r = Math.sqrt(0.043 ** 2 - z * z)
     oval(ball, [r * Math.cos(a), r * Math.sin(a), z], [0.0019, 0.0019, 0.0019], m.white, 8)
   }
+  const carrot = standard('#f87818')
   for (const p of items.slice(1)) {
     cylinder(p, [0, 0, -0.033], 0.016, 0.022, m.white, 0.009)
     oval(p, [0, 0, -0.012], [0.019, 0.019, 0.024], m.white)
@@ -195,7 +151,21 @@ function bowling(g: T.Group, items: T.Group[], m: Paint) {
     ring(p, [0, 0, 0.014], 0.01, 0.003, m.red)
     for (const d of signs) oval(p, [0.011, d * 0.005, 0.034], [0.002, 0.002, 0.002], m.dark, 10)
     for (const h of [-0.02, -0.01, 0]) oval(p, [0.018, 0, h], [0.002, 0.002, 0.002], m.dark, 10)
-    oval(p, [0.014, 0, 0.029], [0.006, 0.002, 0.002], standard('#ff8121'), 10)
+    const nose = cylinder(p, [0.0165, 0, 0.029], 0.0006, 0.01, carrot, 0.0027)
+    nose.rotation.set(0, 0, -Math.PI / 2)
+    tube(
+      p,
+      [
+        [0.009, 0.006, 0.014],
+        [0.011, 0.009, 0.009],
+        [0.013, 0.012, -0.002],
+      ],
+      0.003,
+      m.red,
+    )
+    oval(p, [0.013, 0.012, -0.001], [0.0032, 0.0032, 0.001], m.white, 12)
+    ring(p, [0, 0, 0.0465], 0.009, 0.0014, m.red)
+    ring(p, [0, 0, 0.045], 0.01, 0.00055, m.brass)
     cylinder(p, [0, 0, 0.044], 0.014, 0.002, m.dark)
     cylinder(p, [0, 0, 0.048], 0.009, 0.008, m.dark)
   }
@@ -218,7 +188,29 @@ function railway(g: T.Group, items: T.Group[], m: Paint) {
     label(car, [-0.017, 0, 0.0312], String(i + 1), color, 0.032)
     cylinder(car, [0.027, 0, 0.03], 0.009, 0.013, m.dark, 0.006)
     ring(car, [0.027, 0, 0.036], 0.009, 0.0016, m.brass)
+    // Enamel boiler plate and window trim, all batched with the existing paint.
+    for (const [x, r, mat] of [
+      [0.042, 0.015, m.brass],
+      [0.0427, 0.013, m.dark],
+      [0.0434, 0.006, m.brass],
+      [0.044, 0.004, m.light],
+    ] as const) {
+      cylinder(car, [x, 0, 0.005], r, 0.0016, mat).rotation.set(0, 0, -Math.PI / 2)
+    }
     for (const d of signs) {
+      box(car, [0, d * 0.0231, -0.004], [0.079, 0.0007, 0.0016], m.brass)
+      tube(
+        car,
+        [
+          [-0.026, d * 0.027, -0.016],
+          [0, d * 0.027, -0.015],
+          [0.025, d * 0.027, -0.016],
+        ],
+        0.0014,
+        m.brass,
+      )
+      for (const dx of [-0.026, 0.025])
+        oval(car, [dx, d * 0.028, -0.016], [0.0026, 0.0012, 0.0026], paint, 12)
       for (const dx of [-0.029, -0.009]) {
         box(car, [dx, 0.023 * d, 0.011], [0.014, 0.001, 0.017], m.brass, 0.0004)
         box(car, [dx, 0.024 * d, 0.011], [0.011, 0.001, 0.014], m.light, 0.0004)
@@ -227,9 +219,9 @@ function railway(g: T.Group, items: T.Group[], m: Paint) {
         oval(car, [dx, 0.023 * d, -0.016], [0.01, 0.003, 0.01], m.dark, 18)
         oval(car, [dx, 0.026 * d, -0.016], [0.006, 0.001, 0.006], m.brass, 16)
       }
-      oval(car, [0.042, d * 0.012, 0], [0.002, 0.005, 0.005], m.light, 16)
+      oval(car, [0.042, d * 0.015, -0.012], [0.002, 0.003, 0.003], m.brass, 16)
     }
-    plane(car, [0.0425, 0, 0.012], 0.022, 0.004, m.brass)
+    plane(car, [0.0425, 0, -0.012], 0.022, 0.002, m.brass)
   })
 }
 function north(g: T.Group, star: T.Group, m: Paint) {
@@ -294,16 +286,16 @@ function north(g: T.Group, star: T.Group, m: Paint) {
   ring(star, [0, 0, 0.018], 0.016, 0.0014, m.light)
   return (frame: Frame) => lamps.color.set(frame.packed > 0 ? '#fff5a1' : '#9e6937')
 }
-export function missionArt(g: T.Group, stage: Stage) {
+export function missionArt(g: T.Group, stage: Stage, make: ToyMaker) {
   const items = Array.from({ length: props(stage) }, () => new T.Group())
   const m = finish()
   if (stage === 'bowling') bowling(g, items, m)
-  if (stage === 'search') items.forEach((o, i) => friend(o, i, m))
+  if (stage === 'search') toyPile(items, make)
   if (stage === 'train') railway(g, items, m)
   const lights = stage === 'star' ? north(g, items[0], m) : undefined
   mergeDecor(g)
   for (const item of items) {
-    mergeDecor(item)
+    if (stage !== 'search') mergeDecor(item)
     g.add(item)
   }
   return (f: Frame) => {

@@ -247,6 +247,7 @@ function init(next: number, game: Stage = stage, rival?: Rival) {
   lastPainted = undefined
   seed = next
   stage = game
+  audio.prepare(game)
   teamDisplay(game, next)
   sceneHeading(game)
   if (location.protocol === 'http:' || location.protocol === 'https:') {
@@ -396,9 +397,9 @@ function showProgress(f: Frame) {
                     ? 'Now raise the arm'
                     : stage === 'sleigh'
                       ? 'Release the gift and lift clear'
-                      : 'Release Mochi and lift clear'
+                      : 'Release the reindeer and lift clear'
                   : f.chute === 'edge'
-                    ? 'On the rim · guide Mochi in'
+                    ? 'On the rim · guide the reindeer in'
                     : ''
       : ''
   if ($('chuteNotice').hidden === !!notice) $('chuteNotice').hidden = !notice
@@ -829,6 +830,10 @@ async function boot() {
   teamDisplay(stage, seed)
   window.addEventListener('standings-render', redraw)
   window.addEventListener('arcade-clean', redraw)
+  window.addEventListener('arcade-music', () => {
+    audio.prepare(stage)
+    redraw()
+  })
   sceneHeading(stage)
   text('layout', 'Layout ' + seed)
   const initial = generation
