@@ -26,6 +26,12 @@ Your browser keeps the last 20 completed recordings if storage is available. Dow
 
 Each scene and layout keeps up to 20 records in each category. A better score from the same browser key can replace its earlier entry. The board rejects duplicate command traces. It does not enforce a single entry per person. Lower-ranked replays can leave the board, so a public challenge link may outlive the replay.
 
+## Team event
+
+Tap the split-flap display to see the individual scores. Each side contributes up to 20 retained scores from each of the ten scenes on the selected layout, for a maximum of 200,000 points per side. Open entries and the reference bot are excluded. The gold parcel shows the leading eligible entry for the current scene. Counts can lag by about two minutes and may decrease when entries are withdrawn. More participants can help fill an empty board. A lead in team points alone tells us little about success per attempt.
+
+The local achievements record a win at or under the scene time, a win on the first attempt on that scene and layout, a win in at most eight commands, and clearing all ten scenes. They persist in browser storage and award no extra points.
+
 ## Run an open evaluation
 
 Pick the task, layouts and input restrictions before collecting attempts. Keep a record of every attempt including timeouts. Report the success fraction, mean score across all scheduled layouts, retries and any privileged data separately. Reproduce a single take with `npm run check-run -- examples/Delivery.json`.

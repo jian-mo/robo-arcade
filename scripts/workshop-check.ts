@@ -1,5 +1,7 @@
 /** Regression harness only. Uses the fixture layout and known rail timing.
  * These commands are never available to the input controller. */
+import { writeFileSync } from 'node:fs'
+import { cars, ballSpot, starPoint, hidingPlace } from '../src/physics/missions.ts'
 import load from '@mujoco/mujoco'
 import { Simulation } from '../src/physics/simulation.ts'
 import { spawn } from '../src/physics/scene.ts'
@@ -30,6 +32,33 @@ function check(stage: Stage, seed: number) {
     if (stage === 'bell') {
       move(-65, 20, 69)
       move(-65, 20, 150)
+    } else if (stage === 'bowling') {
+      const y = Math.round((0.47 - ballSpot(seed)[0]) * 1000)
+      grip(0)
+      move(-265, y, 160)
+      move(-265, y, 69)
+      move(-45, y, 69)
+      wait(1800)
+    } else if (stage === 'train') {
+      for (const [i, p] of cars(seed).entries()) {
+        const [x, y] = cabinet([p.x, p.y, 0]).map(Math.round)
+        lift(x, y, 26, 32, p.angle / DEG)
+        const dest = i === 0 ? -52 : 52
+        move(186, dest, 188)
+        move(186, dest, 49)
+        grip(80)
+        move(186, dest, 180)
+      }
+    } else if (stage === 'star') {
+      const [x, y] = cabinet(starPoint(seed)).map(Math.round)
+      lift(x, y, 19, 44, 0)
+      move(169, 10, 223)
+      move(169, 10, 172)
+      grip(80)
+      move(169, 10, 221)
+      move(-65, 20, 175)
+      move(-65, 20, 69)
+      move(-65, 20, 160)
     } else if (stage === 'sleigh') {
       const boxes = parcels(seed)
       for (const [i, p] of boxes.entries()) {
@@ -42,7 +71,7 @@ function check(stage: Stage, seed: number) {
         move(200, dest, 198)
       }
     } else {
-      const pose = spawn(seed)
+      const pose = stage === 'search' ? hidingPlace(seed) : spawn(seed)
       if (stage === 'express') pose.y = Math.min(pose.y, -0.106)
       const [x, y] = cabinet([pose.x, pose.y, 0]).map(Math.round)
       lift(x, y, 68, 28, +(pose.angle / DEG).toFixed(1))
@@ -68,6 +97,7 @@ function check(stage: Stage, seed: number) {
   }
 }
 for (const stage of stages) {
+  if (process.env.ONLY && !process.env.ONLY.split(',').includes(stage)) continue
   const fail: number[] = []
   let ticks = 0,
     won = 0,
@@ -77,6 +107,8 @@ for (const stage of stages) {
     const seed = n === 0 ? 1 : ((n * 7919) % 999998) + 1
     try {
       const e = check(stage, seed)
+      if (process.env.WRITE && seed === 1 && e.status === 'won')
+        writeFileSync('.cache/' + stage + '.json', JSON.stringify(e))
       ticks += e.ticks
       if (e.status === 'won') won++
       else fail.push(seed)

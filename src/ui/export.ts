@@ -1,3 +1,4 @@
+import { tune, mixMusic } from '../core/music'
 import { gameInfo } from '../core/stages'
 import { HZ, type Frame } from '../core/protocol'
 import type { Film } from '../core/film'
@@ -24,6 +25,7 @@ export async function encode(
   const last = frames.length - 1
   const finish = frames[last].tick
   const won = frames[last].phase === 'won'
+  const song = withSound ? tune(frames[0].stage) : undefined
   const events = withSound ? rewardEvents(frames) : []
   const tail = won ? FINALE_SECONDS : events.length ? 0.85 : 0.48
   const count = Math.ceil((finish * FPS) / HZ) + Math.round(FPS * tail) + 1
@@ -107,7 +109,7 @@ export async function encode(
       })
       output.addVideoTrack(source, { frameRate: FPS })
       let audio: InstanceType<typeof AudioBufferSource> | undefined
-      if (events.length && typeof AudioBuffer !== 'undefined') {
+      if (withSound && typeof AudioBuffer !== 'undefined') {
         const audioConfig = { numberOfChannels: 1, sampleRate: RATE }
         const codecName =
           codec === 'avc' && (await canEncodeAudio('aac', audioConfig))
@@ -133,6 +135,7 @@ export async function encode(
               length: (Math.min(10, count - i) * RATE) / FPS,
             })
             mixBlock(block.getChannelData(0), (i * RATE) / FPS, events)
+            if (song) mixMusic(block.getChannelData(0), (i * RATE) / FPS, song, (finish * RATE) / HZ)
             await audio.add(block)
           }
           await source.add(i / FPS, 1 / FPS)
@@ -159,7 +162,7 @@ export async function encode(
     bus: MediaStreamAudioDestinationNode | undefined,
     nextTone = 0
   try {
-    if (events.length && typeof AudioContext !== 'undefined') {
+    if (withSound && typeof AudioContext !== 'undefined') {
       try {
         mixer = new AudioContext()
         bus = mixer.createMediaStreamDestination()
@@ -183,6 +186,15 @@ export async function encode(
       recorder.onstop = () => resolve()
     })
     recorder.start(1000)
+    if (mixer && bus && song) {
+      const node = mixer.createBufferSource()
+      node.buffer = mixer.createBuffer(1, song.length, RATE)
+      node.buffer.copyToChannel(song, 0)
+      node.loop = true
+      node.connect(bus)
+      node.start()
+      node.stop(mixer.currentTime + finish / HZ)
+    }
     for (let i = 0; i < count && !error; i++) {
       const t = performance.now()
       render(i)

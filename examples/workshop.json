@@ -611,5 +611,474 @@
     "status": "won",
     "score": 871,
     "elapsedMs": 0
+  },
+  "search": {
+    "schema": "arcade/1.2.0",
+    "stage": "search",
+    "seed": 1,
+    "ticks": 3120,
+    "commands": [
+      {
+        "tick": 0,
+        "command": {
+          "op": "move",
+          "xyz": [
+            -179,
+            4,
+            168
+          ],
+          "yaw": -2.6
+        }
+      },
+      {
+        "tick": 415,
+        "command": {
+          "op": "move",
+          "xyz": [
+            -179,
+            4,
+            68
+          ],
+          "yaw": -2.6
+        }
+      },
+      {
+        "tick": 795,
+        "command": {
+          "op": "grip",
+          "mm": 28
+        }
+      },
+      {
+        "tick": 1000,
+        "command": {
+          "op": "move",
+          "xyz": [
+            -179,
+            4,
+            200
+          ],
+          "yaw": -2.6
+        }
+      },
+      {
+        "tick": 1450,
+        "command": {
+          "op": "move",
+          "xyz": [
+            200,
+            0,
+            200
+          ],
+          "yaw": 0
+        }
+      },
+      {
+        "tick": 2450,
+        "command": {
+          "op": "move",
+          "xyz": [
+            200,
+            0,
+            159
+          ],
+          "yaw": 0
+        }
+      },
+      {
+        "tick": 2700,
+        "command": {
+          "op": "grip",
+          "mm": 80
+        }
+      },
+      {
+        "tick": 2905,
+        "command": {
+          "op": "wait",
+          "ms": 1500
+        }
+      }
+    ],
+    "status": "won",
+    "score": 941,
+    "elapsedMs": 0
+  },
+  "bowling": {
+    "schema": "arcade/1.2.0",
+    "stage": "bowling",
+    "seed": 1,
+    "ticks": 2085,
+    "commands": [
+      {
+        "tick": 0,
+        "command": {
+          "op": "grip",
+          "mm": 0
+        }
+      },
+      {
+        "tick": 245,
+        "command": {
+          "op": "move",
+          "xyz": [
+            -265,
+            0,
+            160
+          ],
+          "yaw": 0
+        }
+      },
+      {
+        "tick": 850,
+        "command": {
+          "op": "move",
+          "xyz": [
+            -265,
+            0,
+            69
+          ],
+          "yaw": 0
+        }
+      },
+      {
+        "tick": 1210,
+        "command": {
+          "op": "move",
+          "xyz": [
+            -45,
+            0,
+            69
+          ],
+          "yaw": 0
+        }
+      },
+      {
+        "tick": 1855,
+        "command": {
+          "op": "wait",
+          "ms": 1800
+        }
+      }
+    ],
+    "status": "won",
+    "score": 966,
+    "elapsedMs": 0
+  },
+  "train": {
+    "schema": "arcade/1.2.0",
+    "stage": "train",
+    "seed": 1,
+    "ticks": 7615,
+    "commands": [
+      {
+        "tick": 0,
+        "command": {
+          "op": "move",
+          "xyz": [
+            -158,
+            -83,
+            168
+          ],
+          "yaw": 18.334649444186343
+        }
+      },
+      {
+        "tick": 465,
+        "command": {
+          "op": "move",
+          "xyz": [
+            -158,
+            -83,
+            26
+          ],
+          "yaw": 18.334649444186343
+        }
+      },
+      {
+        "tick": 940,
+        "command": {
+          "op": "grip",
+          "mm": 32
+        }
+      },
+      {
+        "tick": 1135,
+        "command": {
+          "op": "move",
+          "xyz": [
+            -158,
+            -83,
+            200
+          ],
+          "yaw": 18.334649444186343
+        }
+      },
+      {
+        "tick": 1680,
+        "command": {
+          "op": "move",
+          "xyz": [
+            186,
+            -52,
+            188
+          ],
+          "yaw": 0
+        }
+      },
+      {
+        "tick": 2605,
+        "command": {
+          "op": "move",
+          "xyz": [
+            186,
+            -52,
+            49
+          ],
+          "yaw": 0
+        }
+      },
+      {
+        "tick": 3070,
+        "command": {
+          "op": "grip",
+          "mm": 80
+        }
+      },
+      {
+        "tick": 3265,
+        "command": {
+          "op": "move",
+          "xyz": [
+            186,
+            -52,
+            180
+          ],
+          "yaw": 0
+        }
+      },
+      {
+        "tick": 3715,
+        "command": {
+          "op": "move",
+          "xyz": [
+            -158,
+            83,
+            168
+          ],
+          "yaw": -27.501974166279513
+        }
+      },
+      {
+        "tick": 4695,
+        "command": {
+          "op": "move",
+          "xyz": [
+            -158,
+            83,
+            26
+          ],
+          "yaw": -27.501974166279513
+        }
+      },
+      {
+        "tick": 5170,
+        "command": {
+          "op": "grip",
+          "mm": 32
+        }
+      },
+      {
+        "tick": 5365,
+        "command": {
+          "op": "move",
+          "xyz": [
+            -158,
+            83,
+            200
+          ],
+          "yaw": -27.501974166279513
+        }
+      },
+      {
+        "tick": 5910,
+        "command": {
+          "op": "move",
+          "xyz": [
+            186,
+            52,
+            188
+          ],
+          "yaw": 0
+        }
+      },
+      {
+        "tick": 6835,
+        "command": {
+          "op": "move",
+          "xyz": [
+            186,
+            52,
+            49
+          ],
+          "yaw": 0
+        }
+      },
+      {
+        "tick": 7300,
+        "command": {
+          "op": "grip",
+          "mm": 80
+        }
+      },
+      {
+        "tick": 7495,
+        "command": {
+          "op": "move",
+          "xyz": [
+            186,
+            52,
+            180
+          ],
+          "yaw": 0
+        }
+      }
+    ],
+    "status": "won",
+    "score": 856,
+    "elapsedMs": 0
+  },
+  "star": {
+    "schema": "arcade/1.2.0",
+    "stage": "star",
+    "seed": 1,
+    "ticks": 4780,
+    "commands": [
+      {
+        "tick": 0,
+        "command": {
+          "op": "move",
+          "xyz": [
+            -180,
+            -60,
+            168
+          ],
+          "yaw": 0
+        }
+      },
+      {
+        "tick": 470,
+        "command": {
+          "op": "move",
+          "xyz": [
+            -180,
+            -60,
+            19
+          ],
+          "yaw": 0
+        }
+      },
+      {
+        "tick": 960,
+        "command": {
+          "op": "grip",
+          "mm": 44
+        }
+      },
+      {
+        "tick": 1140,
+        "command": {
+          "op": "move",
+          "xyz": [
+            -180,
+            -60,
+            200
+          ],
+          "yaw": 0
+        }
+      },
+      {
+        "tick": 1700,
+        "command": {
+          "op": "move",
+          "xyz": [
+            169,
+            10,
+            223
+          ],
+          "yaw": 0
+        }
+      },
+      {
+        "tick": 2650,
+        "command": {
+          "op": "move",
+          "xyz": [
+            169,
+            10,
+            172
+          ],
+          "yaw": 0
+        }
+      },
+      {
+        "tick": 2920,
+        "command": {
+          "op": "grip",
+          "mm": 80
+        }
+      },
+      {
+        "tick": 3100,
+        "command": {
+          "op": "move",
+          "xyz": [
+            169,
+            10,
+            221
+          ],
+          "yaw": 0
+        }
+      },
+      {
+        "tick": 3365,
+        "command": {
+          "op": "move",
+          "xyz": [
+            -65,
+            20,
+            175
+          ],
+          "yaw": 0
+        }
+      },
+      {
+        "tick": 4055,
+        "command": {
+          "op": "move",
+          "xyz": [
+            -65,
+            20,
+            69
+          ],
+          "yaw": 0
+        }
+      },
+      {
+        "tick": 4450,
+        "command": {
+          "op": "move",
+          "xyz": [
+            -65,
+            20,
+            160
+          ],
+          "yaw": 0
+        }
+      }
+    ],
+    "status": "won",
+    "score": 913,
+    "elapsedMs": 0
   }
 }

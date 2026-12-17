@@ -9,6 +9,10 @@ From a clean clone, run `npm ci --ignore-scripts`, `npx playwright install chrom
 - A known-geometry script uses exact initial poses and rail timing to exercise each scene. It sends ordinary motion commands. It has no role in live control. The stage-specific bot recordings are a second replay regression set.
 - `npm run budget` checks asset sizes, required licenses, dynamic JavaScript in the worker and accidental local paths. `npm run stage` rejects unexpected release paths.
 
+## Ten-scene campaign
+
+The December 17 campaign check ran `npm run workshop -- 100` with `RECHECK=1`. The fixed bell and 100 seeds per remaining scene produced 901 successful runs, each replayed in a fresh simulation. This checks reachability with known starting positions and timing. The controller does not inspect images. Repeated seeds can share geometry, especially in bowling. We have no measured Skydive results for these levels or the clean view.
+
 ## Six-scene baseline
 
 On the initial release the fixture sweep completed one fixed bell and 100 layouts each for Robo Grab, Candy Crossing, Chimney Drop, Midnight Express and Santa's Sleigh. Each of the 501 command traces reproduced under verification. These checks establish that the selected layouts admit the scripted solutions. They do not measure perception or an agent's ability to find a solution.

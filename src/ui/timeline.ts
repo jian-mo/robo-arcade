@@ -19,8 +19,8 @@ export function blend(a: Frame, b: Frame, tick: number): Frame {
   const tool = a.tool.map((v, i) => v + (b.tool[i] - v) * t) as Vec
   let cargo = b.cargo
   if (a.cargo && b.cargo) {
-    cargo = new Float32Array(14)
-    for (const base of [0, 7]) {
+    cargo = new Float32Array(a.cargo.length)
+    for (let base = 0; base < cargo.length; base += 7) {
       let dot = 0
       for (let j = base + 3; j < base + 7; j++) dot += a.cargo[j] * b.cargo[j]
       for (let j = base; j < base + 7; j++) {

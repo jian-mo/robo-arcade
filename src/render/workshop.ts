@@ -1,3 +1,5 @@
+import { missionArt } from './missions'
+import { props } from '../physics/missions'
 import * as T from 'three'
 import { arena, type Frame, type Vec } from '../core/protocol'
 import type { Stage } from '../core/stages'
@@ -275,6 +277,16 @@ export function workshop(g: T.Group, stage: Stage): Update {
   g.clear()
   if (stage !== 'grab') {
     const m = paint()
+    if (props(stage)) {
+      const art = new T.Group()
+      const update = missionArt(art, stage)
+      const bellUpdate = stage === 'star' ? firstBell(g, m) : undefined
+      g.add(art)
+      return (f) => {
+        update(f)
+        bellUpdate?.(f)
+      }
+    }
     if (stage === 'sleigh') return santa(g, m)
     if (stage === 'express') return express(g, m)
     if (stage === 'bell') return firstBell(g, m)

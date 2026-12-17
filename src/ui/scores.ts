@@ -117,6 +117,7 @@ export async function postScore(run: Evidence, name: string, pilot: Pilot) {
   remember('name', result.entry.nickname)
   remember('pilot', pilot)
   remember('id.' + slotId, result.entry.id)
+  window.dispatchEvent(new Event('new-standings'))
   return result
 }
 export async function removeScore(entry: Entry) {
@@ -126,5 +127,6 @@ export async function removeScore(entry: Entry) {
     id: entry.id,
   })
   remember('id.' + slotId, '')
+  window.dispatchEvent(new Event('new-standings'))
   return result
 }

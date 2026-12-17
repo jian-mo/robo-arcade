@@ -1,3 +1,4 @@
+import { hidingPlace } from './missions.ts'
 import panda from '../assets/panda.json'
 import { arena, validSeed } from '../core/protocol.ts'
 import type { Stage } from '../core/stages.ts'
@@ -48,10 +49,12 @@ export function spawn(seed: number) {
 // Mochi is a reduced-order soft toy. A free torso, sprung head and compliant
 // cheek pads carry loads. Ears and tail respond to gravity and contact.
 // The toy collision mask ignores only other parts of this same toy.
-function puppy(seed: number, stage: Stage) {
+function plush(seed: number, stage: Stage) {
   const pose = spawn(seed)
   if (stage === 'bell') Object.assign(pose, { x: 0.45, y: 0.164, angle: -0.22 })
-  if (stage === 'sleigh') Object.assign(pose, { x: 0.284, y: -0.257, angle: 0.22 })
+  if (stage === 'search') Object.assign(pose, hidingPlace(seed))
+  if (stage === 'sleigh' || stage === 'star' || stage === 'train' || stage === 'bowling')
+    Object.assign(pose, { x: 0.284, y: -0.257, angle: 0.22 })
   if (stage === 'express') pose.y = Math.min(-0.106, pose.y)
   const { x, y, angle } = pose
   return `<body name="mochi" pos="${x} ${y} ${table + 0.031}" euler="0 0 ${angle}" childclass="plush">
@@ -113,5 +116,5 @@ export const sceneXML = (seed: number, stage: Stage = 'grab') =>
           (b) =>
             `<geom type="box" name="${b.name}" pos="${b.center.join(' ')}" size="${b.half.join(' ')}" friction=".86 .002 .0002"/>`,
         )
-        .join('')}${puppy(seed, stage)}${fixtureXML(stage, seed)}</worldbody>`,
+        .join('')}${plush(seed, stage)}${fixtureXML(stage, seed)}</worldbody>`,
     )

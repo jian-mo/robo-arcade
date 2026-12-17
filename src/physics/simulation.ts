@@ -1,4 +1,5 @@
 import type { MainModule, MjModel, MjData, DoubleBuffer } from '@mujoco/mujoco'
+import { props, trainCount, downPins, crowned } from './missions.ts'
 import { sceneXML } from './scene.ts'
 import { inWagon, motor, packedCount, taskDims } from './workshop.ts'
 import { isStage, type Stage } from '../core/stages.ts'
@@ -77,6 +78,8 @@ export class Simulation {
   private pressed = 0
   private latched = false
   private packed = 0
+  private struck = false
+  private seated = 0
   constructor(
     private mj: MainModule,
     readonly seed: number,
@@ -358,6 +361,14 @@ export class Simulation {
         const armOnPlush =
           (a > 0 && a < 12 && b >= 12 && b <= 18) || (b > 0 && b < 12 && a >= 12 && a <= 18)
         const armOnProp = (a > 0 && a < 12 && b > 18) || (b > 0 && b < 12 && a > 18)
+        if (this.stage === 'bowling' && (armOnProp || (Math.min(a, b) === 19 && Math.max(a, b) > 19))) {
+          mj.mj_contactForce(model, d, i, this.contact)
+          if (this.contact.GetView()[0] > 0.01) {
+            if (armOnProp && (Math.max(a, b) > 19 || d.qpos[24] > 0.045))
+              this.message = 'Foul · start a new run'
+            if (!armOnProp) this.struck = true
+          }
+        }
         if (a !== 10 && a !== 11 && b !== 10 && b !== 11) {
           if (armOnPlush || armOnProp) {
             mj.mj_contactForce(model, d, i, this.contact)
@@ -374,10 +385,13 @@ export class Simulation {
         const load = Math.abs(this.contact.GetView()[0])
         if (armOnPlush && load > 0.03) armTouching = true
         if (armOnProp && load > 0.03) touchingProp = true
-        if (armOnProp && load > 0.35) pressing = true
+        if (armOnProp && load > 0.35 && (this.stage !== 'star' || Math.max(a, b) === 20)) pressing = true
         if (a === 10 || b === 10) forces[0] += load
         if (a === 11 || b === 11) forces[1] += load
-        if (load > 0.03 && (armOnPlush || (armOnProp && this.stage === 'sleigh')))
+        if (
+          load > 0.03 &&
+          (armOnPlush || (armOnProp && ['sleigh', 'train', 'star'].includes(this.stage)))
+        )
           gripping |= a === 10 || b === 10 ? 1 : 2
         // Resolve contact in each physical pad's own frame, then accumulate
         // normal force in 4.5 mm cells. Back-of-finger impacts do not light a pad.
@@ -422,6 +436,23 @@ export class Simulation {
       this.pressed = pressing && q[23] < -0.003 ? this.pressed + STRIDE : 0
       if (this.pressed >= 0.04 * HZ) this.latched = true
       this.chute = !this.latched ? 'outside' : touchingProp || q[23] < -0.001 ? 'held' : 'settling'
+    } else if (this.stage === 'train') {
+      this.packed = trainCount(q)
+      this.chute = this.packed !== 2 ? 'outside' : touchingProp ? 'held' : 'settling'
+    } else if (this.stage === 'bowling') {
+      if (this.message.startsWith('Foul')) {
+        this.finish('ended')
+        return
+      }
+      this.packed = downPins(q)
+      this.chute = this.struck && this.packed === 3 && !touchingProp ? 'settling' : 'outside'
+    } else if (this.stage === 'star') {
+      this.seated = crowned(q) ? this.seated + STRIDE : 0
+      if (!this.seated) this.latched = false
+      this.pressed = this.seated >= HZ * 0.25 && pressing && q[30] < -0.003 ? this.pressed + STRIDE : 0
+      if (this.pressed >= HZ * 0.04) this.latched = true
+      this.packed = this.latched ? 2 : this.seated >= HZ * 0.25 ? 1 : 0
+      this.chute = !this.latched ? 'outside' : touchingProp || q[30] < -0.001 ? 'held' : 'settling'
     } else if (this.stage === 'express') {
       this.chute = inWagon(q, armTouching)
     } else if (this.stage === 'sleigh') {
@@ -431,7 +462,12 @@ export class Simulation {
     const original = this.rules === ORIGINAL_RULES
     // A momentary squeeze can bump the torso up before it slips. Only
     // report a carry after both fingers support it continuously for 100 ms.
-    const liftedHeight = this.stage === 'sleigh' ? Math.max(q[25], q[32]) : q[11]
+    const liftedHeight =
+      this.stage === 'sleigh' || this.stage === 'train'
+        ? Math.max(q[25], q[32])
+        : this.stage === 'star'
+          ? q[25]
+          : q[11]
     this.liftTicks = liftedHeight > arena.table + 0.04 && gripping === 3 ? this.liftTicks + STRIDE : 0
     if (original ? q[11] > arena.table + 0.08 && gripping === 3 : this.liftTicks >= HZ * 0.1)
       this.raised = true
@@ -516,9 +552,16 @@ export class Simulation {
     return {
       tick: this.tick,
       stage: this.stage,
-      mechanism: this.stage === 'bell' || this.stage === 'express' ? d.qpos[23] : 0,
+      mechanism:
+        this.stage === 'star'
+          ? d.qpos[30]
+          : this.stage === 'bell' || this.stage === 'express'
+            ? d.qpos[23]
+            : 0,
       packed: this.packed,
-      ...(this.stage === 'sleigh' ? { cargo: new Float32Array(d.qpos.subarray(23, 37)) } : {}),
+      ...(this.stage === 'sleigh' || props(this.stage)
+        ? { cargo: new Float32Array(d.qpos.subarray(23, 23 + 7 * (props(this.stage) || 2))) }
+        : {}),
       bodies: transforms,
       tool: cabinet(d.site_xpos),
       yaw: this.yaw(),

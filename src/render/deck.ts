@@ -1,3 +1,4 @@
+import { quiet } from '../core/presentation'
 import * as T from 'three'
 import { texture, random } from './geometry'
 
@@ -37,6 +38,10 @@ function printDeck(c: CanvasRenderingContext2D, stage: Stage) {
     crossing: ['#216957', '#195345', '#0c3536'],
     chimney: ['#415886', '#344673', '#192947'],
     express: ['#294962', '#243650', '#0e2033'],
+    search: ['#467c90', '#22546c', '#1d3545'],
+    train: ['#2c7460', '#144a43', '#0e3530'],
+    bowling: ['#264368', '#132e4a', '#10203a'],
+    star: ['#5e387d', '#30234e', '#19183a'],
     sleigh: ['#237065', '#185144', '#0c3336'],
   }[stage]
   felt.addColorStop(0, palette[0])
@@ -45,29 +50,34 @@ function printDeck(c: CanvasRenderingContext2D, stage: Stage) {
   c.fillStyle = felt
   c.fillRect(0, 0, 1580, 1110)
   c.translate(790, 610)
-  for (let i = 0; i < 76000; i++) {
-    c.fillStyle = rng() > 0.5 ? 'rgba(81,7,20,.105)' : 'rgba(255,224,159,.075)'
-    c.fillRect(rng() * 1580 - 790, rng() * 1110 - 610, 1.3, 1.1)
-  }
-  // The faint 25 mm pitch markers remain useful from the overhead camera.
-  for (let i = -15; i < 16; i++)
-    for (let j = -11; j < 10; j++) {
-      c.fillStyle = i % 2 || j % 2 ? '#ffd1b039' : '#ffd2a471'
-      c.beginPath()
-      c.arc(i * 50, j * 50, i % 2 || j % 2 ? 1.25 : 2.1, 0, 7)
-      c.fill()
+  if (!quiet) {
+    for (let i = 0; i < 76000; i++) {
+      c.fillStyle = rng() > 0.5 ? 'rgba(81,7,20,.105)' : 'rgba(255,224,159,.075)'
+      c.fillRect(rng() * 1580 - 790, rng() * 1110 - 610, 1.3, 1.1)
     }
-  c.strokeStyle = '#ffce7b'
-  for (const m of [0, 10]) {
-    c.lineWidth = m ? 1.4 : 4.4
-    c.beginPath()
-    c.roundRect(-760 + m, -573 + m, 1520 - 2 * m, 1042 - 2 * m, 53 - m)
-    c.stroke()
-  }
-  c.strokeStyle = '#f6b27c80'
-  for (const x of [-675, 675]) {
-    flake(c, x, -485, 45)
-    flake(c, x, 379, 34)
+    // The faint 25 mm pitch markers remain useful from the overhead camera.
+    for (let i = -15; i < 16; i++)
+      for (let j = -11; j < 10; j++) {
+        c.fillStyle = i % 2 || j % 2 ? '#ffd1b039' : '#ffd2a471'
+        c.beginPath()
+        c.arc(i * 50, j * 50, i % 2 || j % 2 ? 1.25 : 2.1, 0, 7)
+        c.fill()
+      }
+    c.strokeStyle = '#ffce7b'
+    for (const m of [0, 10]) {
+      c.lineWidth = m ? 1.4 : 4.4
+      c.beginPath()
+      c.roundRect(-760 + m, -573 + m, 1520 - 2 * m, 1042 - 2 * m, 53 - m)
+      c.stroke()
+    }
+    c.strokeStyle = '#f6b27c80'
+    for (const x of [-675, 675]) {
+      flake(c, x, -485, 45)
+      flake(c, x, 379, 34)
+    }
+  } else {
+    c.strokeStyle = '#ffde99'
+    c.lineWidth = 2
   }
   c.textAlign = 'center'
   c.font = '800 24px Nunito'
@@ -88,6 +98,14 @@ function printDeck(c: CanvasRenderingContext2D, stage: Stage) {
       c.fillText('RING THE BELL', -130, 205)
     } else if (stage === 'express') {
       c.fillText('MIDNIGHT EXPRESS', 366, 291)
+    } else if (stage === 'train') {
+      c.fillText('POLAR RAILWAY', 372, 333)
+      c.fillText('ENGINE SHOP', -310, 333)
+    } else if (stage === 'bowling') {
+      c.fillText('SNOWBALL ALLEY', 0, 327)
+    } else if (stage === 'star') {
+      c.fillText('NORTH STAR', 338, 309)
+      c.fillText('LAUNCH BELL', -130, 161)
     } else {
       c.fillText('SANTA’S SLEIGH', 400, 315)
       c.fillText('GIFT WRAP', -270, 315)

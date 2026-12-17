@@ -9,6 +9,8 @@ export default defineConfig({
   use: {
     baseURL,
     headless: true,
+    // Software rasterization on shared Linux runners has no hardware GPU.
+    deviceScaleFactor: process.env.CI || process.env.SOFTWARE_GL ? 0.65 : 1,
     viewport: { width: 1366, height: 816 },
     screenshot: 'only-on-failure',
     channel: process.env.SYSTEM_CHROME ? 'chrome' : undefined,

@@ -1,3 +1,4 @@
+import { honor } from '../core/story'
 import { $, button, dialog, icon, modal, text } from './dom'
 import { HZ, ORIGINAL_RULES, type Evidence } from '../core/protocol'
 import { gameInfo, stages, type Stage } from '../core/stages'
@@ -204,7 +205,11 @@ export function leaderboard(
         )
         duels.append(team)
       }
-      const caption = node('p', 'Replays checked in MuJoCo. Players choose their own category.', 'fine')
+      const caption = node(
+        'p',
+        'These are the scene leaders. The flip board adds up each side’s top 20 per scene across all ten scenes on this layout. Teams are self-declared. Open runs are separate.',
+        'fine',
+      )
       const tabs = node('div', '', 'sceneActions')
       tabs.setAttribute('aria-label', 'Show entries by category')
       const list = node('div', '', 'scores')
@@ -229,9 +234,12 @@ export function leaderboard(
           const name = node('div', '', 'player')
           const details = node('details', '')
           const expand = node('summary', e.nickname)
-          expand.title = 'See run details'
+          const [symbol, award] = honor(e.stage, e.score, e.ticks)
+          expand.title = award + ' · See run details'
+          expand.append(' ' + symbol)
           details.append(
             expand,
+            node('small', award),
             node(
               'p',
               'Tool travel ' +

@@ -1,3 +1,5 @@
+import { tune } from '../core/music'
+import type { Stage } from '../core/stages'
 import { RATE, soundFor, type Cue } from '../core/sound'
 import { $, iconButton, notify } from './dom'
 
@@ -12,10 +14,39 @@ export function arcadeSound() {
   let device: AudioContext | undefined
   const active = new Set<AudioBufferSourceNode>()
   const clips = new Map<Cue, AudioBuffer>()
+  let music: AudioBufferSourceNode | undefined, track: Stage | undefined
+  let gain: GainNode | undefined
+  function background(stage?: Stage, seconds = 0) {
+    if (music && (muted || track !== stage || document.hidden)) {
+      const old = music
+      const now = device!.currentTime
+      gain!.gain.cancelScheduledValues(now)
+      gain!.gain.setTargetAtTime(0, now, 0.04)
+      old.stop(now + 0.23)
+      music = undefined
+    }
+    if (!stage || music || !device || muted || document.hidden || device.state === 'closed') return
+    const pcm = tune(stage)
+    track = stage
+    music = device.createBufferSource()
+    music.buffer = device.createBuffer(1, pcm.length, RATE)
+    music.buffer.copyToChannel(pcm, 0)
+    music.loop = true
+    gain = device.createGain()
+    gain.gain.setValueAtTime(0, device.currentTime)
+    gain.gain.linearRampToValueAtTime(1, device.currentTime + 0.16)
+    music.connect(gain)
+    gain.connect(device.destination)
+    music.start(0, seconds % music.buffer.duration)
+  }
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) background()
+  })
   function paint() {
     iconButton('sound', muted ? 'VolumeX' : 'Volume2', muted ? 'Enable sound' : 'Mute sound')
   }
   function cancel() {
+    background()
     for (const player of active) {
       player.stop()
       player.disconnect()
@@ -71,6 +102,7 @@ export function arcadeSound() {
   }
   paint()
   return {
+    background,
     enabled: () => !muted,
     play,
     cancel,

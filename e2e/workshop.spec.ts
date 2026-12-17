@@ -42,6 +42,7 @@ test('post-game choice, public board, replay, challenge, persistence and withdra
   await expect(page.locator('#boardNotice')).toContainText('Posted · #1 in Open')
   expect(posts).toBe(1)
   await expect(page.locator('.boardRow')).toContainText('Winter Lab')
+  await expect(page.locator('.boardRow')).toContainText('Yours')
   await page.screenshot({ path: info.outputPath('scores.png') })
   await button(page, 'Watch Winter Lab').click()
   await expect(page.locator('#replayInfo')).toContainText('988 pts')
@@ -60,7 +61,7 @@ test('post-game choice, public board, replay, challenge, persistence and withdra
     await second.goto(page.url())
     await expect(second.locator('#status')).toHaveText('Ready', { timeout: 35000 })
     await expect(second.locator('#opponent')).toContainText('Winter Lab')
-    await second.locator('#leaderboard').tap()
+    await second.locator('#teamScore').tap()
     await expect(second.locator('.boardRow')).toHaveCount(1)
     await expect(button(second, 'Remove Winter Lab')).toHaveCount(0)
     await second.screenshot({ path: info.outputPath('shared.png') })
@@ -73,10 +74,10 @@ test('post-game choice, public board, replay, challenge, persistence and withdra
   await expect(page.locator('.noScores')).toBeVisible()
   await expect(page.locator('.boardRow')).toHaveCount(0)
 })
-test('all six games load, rebuild their own physical replay and return to the correct scene', async ({
+test('all ten games load, rebuild their own physical replay and return to the correct scene', async ({
   page,
 }, info) => {
-  test.setTimeout(180000)
+  test.setTimeout(320000)
   for (const id of stages) {
     await page.locator('#stages').click()
     if (id === 'bell') await page.screenshot({ path: info.outputPath('pick.png') })
@@ -105,6 +106,11 @@ test('playful campaign starts with the bell using only keyboard jogs', async ({ 
   await expect(page.locator('#status')).toHaveText('Ready')
   await expect(page.locator('#objective')).toHaveText(gameInfo.grab.objective)
   await page.locator('#stages').click()
-  await expect(page.locator('#stampTotal')).toContainText('1 / 6')
+  await expect(page.locator('#stampTotal')).toContainText('1 / 10')
+  await expect(page.locator('.medals summary')).toContainText(/[1-4] \/ 4/)
   await page.screenshot({ path: info.outputPath('stamp.png') })
+  await page.locator('#quietView').check()
+  await expect(page.locator('#status')).toHaveText('Ready')
+  await page.locator('#stages').click()
+  await expect(page.locator('#quietView')).toBeChecked()
 })

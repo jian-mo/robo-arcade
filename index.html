@@ -7,13 +7,13 @@
     <title>Robo Grab · Robo Arcade · Christmas 2027</title>
     <meta
       name="description"
-      content="Can you beat an AI at Santa’s workshop? Play six robot arm games, load the sleigh and challenge a friend to beat your replay."
+      content="Can you beat an AI at Santa’s workshop? Play ten robot arm games, load the sleigh and challenge a friend to beat your replay."
     />
     <meta property="og:site_name" content="Robo Arcade" />
     <meta property="og:title" content="Robo Grab · Christmas 2027" />
     <meta
       property="og:description"
-      content="Save Christmas for the humans. One robot arm, six games and a sleigh full of presents."
+      content="Save Christmas for the humans. One robot arm, ten games and a sleigh full of presents."
     />
     <meta property="og:type" content="website" />
     <meta property="og:image" content="https://robo-grab.vercel.app/robo-grab-2027.jpg" />
@@ -21,7 +21,7 @@
     <meta property="og:image:height" content="630" />
     <meta
       property="og:image:alt"
-      content="Mochi the plush puppy in a Christmas toy shop beneath a robotic gripper."
+      content="Mochi the plush reindeer in a Christmas toy shop beneath a robotic gripper."
     />
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:image" content="https://robo-grab.vercel.app/robo-grab-2027.jpg" />
@@ -31,9 +31,12 @@
     <header class="mast">
       <div class="brand"><img src="./mochi.svg" width="47" height="45" alt="" />Robo Arcade</div>
       <span class="brandaside"><i data-icon="Snowflake"></i>Christmas 2027</span>
+      <button id="teamScore" type="button">
+        <span>Humans</span><i id="HumanFlaps"></i><em>vs</em><i id="AIFlaps"></i><span>AI</span><u></u>
+      </button>
       <div class="right">
         <button id="stages" aria-label="Choose a scene" title="Choose a scene">
-          <i data-icon="MapIcon"></i><span>Scenes</span><b id="sceneIndex">2/6</b>
+          <i data-icon="MapIcon"></i><span>Scenes</span><b id="sceneIndex">2/10</b>
         </button>
         <button id="leaderboard" aria-label="Leaderboard" title="Leaderboard" hidden>
           <i data-icon="Trophy"></i><span>Leaderboard</span>

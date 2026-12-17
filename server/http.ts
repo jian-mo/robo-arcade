@@ -1,3 +1,4 @@
+import { campaign } from './totals.ts'
 import { createHash, randomBytes } from 'node:crypto'
 import type { IncomingMessage, ServerResponse } from 'node:http'
 import load from '@mujoco/mujoco'
@@ -70,6 +71,7 @@ export function api(stores: (stage: Stage) => Store) {
       throw e
     }))
   const admit = rateGate()
+  const teams = campaign(stores)
   return async function handle(req: Req, res: ServerResponse) {
     const reply = (status: number, data: object) => {
       res.writeHead(status, {
@@ -119,11 +121,15 @@ export function api(stores: (stage: Stage) => Store) {
         (method !== 'GET' && id !== undefined)
       )
         throw new Problem(400, 'Choose a valid scene and layout.')
+      if (method === 'GET' && params.get('teams') === '1' && id === undefined)
+        return reply(200, await teams.get(seed))
       const current = board(stores(stage), physics, stage)
       if (method === 'GET') return reply(200, await current.get(seed, id))
       const body = await read(req)
-      if (method === 'DELETE') return reply(200, await current.remove(seed, body))
-      return reply(200, await current.submit(seed, body))
+      const result =
+        method === 'DELETE' ? await current.remove(seed, body) : await current.submit(seed, body)
+      teams.clear(seed)
+      return reply(200, result)
     } catch (e) {
       if (e instanceof Problem) return reply(e.status, { error: e.message })
       // Never forward credentials, blob paths, stack traces, or user input.

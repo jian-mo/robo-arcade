@@ -3,7 +3,7 @@ import * as T from 'three/webgpu'
 import { GLTFExporter } from 'three/addons/exporters/GLTFExporter.js'
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 import { bodies, type Part } from '../src/core/protocol'
-import { buildPuppy } from '../src/render/puppy'
+import { buildReindeer } from '../src/render/reindeer'
 import { fabrics } from '../src/render/textiles'
 import { disposeTree } from '../src/render/geometry'
 import { pilePass } from '../src/render/compression'
@@ -71,7 +71,7 @@ export async function exportToy(poses: number[]) {
     group.add(g)
   }
   const { velboa, knit } = await fabrics()
-  buildPuppy(bones, 1, velboa, knit)()
+  buildReindeer(bones, 1, velboa, knit)()
   group.updateMatrixWorld()
   const glb = await new GLTFExporter().parseAsync(group, { binary: true, onlyVisible: true })
   if (!(glb instanceof ArrayBuffer) || new DataView(glb).getUint32(0, true) !== 0x46546c67)

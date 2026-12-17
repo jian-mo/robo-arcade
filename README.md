@@ -1,10 +1,10 @@
 # Robo Arcade
 
-**Can you beat a bot with the same robot arm?** It’s Christmas Eve in Santa’s workshop. Ring the bell, rescue Mochi and get the gifts out the door. Anyone can play with a keyboard, a mouse or a phone. The robot, contacts, scoring and instant replay run in the browser.
+**Can you beat a bot with the same robot arm?** It’s Christmas Eve in Santa’s workshop. Ring the bell, rescue Mochi the baby reindeer and get the gifts out the door. Anyone can play with a keyboard, a mouse or a phone. The robot, contacts, scoring and instant replay run in the browser.
 
 [Play Robo Grab](https://robo-grab.vercel.app/) · [Start the story](https://robo-grab.vercel.app/?stage=bell&layout=1) · [Today's layout](https://robo-grab.vercel.app/?daily=1) · [Beat the workshop bot](https://robo-grab.vercel.app/?layout=1&rival=house)
 
-![Santa’s workshop, from First Bell to Santa’s Sleigh](src/assets/levels.webp)
+![Santa’s workshop, from First Bell to The North Star](src/assets/levels.webp)
 
 ## Your first minute
 
@@ -15,9 +15,13 @@ Choose **Scenes → First Bell**. Hold **F** until the red bell lights up. Relea
 | [First Bell](https://robo-grab.vercel.app/?stage=bell&layout=1) | Press the spring-loaded bell and let it bounce back. |
 | [Robo Grab](https://robo-grab.vercel.app/?layout=1) | Deliver Mochi through the prize chute. |
 | [Candy Crossing](https://robo-grab.vercel.app/?stage=crossing&layout=1) | Carry him over the striped fence. |
+| [Lost in the Pile](https://robo-grab.vercel.app/?stage=search&layout=1) | Find the antlers among 11 other toys. Only Mochi counts. |
 | [Chimney Drop](https://robo-grab.vercel.app/?stage=chimney&layout=1) | Drop him through a raised, narrow opening. |
+| [Snowball Alley](https://robo-grab.vercel.app/?stage=bowling&layout=1) | Send a glass ball down the ramp to knock down three snowmen. Keep the arm behind the line. |
+| [The Polar Railway](https://robo-grab.vercel.app/?stage=train&layout=1) | Fit the two cars in their numbered places, facing forward. |
 | [Midnight Express](https://robo-grab.vercel.app/?stage=express&layout=1) | Time a release into a moving train. |
 | [Santa’s Sleigh](https://robo-grab.vercel.app/?stage=sleigh&layout=1) | Pack two gifts of different weights and keep both aboard. |
+| [The North Star](https://robo-grab.vercel.app/?stage=star&layout=1) | Seat the star on the tree and ring the bell to send Santa on his way. |
 
 - **Tool** — WASD moves across the table. R and F raise and lower. Q and E turn. O opens the fingers and P closes them. Tap to step or hold to move continuously. Escape stops motion.
 - **View** — drag to orbit in Free. Shift-drag to pan, scroll to zoom or pinch on a phone. Switch to Top for alignment or Wrist to check clearance. Click a surface to measure the visible point.
@@ -25,11 +29,15 @@ Choose **Scenes → First Bell**. Hold **F** until the red bell lights up. Relea
 - **Program** — write up to 32 lines using `MOVE`, `GRIP`, `JOINT` and `WAIT`. Open **How to play** for units, bounds, examples and instructions for computer-use agents.
 - **Replay** — choose **My runs** to watch, change camera, download a JSON recording or save a video where supported. The last 20 takes stay on this device when browser storage is available.
 
+The ten scenes share a musical theme. Each has its own tempo and arrangement. The sound button mutes both music and effects. Choose **Scenes → Clean view** to take away the shop backdrop and felt patterns. Compare the [decorated](https://robo-grab.vercel.app/?stage=search&layout=1&clean=0) and [clean](https://robo-grab.vercel.app/?stage=search&layout=1&clean=1) versions with the same layout.
+
 ## A fair challenge
 
-Open the trophy to watch another run or try the same layout. The workshop bot is a fixed, published program for layout 1. The built-in reference makes no claim to be Skydive or any other AI. A winning run can stay private. Select **Post score** to share a nickname, pilot category, score and replay.
+Tap the team score display to watch another run or try the same layout. The workshop bot is a fixed, published program for layout 1. The built-in reference makes no claim to be Skydive or any other AI. A winning run can stay private. Select **Post score** to share a nickname, pilot category, score and replay.
 
 Each public score must survive a fresh MuJoCo simulation. Human, AI and Open are self-declared. The referee can validate motions and outcomes. It cannot prove who drove the robot or which information they used. Read the [rules and limitations](ARENA.md) before comparing players or agents.
+
+The team display totals the best 20 retained scores per side, per scene, across the current layout. Open runs appear on individual boards only. The leader of each scene gets a name tag on the gold gift in the shop. Achievements for time, first attempts, short solutions and all ten clears live in this browser.
 
 ## Design the next game
 

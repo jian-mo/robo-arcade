@@ -2,6 +2,10 @@ import './style.css'
 import './mobile.css'
 import './arcade.css'
 import './leaderboard.css'
+import './season.css'
+import { firstMove, collect } from './ui/medals'
+import { teamDisplay, initTeams } from './ui/teams'
+import { story, par } from './core/story'
 import { gameInfo, nextStage, selectedStage, setStage, type Stage } from './core/stages'
 import { chooseScene, sceneHeading, stamp } from './ui/scenes'
 import { leaderboard } from './ui/leaderboard'
@@ -80,6 +84,7 @@ function clearReward() {
   audio.cancel()
 }
 function award(score: number, game: Stage = stage) {
+  audio.background()
   ticket.start(score, game)
   audio.play('prize')
 }
@@ -242,6 +247,7 @@ function init(next: number, game: Stage = stage, rival?: Rival) {
   lastPainted = undefined
   seed = next
   stage = game
+  teamDisplay(game, next)
   sceneHeading(game)
   if (location.protocol === 'http:' || location.protocol === 'https:') {
     const u = new URL(location.href)
@@ -263,7 +269,7 @@ function init(next: number, game: Stage = stage, rival?: Rival) {
   $('probe').hidden = false
   inputs.disabled = true
   text('layout', 'Layout ' + next)
-  text('hint', 'Tap to step. Hold to move. Release to brake.')
+  text('hint', 'Beat the clock · ' + par[stage] + 's for gold')
   text('status', 'Loading')
   $('stageState').hidden = true
   post({ type: 'init', seed, stage })
@@ -365,9 +371,45 @@ function changed(a: Frame, b: Frame) {
 function block(el: HTMLButtonElement | HTMLFieldSetElement, value: boolean) {
   if (el.disabled !== value) el.disabled = value
 }
+function showProgress(f: Frame) {
+  const run = live?.phase === 'playing'
+  const notice =
+    run && !paused && !clip && f.phase === 'playing'
+      ? f.stage === 'star' && f.packed === 1 && !f.busy
+        ? 'Star lit · press the bell'
+        : f.stage === 'star' && f.packed === 2
+          ? 'Lift clear to launch'
+          : f.stage === 'bowling' && f.packed > 0
+            ? f.packed + ' / 3 pins down'
+            : f.stage === 'train' && f.packed === 2
+              ? 'Both cars in · lift clear'
+              : f.chute === 'settling'
+                ? stage === 'bell'
+                  ? 'Bell rung!'
+                  : stage === 'sleigh'
+                    ? 'Both gifts in · checking…'
+                    : stage === 'express'
+                      ? 'On board · checking…'
+                      : 'In chute · confirming…'
+                : f.chute === 'held'
+                  ? stage === 'bell'
+                    ? 'Now raise the arm'
+                    : stage === 'sleigh'
+                      ? 'Release the gift and lift clear'
+                      : 'Release Mochi and lift clear'
+                  : f.chute === 'edge'
+                    ? 'On the rim · guide Mochi in'
+                    : ''
+      : ''
+  if ($('chuteNotice').hidden === !!notice) $('chuteNotice').hidden = !notice
+  if ($('probe').hidden !== !!notice) $('probe').hidden = !!notice
+  text('chuteNotice', notice)
+  return notice
+}
 function present(f: Frame) {
   if (!world || failed) return
   const run = live?.phase === 'playing'
+  audio.background((clip ? playing : run && !paused) && !taking ? f.stage : undefined, f.tick / HZ)
   const done = tail(live)
   const mode = clip
     ? 'Replay'
@@ -390,29 +432,7 @@ function present(f: Frame) {
   block($('pause'), !run || !!clip)
   block($('stop'), !run || !f.busy)
   block($('end'), !run || (!paused && f.chute === 'settling'))
-  const notice =
-    run && !paused && !clip && f.phase === 'playing'
-      ? f.chute === 'settling'
-        ? stage === 'bell'
-          ? 'Bell rung!'
-          : stage === 'sleigh'
-            ? 'Both gifts in · checking…'
-            : stage === 'express'
-              ? 'On board · checking…'
-              : 'In chute · confirming…'
-        : f.chute === 'held'
-          ? stage === 'bell'
-            ? 'Now raise the arm'
-            : stage === 'sleigh'
-              ? 'Release the gift and lift clear'
-              : 'Release Mochi and lift clear'
-          : f.chute === 'edge'
-            ? 'On the rim · guide Mochi in'
-            : ''
-      : ''
-  if ($('chuteNotice').hidden === !!notice) $('chuteNotice').hidden = !notice
-  if ($('probe').hidden !== !!notice) $('probe').hidden = !!notice
-  text('chuteNotice', notice)
+  const notice = showProgress(f)
   const visible = run && !clip
   if ($('recording').hidden === visible) $('recording').hidden = !visible
   block($('layout'), !!clip)
@@ -436,13 +456,17 @@ function present(f: Frame) {
             : f.busy
               ? f.message + (f.pending ? ' · ' + f.pending + ' queued' : '')
               : f.lifted && Math.min(...f.force) > 0.03
-                ? stage === 'sleigh'
-                  ? 'Lift confirmed. Find room in the sleigh.'
-                  : stage === 'express'
-                    ? 'Lift confirmed. Time your drop over the car.'
-                    : stage === 'chimney'
-                      ? 'Lift confirmed. Line up with the chimney.'
-                      : 'Lift confirmed. Release over the chute.'
+                ? stage === 'train'
+                  ? 'Turn the chimney toward the front.'
+                  : stage === 'star'
+                    ? 'Line up the collar over the tree pin.'
+                    : stage === 'sleigh'
+                      ? 'Lift confirmed. Find room in the sleigh.'
+                      : stage === 'express'
+                        ? 'Lift confirmed. Time your drop over the car.'
+                        : stage === 'chimney'
+                          ? 'Lift confirmed. Line up with the chimney.'
+                          : 'Lift confirmed. Release over the chute.'
                 : 'Last motion · ' + f.message,
       )
     panel.frame(f)
@@ -472,8 +496,19 @@ function showOutcome(e: Evidence) {
   $('liveControls').hidden = true
   const card = $('outcome')
   card.hidden = false
-  card.innerHTML = `<img src="./mochi.svg" alt=""><strong>${won ? gameInfo[stage].success : e.status === 'timeout' ? 'Time’s up' : e.status === 'limit' ? 'Move limit reached' : e.status === 'fault' ? 'Simulation stopped' : 'Run saved'}</strong>
+  card.innerHTML = `<img src="./mochi.svg" alt=""><strong>${won ? gameInfo[stage].success : e.status === 'timeout' ? 'Time’s up' : e.status === 'limit' ? 'Move limit reached' : e.status === 'fault' ? 'Simulation stopped' : live?.message.startsWith('Foul') ? 'Foul · try again' : 'Run saved'}</strong>
  <h3>${e.score} points · ${(e.ticks / HZ).toFixed(2)}s simulated</h3><p>${e.commands.length} commands · ${(e.elapsedMs / 1000).toFixed(1)}s elapsed</p>`
+  if (won) {
+    const rewards = collect(e)
+    const note = document.createElement('p')
+    note.className = 'nextStory'
+    note.textContent =
+      (rewards ? rewards + ' · ' : '') +
+      (nextStage(stage)
+        ? story[nextStage(stage)!]
+        : 'The North Star shines. Santa and Mochi are on their way!')
+    card.append(note)
+  }
   if (live) card.append(metrics(live))
   if (opponent) {
     const result = document.createElement('p')
@@ -736,6 +771,11 @@ worker.onmessage = ({ data }: { data: Reply }) => {
         (live?.jogging && !data.frame.jogging && data.frame.message.startsWith('Motion blocked'))
       )
         panel.clear()
+      if (data.frame.tick > 0 && (!live || live.tick === 0)) firstMove(stage, seed)
+      // A slow renderer can miss the entire half-second confirmation.
+      // Deliver physical state changes even between animation frames.
+      if (!clip && data.frame.chute !== live?.chute && data.frame.phase === 'playing')
+        showProgress(data.frame)
       live = data.frame
       if (!arrived && live.released && !clip && !requestedSeed) {
         arrived = true
@@ -785,6 +825,10 @@ worker.onerror = (e) => {
   fatal('Cannot start the physics worker. Reload the arena or open it in a current desktop browser.')
 }
 async function boot() {
+  initTeams()
+  teamDisplay(stage, seed)
+  window.addEventListener('standings-render', redraw)
+  window.addEventListener('arcade-clean', redraw)
   sceneHeading(stage)
   text('layout', 'Layout ' + seed)
   const initial = generation

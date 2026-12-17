@@ -27,7 +27,7 @@ test('phone rotations leave all manual controls reachable with the stage in view
     const bad = await page.evaluate(() => {
       const issues = []
       for (const el of document.querySelectorAll<HTMLElement>(
-        '[data-jog],#open,#close,#stop,#end,#reset,#pause,#camToggle,#exact summary,[data-mode],[data-step],#runs,#help,#sound,#stages,#leaderboard',
+        '[data-jog],#open,#close,#stop,#end,#reset,#pause,#camToggle,#exact summary,[data-mode],[data-step],#runs,#help,#sound,#stages,#teamScore',
       )) {
         const r = el.getBoundingClientRect()
         const hit = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2)
@@ -96,8 +96,11 @@ test('a touch-only player can lift and deliver with the pad in portrait and land
   await move('r')
   await page.screenshot({ path: info.outputPath('touch-lift.png') })
   for (let i = 0; i < 6; i++) await move('d')
+  await expect
+    .poll(async () => Math.abs(Number(await page.locator('#tx').textContent()) - 180))
+    .toBeLessThan(4)
   await tap('#open')
-  await expect(page.locator('#outcome')).toContainText('Mochi delivered!', { timeout: 6000 })
+  await expect(page.locator('#outcome')).toContainText('Mochi delivered!', { timeout: 18000 })
   console.log('Touch-only delivery', await page.locator('#outcome h3').textContent())
   await page.screenshot({ path: info.outputPath('touch-win.png') })
 })

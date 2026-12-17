@@ -1,4 +1,5 @@
 // SI dimensions shared by the solver, renderer and goal checks.
+import { missionXML, props } from './missions.ts'
 import { arena, clamp, type ChuteState, type Vec } from '../core/protocol.ts'
 import type { Stage } from '../core/stages.ts'
 const { center, table, front, back, goal } = arena
@@ -38,9 +39,23 @@ export function parcels(seed: number) {
     angle: n * (i === 0 ? 0.23 : -0.28),
   }))
 }
-export const solidDeck = (stage: Stage) => stage === 'bell' || stage === 'express' || stage === 'sleigh'
+export const solidDeck = (stage: Stage) =>
+  stage === 'bell' ||
+  stage === 'express' ||
+  stage === 'sleigh' ||
+  stage === 'bowling' ||
+  stage === 'train' ||
+  stage === 'star'
 export const taskDims = (stage: Stage) =>
-  stage === 'sleigh' ? [2, 14] : stage === 'bell' || stage === 'express' ? [1, 1] : [0, 0]
+  stage === 'star'
+    ? [2, 8]
+    : props(stage)
+      ? [props(stage), 7 * props(stage)]
+      : stage === 'sleigh'
+        ? [2, 14]
+        : stage === 'bell' || stage === 'express'
+          ? [1, 1]
+          : [0, 0]
 export type Piece = { name: string; p: Vec; h: Vec }
 const part = (name: string, p: Vec, h: Vec): Piece => ({ name, p, h })
 export function walls(
@@ -108,7 +123,8 @@ const geom = (p: Piece) =>
   '" size="' +
   p.h.join(' ') +
   '" friction=".85 .004 .0002"/>'
-export function fixtureXML(stage: Stage, seed: number) {
+export function fixtureXML(stage: Stage, seed: number): string {
+  if (props(stage)) return missionXML(stage, seed) + (stage === 'star' ? fixtureXML('bell', seed) : '')
   if (stage === 'bell')
     return `<geom name="bellBase" type="cylinder" pos="${bell.x} ${bell.y} ${table + 0.017}" size=".075 .017"/>
     <body name="button" gravcomp="1" pos="${bell.x} ${bell.y} ${bell.z}">

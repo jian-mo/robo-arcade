@@ -1,24 +1,32 @@
+import { story, par } from '../core/story'
 import { dialog } from './dom'
 import { gameInfo, type Stage } from '../core/stages'
 export function guide(code = false, stage: Stage = 'grab') {
   dialog(
     'How to play',
     `
+ <p>${story[stage]} Beat ${par[stage]} simulated seconds for gold. Open Scenes for your achievement collection.</p>
  <p><strong>${gameInfo[stage].title}</strong> · ${gameInfo[stage].tip}</p>
  <details ${code ? '' : 'open'}><summary>First run</summary>
  ${
    stage === 'bell'
      ? '<p>The fingers start above the bell. Hold Lower, let go when the red cap turns green, then hold Raise until both fingers are clear. Use the side view if you lose sight of the button.</p>'
-     : stage === 'sleigh'
-       ? '<p>Use Top to line up the fingers around a gift. Lower the tool near the middle of the box, close, then lift high enough to clear the side rails. Release over empty space and raise before crossing back.</p>'
-       : `<ol>
+     : stage === 'star'
+       ? '<p>Use Top for the star and Front for height. Line up the round hole with the lit pin. Wait for the sign to change before pressing the bell. The spring must return after you lift.</p>'
+       : stage === 'bowling'
+         ? '<p>The ball is 94 mm wide and the jaws open to 80 mm. Use a horizontal stroke. A fallen pin counts once it tips more than 63 degrees. Keep the fingers on the launch side of the yellow line.</p>'
+         : stage === 'train'
+           ? '<p>Align the two chimneys with the front edge. Use Top to check the rails, then release the cars close to the track and raise the tool. Both cars need to rest between their guides within 12° of straight ahead.</p>'
+           : stage === 'sleigh'
+             ? '<p>Use Top to line up the fingers around a gift. Lower the tool near the middle of the box, close, then lift high enough to clear the side rails. Release over empty space and raise before crossing back.</p>'
+             : `<ol>
  <li>Free shows the cabinet and its illuminated task sign. Switch to Front for a closer view or Top to line up the jaws. Click a visible surface to measure it. A point on the fur is on the outside of the toy.</li>
  <li>Move above the toy with the jaws open. Inspect from another view before lowering. Keep the fingers on opposite sides.</li>
  <li>Close and check both finger forces. Lift in a small step. If Mochi slips, open the jaws, raise the arm and try a different angle or height.</li>
  <li>Move over the ${stage === 'express' ? 'open car' : stage === 'chimney' ? 'chimney' : 'chute'}, open the jaws and lift clear. If Mochi rests on the rim, guide him farther in. The game stops and saves your points automatically.</li>
  </ol>`
  }
- <p>Choose Scenes to switch games. All six are open. Pick Today’s challenge to face the same layout as other players.</p>
+ <p>Choose Scenes to switch games. All ten are open. Pick Today’s challenge to face the same layout as other players.</p>
  </details>
  <details><summary>Instructions for Skydive</summary>
  <p>Use the same controls as a human. Inspect the camera and tool readouts after each motion. The arm accepts a new command when its status reads Ready or Live. Tap a key for one step or hold for continuous motion. Release to brake. Use Stop to cancel a sequence.</p>

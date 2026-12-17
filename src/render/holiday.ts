@@ -282,8 +282,8 @@ function shop(g: T.Group, street: T.Texture) {
         )
       }
     }
-    parcel([-0.397, s * 0.814, -0.057], 0.146, 0.168, 0.1 * s, velvetRed)
-    parcel([-0.354, s * 0.695, -0.057], 0.077, 0.101, -0.17 * s, pine)
+    if (s < 0) parcel([-0.397, s * 0.814, -0.057], 0.146, 0.168, 0.1 * s, velvetRed)
+    if (s < 0) parcel([-0.354, s * 0.695, -0.057], 0.077, 0.101, -0.17 * s, pine)
   }
 
   locomotive(g, satin, pine, velvetRed)

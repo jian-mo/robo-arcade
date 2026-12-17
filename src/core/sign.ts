@@ -17,6 +17,20 @@ export function signMessage(
       : f.chute === 'settling'
         ? 'DING DING!'
         : info.sign
+  if (f.stage === 'star')
+    return f.packed === 2
+      ? 'LIFT CLEAR  ·  LAUNCH'
+      : f.packed === 1
+        ? 'STAR LIT  ·  RING THE BELL'
+        : info.sign
+  if (f.stage === 'bowling')
+    return f.packed === 3 ? 'STRIKE!' : f.packed ? 'PINS DOWN  ·  ' + f.packed + ' / 3' : info.sign
+  if (f.stage === 'train')
+    return f.packed === 2
+      ? 'BOTH CARS IN  ·  LIFT CLEAR'
+      : f.packed === 1
+        ? 'ONE MORE CAR  ·  1 / 2'
+        : info.sign
   if (f.stage === 'sleigh')
     return f.packed === 2
       ? 'BOTH GIFTS IN  ·  LIFT CLEAR'

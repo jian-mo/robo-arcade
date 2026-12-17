@@ -3,6 +3,8 @@ import { arena, type Vec } from '../core/protocol'
 import { blocks } from '../physics/scene'
 import { solidDeck } from '../physics/workshop'
 import type { Frame } from '../core/protocol'
+import { quiet } from '../core/presentation'
+import { prizeParcel } from './souvenirs'
 import { workshop } from './workshop'
 import { add, box, oval, solid, standard, texture, tube } from './geometry'
 import { Christmas, gold, lacquer, mergeDecor } from './holiday'
@@ -115,7 +117,11 @@ export async function buildCabinet(scene: T.Scene, full: boolean) {
   box(trim, [0.165, 0, 0.102], [0.009, 0.792, 0.003], chrome)
   for (let k = -4; k <= 4; k++)
     oval(trim, [0.166, k * 0.092, 0.119], [0.0025, 0.0037, 0.0037], chrome, 12)
-  Christmas(g, env)
+  const shop = new T.Group()
+  Christmas(shop, env)
+  const parcel = prizeParcel(shop)
+  g.add(shop)
+  let wasQuiet = quiet
   mergeDecor(trim)
   const fill = new T.PointLight('#62fff1', 0.014, 0.29, 2)
   fill.position.set(center, goal, 0.065)
@@ -166,7 +172,10 @@ export async function buildCabinet(scene: T.Scene, full: boolean) {
   let stage: Frame['stage'] = 'grab'
   let pose = workshop(props, stage)
   const update = (frame: Frame) => {
-    if (stage !== frame.stage) {
+    shop.visible = !quiet
+    if (stage !== frame.stage || wasQuiet !== quiet) {
+      const changed = stage !== frame.stage
+      wasQuiet = quiet
       stage = frame.stage
       const flat = solidDeck(stage)
       rimGroup.visible = !flat && stage !== 'chimney'
@@ -181,8 +190,9 @@ export async function buildCabinet(scene: T.Scene, full: boolean) {
       floorMat.map = material.map
       floorMat.needsUpdate = true
       material.dispose()
-      pose = workshop(props, stage)
+      if (changed) pose = workshop(props, stage)
     }
+    parcel(frame)
     pose(frame)
     marquee(frame)
   }

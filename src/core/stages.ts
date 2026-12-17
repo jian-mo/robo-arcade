@@ -1,12 +1,23 @@
 /** Each game has the same arm, camera inputs and clock. The scoring mechanism
  * is bound to the stage in the replay and on the server. */
-export const stages = ['bell', 'grab', 'crossing', 'chimney', 'express', 'sleigh'] as const
+export const stages = [
+  'bell',
+  'grab',
+  'crossing',
+  'search',
+  'chimney',
+  'bowling',
+  'train',
+  'express',
+  'sleigh',
+  'star',
+] as const
 export type Stage = (typeof stages)[number]
 export const isStage = (s: unknown): s is Stage => stages.some((id) => s === id)
 export const gameInfo = {
   bell: {
     title: 'First Bell',
-    level: 'Warm-up',
+    level: '01 · Warm-up',
     icon: 'BellRing',
     color: '#eed399',
     objective: 'Press the bell, then lift clear.',
@@ -17,7 +28,7 @@ export const gameInfo = {
   },
   grab: {
     title: 'Robo Grab',
-    level: 'Easy',
+    level: '02 · Grip',
     icon: 'Gift',
     color: '#ffd5c8',
     objective: 'Get Mochi into the prize chute.',
@@ -28,7 +39,7 @@ export const gameInfo = {
   },
   crossing: {
     title: 'Candy Crossing',
-    level: 'Medium',
+    level: '03 · Carry',
     icon: 'CandyCane',
     color: '#bde7d5',
     objective: 'Carry Mochi over the fence.',
@@ -37,9 +48,53 @@ export const gameInfo = {
     skill: 'Clear an obstacle',
     success: 'Fence cleared!',
   },
+  search: {
+    title: 'Lost in the Pile',
+    level: '04 · Search',
+    icon: 'Snowflake',
+    color: '#f6c7bf',
+    objective: 'Find Mochi and deliver him.',
+    sign: 'FIND MOCHI  ·  PRIZE DROP',
+    tip: 'Look for the baby reindeer with velvet antlers and a red scarf. Use Top to see between the toys. Separate them gently, then carry only Mochi to the chute. Other toys cannot score.',
+    skill: 'Spot the reindeer',
+    success: 'Found you, Mochi!',
+  },
+  bowling: {
+    title: 'Snowball Alley',
+    level: '06 · Aim',
+    icon: 'Snowflake',
+    color: '#98dafa',
+    objective: 'Roll the ball. Topple all 3 pins.',
+    sign: 'ROLL THE BALL  ·  0 / 3',
+    tip: 'Close the jaws behind the glass ball. Push along the lane at the height of its center. Stop before the gold line. The ball must hit the pins. Touching the pins with the arm or pushing the ball past the line fouls the run. Try again with New run.',
+    skill: 'Bowl a strike',
+    success: 'Strike!',
+  },
+  train: {
+    title: 'The Polar Railway',
+    level: '07 · Build',
+    icon: 'TrainFront',
+    color: '#95ebcc',
+    objective: 'Seat both cars on their tracks.',
+    sign: 'RED IN 1  ·  BLUE IN 2',
+    tip: 'Grip the flat sides of each car. Rotate the cars until the chimneys point toward the front edge of the table. Fit red into the front berth marked 1 and blue into 2. Both must be straight and resting on the track together.',
+    skill: 'Align the train cars',
+    success: 'Railway ready!',
+  },
+  star: {
+    title: 'The North Star',
+    level: '10 · Finale',
+    icon: 'Trophy',
+    color: '#ffe3ad',
+    objective: 'Crown the tree, then ring the bell.',
+    sign: 'SET THE STAR ON THE TREE',
+    tip: 'Grasp the gold collar from the sides. Lift above the tree and align the hole with the lit pin using Top. Lower gently, open the jaws and lift away. Once the star lights up, press and release the red bell. Keep the star in place until launch.',
+    skill: 'Light the tree and ring the bell',
+    success: 'Christmas saved!',
+  },
   chimney: {
     title: 'Chimney Drop',
-    level: 'Hard',
+    level: '05 · Aim',
     icon: 'House',
     color: '#cadcf1',
     objective: 'Drop Mochi down the chimney.',
@@ -50,7 +105,7 @@ export const gameInfo = {
   },
   express: {
     title: 'Midnight Express',
-    level: 'Expert',
+    level: '08 · Timing',
     icon: 'TrainFront',
     color: '#d9d1f3',
     objective: 'Land Mochi in the moving car.',
@@ -61,14 +116,14 @@ export const gameInfo = {
   },
   sleigh: {
     title: 'Santa’s Sleigh',
-    level: 'Finale',
+    level: '09 · Pack',
     icon: 'PackageCheck',
     color: '#f2c2ca',
     objective: 'Load both gifts into the sleigh.',
     sign: 'LOAD BOTH GIFTS  ·  0 / 2',
     tip: 'Lift each wrapped present by its sides. Put the first at one end to leave room for the second. Both gifts must rest inside the sleigh together for half a second with the arm clear. Mochi watches this round.',
     skill: 'Pack two deliveries',
-    success: 'Christmas saved!',
+    success: 'Sleigh loaded!',
   },
 } as const
 export const nextStage = (stage: Stage): Stage | undefined => stages[stages.indexOf(stage) + 1]

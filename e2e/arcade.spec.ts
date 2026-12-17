@@ -115,6 +115,7 @@ test('challenge links only share the layout and open a fresh run', async ({ page
   await expect(page.locator('#status')).toHaveText('Ready')
 })
 test('physical delivery, resimulation, run export and encoded video', async ({ page }, info) => {
+  test.setTimeout(240000)
   const cues = await spyCues(page)
   await page.locator('#chuteNotice').evaluate((el) => {
     new MutationObserver(() => {
@@ -133,7 +134,8 @@ test('physical delivery, resimulation, run export and encoded video', async ({ p
   await expect(button(page, 'Mute sound')).toBeVisible()
   await page.waitForTimeout(1030)
   await page.screenshot({ path: info.outputPath('win.png') })
-  expect(await cues()).toEqual([820, 2840])
+  // Opening loop, contact cue and win fanfare.
+  expect(await cues()).toEqual([20645, 820, 2840])
   const json = page.waitForEvent('download')
   await button(page, 'Download run').click()
   const path = info.outputPath('delivery.json')
@@ -147,7 +149,7 @@ test('physical delivery, resimulation, run export and encoded video', async ({ p
   await expect(page.locator('#celebration')).toBeHidden()
   await page.getByRole('button', { name: /^Lift ·/ }).click()
   await expect(page.locator('#clipCommand')).toContainText('MOVE')
-  const clip = page.waitForEvent('download', { timeout: 65000 })
+  const clip = page.waitForEvent('download', { timeout: 160000 })
   await button(page, 'Save video').click()
   const file = await clip
   const movie = info.outputPath(file.suggestedFilename())
@@ -308,6 +310,7 @@ test('contact arrays, wrist inset and target guides share the same replay frame'
   await page.getByLabel('Motion program').fill(program.split('\n').slice(0, 4).join('\n'))
   await button(page, 'Run').click()
   await expect(page.locator('#status')).toHaveText('Live')
+  await expect(page.locator('.cells .firm').first()).toBeVisible()
   await page.screenshot({ path: info.outputPath('lift.png'), fullPage: true })
   await button(page, 'Pause').click()
   await expect(page.locator('#status')).toHaveText('Paused')

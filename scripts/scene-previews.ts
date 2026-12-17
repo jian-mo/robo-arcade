@@ -20,7 +20,8 @@ try {
     await page.waitForTimeout(450)
     const rect = await page.locator('#scene').boundingBox()
     if (!rect) throw Error('Missing arena')
-    const width = id === 'bell' ? 504 : id === 'sleigh' ? 664 : 560
+    const width =
+      id === 'bell' ? 504 : ['bowling', 'train', 'star', 'sleigh', 'search'].includes(id) ? 700 : 560
     const height = width * 0.5
     const x = rect.x + rect.width * 0.5 - width * 0.5
     const y = rect.y + rect.height * 0.51 - height * 0.5
@@ -28,15 +29,15 @@ try {
   }
   const bytes = await page.evaluate(async (frames) => {
     const c = document.createElement('canvas')
-    c.width = 3 * 420
-    c.height = 2 * 210
+    c.width = 5 * 336
+    c.height = 2 * 168
     const ctx = c.getContext('2d')!
     ctx.imageSmoothingQuality = 'high'
     for (const [i, data] of frames.entries()) {
       const image = new Image()
       image.src = 'data:image/png;base64,' + data
       await image.decode()
-      ctx.drawImage(image, (i % 3) * 420, Math.floor(i / 3) * 210, 420, 210)
+      ctx.drawImage(image, (i % 5) * 336, Math.floor(i / 5) * 168, 336, 168)
     }
     return c.toDataURL('image/webp', 0.92).split(',')[1]
   }, images)

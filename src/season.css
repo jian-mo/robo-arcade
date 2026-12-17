@@ -1,0 +1,269 @@
+.mast {
+  gap: 14px;
+}
+.mast:has(#teamScore:not([hidden])) .brandaside {
+  display: none;
+}
+#teamScore {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  border: 2px solid #e0b977;
+  border-radius: 10px;
+  padding: 6px 10px 11px;
+  background: linear-gradient(#563932, #2d241e);
+  font: 900 12px/1 Nunito;
+  color: #ffe3a8;
+  box-shadow:
+    0 2px 0 #8b5926,
+    inset 0 0 0 1px #472f16;
+  margin-inline: auto;
+}
+#teamScore i {
+  display: flex;
+  gap: 2px;
+}
+#teamScore b {
+  display: grid;
+  place-items: center;
+  width: 15px;
+  height: 23px;
+  color: #fff0cd;
+  border-radius: 3px;
+  background: linear-gradient(#29312e 48%, #050d0d 49% 53%, #182321 54%);
+  font: 900 18px/1 monospace;
+  box-shadow:
+    0 1px #ffffff29,
+    inset 0 1px #fff2;
+  animation: flap 0.34s ease-out;
+}
+@keyframes flap {
+  from {
+    transform: perspective(80px) rotateX(80deg);
+  }
+}
+#teamScore em {
+  font-size: 11px;
+  font-style: normal;
+  color: #e8cfb0;
+}
+#teamScore u {
+  position: absolute;
+  left: 10px;
+  right: 10px;
+  bottom: 4px;
+  height: 3px;
+  background: linear-gradient(90deg, #ffb950 var(--share), #61dbd0 var(--share));
+  border-radius: 3px;
+}
+#teamScore u:after {
+  content: '';
+  position: absolute;
+  left: clamp(0%, var(--share), 100%);
+  top: -2px;
+  margin-left: -2px;
+  width: 4px;
+  border-radius: 2px;
+  height: 7px;
+  background: #fff5ce;
+}
+#teamScore span:last-of-type {
+  color: #93f3e5;
+}
+#teamScore:not([hidden]) + .right {
+  margin-left: 0;
+}
+#outcome p.nextStory {
+  color: #12634a;
+  font-weight: 700;
+  font-size: 13px;
+}
+@media (max-width: 1260px) {
+  .right #leaderboard span,
+  .right #runs span {
+    display: none;
+  }
+  .right #leaderboard:not(.icon) svg,
+  .right #runs:not(.icon) svg {
+    display: block;
+    width: 19px;
+    height: 19px;
+  }
+  .mast {
+    gap: 10px;
+  }
+  .right {
+    gap: 6px;
+  }
+  .brand {
+    font-size: 25px;
+  }
+}
+@media (max-width: 1040px) {
+  #teamScore {
+    gap: 4px;
+    padding: 4px 6px 9px;
+    font-size: 10px;
+  }
+  #teamScore b {
+    width: 11px;
+    height: 18px;
+    font-size: 14px;
+  }
+  .mast #help span {
+    display: none;
+  }
+  .right #help:not(.icon) svg {
+    display: block;
+  }
+  .mast .brand {
+    font-size: 21px;
+  }
+  .mast .brand img {
+    width: 32px;
+    height: 32px;
+  }
+}
+@media (max-width: 850px) {
+  .mast .brand img {
+    display: none;
+  }
+  .mast .brand {
+    font-size: 18px;
+  }
+  .right {
+    gap: 3px;
+  }
+  #teamScore {
+    gap: 4px;
+  }
+  .mast {
+    gap: 6px;
+  }
+  #teamScore b {
+    font-size: 12px;
+    width: 9px;
+    height: 16px;
+  }
+  #teamScore i {
+    gap: 1px;
+  }
+}
+@media (max-width: 720px), (orientation: landscape) and (max-width: 1000px) and (max-height: 540px) {
+  .mast:has(#teamScore:not([hidden])) .brand {
+    display: none;
+  }
+  #teamScore {
+    margin-left: 0;
+  }
+  .right #leaderboard span,
+  .right #runs span {
+    display: none;
+  }
+  .mast .right {
+    margin-left: auto !important;
+  }
+}
+@media (max-width: 580px), (orientation: landscape) and (max-width: 790px) and (max-height: 540px) {
+  .mast {
+    gap: 3px;
+  }
+  .right {
+    gap: 2px;
+  }
+  #teamScore {
+    font-size: 9px;
+    gap: 3px;
+    padding: 3px 5px 8px;
+  }
+  #teamScore b {
+    height: 16px;
+    font-size: 11px;
+    width: 8px;
+  }
+  #teamScore em {
+    display: none;
+  }
+  .mast:has(#teamScore:not([hidden])) #leaderboard {
+    display: none;
+  }
+  #teamScore span:first-child {
+    font-size: 0;
+  }
+  #teamScore span:first-child:after {
+    content: 'H';
+    font-size: 10px;
+  }
+  .mast #stages span {
+    display: none;
+  }
+  .mast .right #stages svg {
+    display: block !important;
+  }
+  .right #stages {
+    width: 32px;
+    min-width: 32px;
+  }
+  .mast .right button {
+    padding: 3px;
+    min-width: 29px;
+    width: 30px;
+  }
+  .mast .brand {
+    font-size: 15px;
+  }
+}
+@media (max-width: 369px), (orientation: landscape) and (max-width: 610px) and (max-height: 540px) {
+  #teamScore b {
+    width: 7px;
+    font-size: 10px;
+  }
+  .right {
+    gap: 1px;
+  }
+  #teamScore {
+    padding-inline: 3px;
+  }
+  .mast .right button {
+    width: 27px;
+    min-width: 26px;
+  }
+}
+@media (orientation: landscape) and (max-height: 355px) {
+  .mast #teamScore {
+    height: 32px;
+    min-height: 30px;
+    padding-block: 2px 6px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  #teamScore b {
+    animation: none;
+  }
+}
+.quietChoice {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+  padding: 8px 0;
+  font-weight: 800;
+  flex-wrap: wrap;
+}
+.quietChoice input {
+  width: 19px;
+  height: 19px;
+  accent-color: #196854;
+}
+.quietChoice small {
+  font-weight: 500;
+}
+.medals summary {
+  cursor: pointer;
+  font-weight: 800;
+}
+.medals p {
+  margin: 0.35em 0;
+  font-size: 0.9rem;
+}

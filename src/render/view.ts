@@ -2,8 +2,9 @@ import * as T from 'three/webgpu'
 import type { Film } from '../core/film'
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js'
 import { arena, bodies, cabinet, world, type Part, type Frame, type Vec } from '../core/protocol'
+
 import { buildArm } from './arm'
-import { buildPuppy } from './puppy'
+import { buildReindeer } from './reindeer'
 import { fabrics } from './textiles'
 import { compliance } from './compression'
 import { optics } from './optics'
@@ -61,7 +62,8 @@ export async function createView(
   const camera = new T.PerspectiveCamera(40, 1, 0.006, 5)
   const top = new T.OrthographicCamera(-1, 1, 1, -1, 0.01, 5)
   const ray = new T.Raycaster()
-  const animateDog = buildPuppy(groups, small ? 0.53 : 1, velboa, knit)
+  const animateMochi = buildReindeer(groups, small ? 0.53 : 1, velboa, knit)
+
   const springs = gpu ? compliance(renderer, groups) : null
   const marker = ring(scene, [0, 0, 0], 0.009, 0.0013, solid('#04747a'))
   const markerRim = ring(scene, [0, 0, 0], 0.011, 0.0008, solid('#fffbe8'))
@@ -90,7 +92,7 @@ export async function createView(
     w = 0,
     h = 0,
     aspect = 1
-  const dog = new T.Vector3()
+  const plush = new T.Vector3()
   const v = new T.Vector3()
   const aim = new T.Vector3()
   function perspective(pos: Vec, to: Vec, width: number) {
@@ -138,7 +140,7 @@ export async function createView(
       }
       if (view === 'portrait') {
         const pos = groups.mochi.position
-        perspective([pos.x + 0.205, pos.y + 0.038, pos.z + 0.1], [pos.x, pos.y, pos.z + 0.023], 0.235)
+        perspective([pos.x + 0.205, pos.y + 0.038, pos.z + 0.1], [pos.x, pos.y, pos.z + 0.031], 0.287)
       }
     }
   }
@@ -178,15 +180,15 @@ export async function createView(
       g.position.fromArray(q, j)
       g.quaternion.set(q[j + 4], q[j + 5], q[j + 6], q[j + 3]).normalize()
     }
-    animateDog()
+    animateMochi()
     springs?.update(f)
-    dog.copy(groups.mochi.position)
+    plush.copy(groups.mochi.position)
     shadow.visible =
-      dog.z > arena.table &&
+      plush.z > arena.table &&
       (solidDeck(f.stage) ||
-        !(Math.abs(dog.y - arena.goal) < arena.half && Math.abs(dog.x - arena.center) < arena.half))
-    shadow.position.set(dog.x, dog.y, arena.table + 0.00045)
-    shadow.material.opacity = T.MathUtils.clamp(1 - (dog.z - 0.129) * 9, 0, 0.85)
+        !(Math.abs(plush.y - arena.goal) < arena.half && Math.abs(plush.x - arena.center) < arena.half))
+    shadow.position.set(plush.x, plush.y, arena.table + 0.00045)
+    shadow.material.opacity = T.MathUtils.clamp(1 - (plush.z - 0.129) * 9, 0, 0.85)
     if (view === 'wrist' || view === 'portrait') adjust()
     if (guides.visible) {
       cursor.position.set(...world(f.tool))
