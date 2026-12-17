@@ -84,6 +84,7 @@ function plush(seed: number, stage: Stage) {
   const pose = spawn(seed)
   if (stage === 'bell') Object.assign(pose, { x: 0.45, y: 0.164, angle: -0.22 })
   if (stage === 'search') Object.assign(pose, hidingPlace(seed))
+  if (stage === 'wind') Object.assign(pose, { x: 0.26, y: -0.307, angle: 0.22 })
   if (stage === 'sleigh' || stage === 'star' || stage === 'train' || stage === 'bowling')
     Object.assign(pose, { x: 0.284, y: -0.257, angle: 0.22 })
   if (stage === 'express') pose.y = Math.min(-0.106, pose.y)

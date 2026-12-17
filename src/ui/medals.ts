@@ -20,7 +20,7 @@ try {
   for (const { run } of recent()) {
     const s = run.stage ?? 'grab'
     tried.add(s + '-' + run.seed)
-    if (run.status === 'won') cleared.add(s)
+    if (run.status === 'won' && s !== 'sleigh') cleared.add(s)
   }
 } catch {}
 const persist = () => {

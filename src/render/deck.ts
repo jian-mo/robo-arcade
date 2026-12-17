@@ -42,6 +42,7 @@ function printDeck(c: CanvasRenderingContext2D, stage: Stage) {
     train: ['#2c7460', '#144a43', '#0e3530'],
     bowling: ['#264368', '#132e4a', '#10203a'],
     star: ['#5e387d', '#30234e', '#19183a'],
+    wind: ['#15666a', '#0d3d49', '#0c283b'],
     sleigh: ['#237065', '#185144', '#0c3336'],
   }[stage]
   felt.addColorStop(0, palette[0])
@@ -139,7 +140,7 @@ function printDeck(c: CanvasRenderingContext2D, stage: Stage) {
       c.fillText('LAUNCH BELL', -130, 161)
     } else {
       c.fillText('SANTA’S SLEIGH', 400, 315)
-      c.fillText('GIFT WRAP', -270, 315)
+      c.fillText(stage === 'wind' ? 'WINDING KEY' : 'GIFT WRAP', stage === 'wind' ? -310 : -270, 315)
     }
     return
   }

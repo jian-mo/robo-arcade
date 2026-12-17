@@ -29,7 +29,7 @@ export function deliveryAt(seconds: number) {
   return { y, z: z - 0.019 * bounce, tilt: 0.31 - 0.46 * t + 0.12 * bounce, bounce }
 }
 
-export const railStage = (s: Stage) => s === 'train' || s === 'express' || s === 'sleigh'
+export const railStage = (s: Stage) => s === 'train' || s === 'express' || s === 'wind' || s === 'sleigh'
 export const departureDuration = 3.7
 const ease = (n: number) => {
   const u = clamp(n, 0, 1)
@@ -40,7 +40,7 @@ const ease = (n: number) => {
 export function departureAt(stage: Stage, seconds: number, offset = 0) {
   const active = railStage(stage)
   const t = active ? clamp(seconds, 0, departureDuration) : 0
-  const sleigh = stage === 'sleigh'
+  const sleigh = stage === 'wind' || stage === 'sleigh'
   const turn = stage === 'train' ? 0 : (ease((t - 0.37) / 0.65) * Math.PI) / 2
   const u = Math.max(0, t - (stage === 'train' ? 0.48 : 0.98))
   const ramp = Math.min(u, 0.88)

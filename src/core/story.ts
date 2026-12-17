@@ -9,7 +9,8 @@ export const dispatch: Record<Stage, string> = {
   chimney: 'The train is waiting. Three snowmen block the track.',
   bowling: 'The line is clear, but two cars are off the rails.',
   train: 'The whistle blows. Mochi is still on the platform!',
-  express: 'Mochi made it to the sleigh. Two gifts are missing.',
+  express: 'The gifts are aboard, but the sleigh’s spring has run down.',
+  wind: 'The sleigh is away! One last test under the tree.',
   sleigh: 'Santa takes out the keys. One last test under the tree.',
   star: 'The North Star lights up. Santa checks the standings. “Who’s driving?”',
 }
@@ -22,6 +23,7 @@ export const story: Record<Stage, string> = {
   bowling: 'Bowl over the snowmen blocking the train.',
   train: 'Fit both cars back on the rails.',
   express: 'Get Mochi aboard the moving train.',
+  wind: 'Wind the brass key to send the sleigh flying.',
   sleigh: 'Pack the last two gifts for takeoff.',
   star: 'Crown the tree. Ring the bell to launch!',
 }
@@ -34,6 +36,7 @@ export const par: Record<Stage, number> = {
   bowling: 9,
   train: 25,
   express: 16,
+  wind: 18,
   sleigh: 25,
   star: 19,
 }

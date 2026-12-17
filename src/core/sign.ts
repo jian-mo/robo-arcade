@@ -3,7 +3,7 @@ import { gameInfo } from './stages.ts'
 
 /** Contact and scoring messages replace the objective during a run. */
 export function signMessage(
-  f: Pick<Frame, 'chute' | 'phase' | 'score'> & Partial<Pick<Frame, 'stage' | 'packed'>>,
+  f: Pick<Frame, 'chute' | 'phase' | 'score'> & Partial<Pick<Frame, 'stage' | 'packed' | 'winding'>>,
 ): string {
   const info = gameInfo[f.stage ?? 'grab']
   if (f.phase === 'won') return info.success.replace('!', '').toUpperCase() + '  ·  ' + f.score + ' PTS'
@@ -11,6 +11,13 @@ export function signMessage(
   if (f.phase === 'limit') return 'MOVE LIMIT REACHED'
   if (f.phase === 'fault') return 'GAME STOPPED'
   if (f.phase === 'ended') return 'RUN SAVED'
+  if (f.stage === 'wind' && f.winding) {
+    const k = f.winding
+    if (f.chute === 'settling') return 'LAUNCHING SLEIGH'
+    if (f.chute === 'held') return 'WOUND  ·  OPEN AND LIFT'
+    if (k.gripped) return 'TURN +YAW  ·  ' + f.packed + ' / 30°'
+    return 'YAW ' + k.yaw + '°  PITCH ' + k.pitch + '°  ROLL ' + k.roll + '°'
+  }
   if (f.stage === 'bell')
     return f.chute === 'held'
       ? 'BELL LIT  ·  LIFT CLEAR'

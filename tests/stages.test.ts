@@ -38,10 +38,12 @@ test('each workshop bot runs under its actual stage rules and meets the physical
       assert.ok(
         Math.max(...frames.map((f) => f.mechanism)) - Math.min(...frames.map((f) => f.mechanism)) > 0.2,
       )
-    if (stage === 'sleigh') {
-      assert.equal(last.packed, 2)
-      assert.ok(frames.some((f) => f.packed === 1))
-      assert.ok(frames.filter((f) => f.packed === 2).length >= 12)
+    if (stage === 'wind') {
+      assert.equal(last.packed, 30)
+      assert.ok(frames.some((f) => f.winding?.gripped && Math.min(...f.force) > 0.12))
+      assert.ok(frames.some((f) => f.mechanism >= Math.PI / 6))
+      assert.ok(frames.some((f) => f.chute === 'held'))
+      assert.ok(last.grip >= 50 && last.tool[2] >= 153)
     }
   }
 })
@@ -80,7 +82,39 @@ test('recording cannot silently switch to a different task or version', async ()
   assert.equal(result.entry.score, 988)
   assert.equal((await stores('grab').read(1)).rows.length, 0)
 })
-test('one gift never wins the finale, and moving a loaded gift outside revokes its count', () => {
+test('clockwork needs all three wrist axes, a loaded pinch, release and clearance', () => {
+  const run = houseRun('wind')
+  for (const omit of ['pitch', 'roll', 'yaw', 'pinch', 'lift']) {
+    const sim = new Simulation(mj, run.seed, run.schema, run.stage)
+    try {
+      for (const step of run.commands) {
+        const cmd = structuredClone(step.command)
+        if (cmd.op === 'move') {
+          if (omit === 'yaw') cmd.yaw = 0
+          if (omit === 'pitch' && cmd.tilt) cmd.tilt[0] = 0
+          if (omit === 'roll' && cmd.tilt) cmd.tilt[1] = 0
+          if (omit === 'lift' && step.tick > 1600) continue
+        }
+        if (omit === 'pinch' && cmd.op === 'grip') cmd.mm = 80
+        sim.command(cmd)
+        while (sim.busy) sim.advance()
+      }
+      assert.equal(sim.status, 'playing', omit)
+      assert.equal(sim.frame().chute, omit === 'lift' ? 'held' : 'outside', omit)
+      assert.equal(sim.frame().score, 0)
+    } finally {
+      sim.dispose()
+    }
+  }
+})
+test('clockwork is isolated from legacy sleigh runs and scores', () => {
+  const old = houseRun('sleigh')
+  assert.equal(selectedStage(new URL('https://example.com/?stage=sleigh')), 'wind')
+  assert.equal(verify(mj, JSON.stringify(old)).score, old.score)
+  assert.throws(() => verify(mj, JSON.stringify({ ...old, stage: 'wind' })))
+  assert.throws(() => parseRecord(JSON.stringify({ ...houseRun('wind'), schema: STAGE_RULES })))
+})
+test('archived sleigh runs still require both parcels', () => {
   const run = houseRun('sleigh')
   const sim = new Simulation(mj, run.seed, run.schema, run.stage)
   try {

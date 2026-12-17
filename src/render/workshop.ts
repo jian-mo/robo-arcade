@@ -3,7 +3,8 @@ import { departureAt } from '../core/delivery'
 import { missionArt } from './missions'
 import { props } from '../physics/missions'
 import * as T from 'three'
-import { arena, type Frame, type Vec } from '../core/protocol'
+import { keySize, turnGoal } from '../physics/clockwork'
+import { world, DEG, arena, type Frame, type Vec } from '../core/protocol'
 import type { Stage } from '../core/stages'
 import {
   basket,
@@ -249,6 +250,81 @@ function gift(i: number, m: Paint) {
   mergeDecor(g)
   return g
 }
+// The base is level, the enamel dial is tilted, and only the key follows
+// the measured spring angle. The six lamps remember the latched release.
+function clockwork(parent: T.Group, m: Paint): Update {
+  const pedestal = new T.Group(),
+    face = new T.Group(),
+    handle = new T.Group()
+  parent.add(pedestal)
+  cylinder(pedestal, [0, 0, 0.011], 0.106, 0.022, m.red)
+  for (const z of [0.005, 0.02]) ring(pedestal, [0, 0, z], 0.105, 0.002, m.brass)
+  cylinder(pedestal, [0, 0, 0.031], 0.025, 0.024, m.pine)
+  ring(pedestal, [0, 0, 0.025], 0.026, 0.003, m.brass)
+  mergeDecor(pedestal)
+  pedestal.add(face)
+  cylinder(face, [0, 0, -0.054], 0.094, 0.024, m.blue)
+  for (const z of [-0.064, -0.043]) ring(face, [0, 0, z], 0.093, 0.0028, m.brass)
+  cylinder(face, [0, 0, -0.032], 0.017, 0.02, m.brass)
+  ring(face, [0, 0, -0.041], 0.055, 0.001, m.brass)
+  for (let j = 0; j < 60; j++) {
+    const a = (j * Math.PI) / 30
+    const tick = box(
+      face,
+      [Math.cos(a) * 0.082, Math.sin(a) * 0.082, -0.041],
+      [j % 5 === 0 ? 0.014 : 0.006, j % 5 === 0 ? 0.0035 : 0.0014, 0.001],
+      j % 5 === 0 ? m.creme : m.brass,
+    )
+    tick.rotation.z = a
+  }
+  const lights = Array.from({ length: 6 }, (_, i) => {
+    const a = (i * Math.PI) / 30
+    const pt: Vec = [Math.cos(a) * 0.066, Math.sin(a) * 0.066, -0.041]
+    ring(face, pt, 0.0033, 0.0007, m.brass)
+    const lamp = solid('#883b27')
+    oval(face, pt, [0.003, 0.003, 0.002], lamp, 12)
+    return lamp
+  })
+  for (const a of [Math.PI / 6, (Math.PI * 7) / 6]) {
+    const goal = box(
+      face,
+      [Math.cos(a) * 0.081, Math.sin(a) * 0.081, -0.039],
+      [0.017, 0.006, 0.002],
+      m.mint,
+    )
+    goal.rotation.z = a
+  }
+  const lit = solid('#ffbe50')
+  ring(face, [0, 0, -0.041], 0.09, 0.0014, lit)
+  mergeDecor(face)
+  // A double-bow wind-up key with enamel recesses and knurled grip.
+  box(handle, [0, 0, 0], keySize, m.brass, 0.006)
+  cylinder(handle, [0, 0, -0.021], 0.011, 0.009, m.brass)
+  for (const side of [-1, 1]) {
+    for (const sign of [-1, 1]) {
+      const p: Vec = [side * 0.025, sign * 0.013, 0]
+      oval(handle, p, [0.009, 0.0005, 0.01], m.dark, 18)
+      ring(handle, p, 0.0105, 0.0016, m.brass).rotation.x = Math.PI / 2
+    }
+    box(handle, [side * 0.024, 0, 0.019], [0.025, 0.01, 0.001], m.red, 0.00045)
+    oval(handle, [side * 0.024, 0, 0.0196], [0.0025, 0.0025, 0.001], m.creme, 12)
+  }
+  for (let i = -3; i <= 3; i++) {
+    box(handle, [i * 0.0028, 0, 0.019], [0.001, 0.017, 0.001], m.dark)
+  }
+  mergeDecor(handle)
+  face.add(handle)
+  return (f) => {
+    const k = f.winding
+    if (!k) return
+    pedestal.position.set(...world([k.x, k.y, 0]))
+    face.position.z = k.z / 1000
+    face.rotation.set(k.roll * DEG, k.pitch * DEG, k.yaw * DEG, 'ZYX')
+    handle.rotation.z = f.mechanism
+    lit.color.set(f.packed >= turnGoal ? '#80ffcf' : k.gripped ? '#fff6c7' : '#ffbe50')
+    lights.forEach((l, i) => l.color.set(f.packed >= (i + 1) * 5 ? '#8fffe1' : '#883b27'))
+  }
+}
 function santa(g: T.Group, m: Paint): Update {
   const { x, y, z, halfX, halfY, rail, base } = sleigh
   for (const b of obstacles('sleigh')) piece(g, b, b.name === 'floor' ? m.pine : m.red)
@@ -295,6 +371,10 @@ function santa(g: T.Group, m: Paint): Update {
   g.add(...boxes)
   return (f) => {
     const q = f.cargo
+    if (f.stage === 'wind') {
+      boxes.forEach((o, i) => o.position.set(x + (i ? -0.05 : 0.05), y, z + base + gifts[i].half[2]))
+      return
+    }
     if (!q) return
     boxes.forEach((o, i) => {
       const j = 7 * i
@@ -318,7 +398,8 @@ export function workshop(g: T.Group, stage: Stage, make: ToyMaker): Update {
         bellUpdate?.(f)
       }
     }
-    if (stage === 'sleigh') {
+    if (stage === 'sleigh' || stage === 'wind') {
+      const wind = stage === 'wind' ? clockwork(g, m) : undefined
       const cradle = new T.Group(),
         carrier = new T.Group()
       const place = santa(cradle, m)
@@ -326,6 +407,7 @@ export function workshop(g: T.Group, stage: Stage, make: ToyMaker): Update {
       carrier.add(cradle)
       g.add(carrier)
       return (f, seconds = 0) => {
+        wind?.(f)
         place(f)
         const p = departureAt(f.stage, seconds)
         carrier.position.set(p.x, p.y, p.lift)

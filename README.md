@@ -24,7 +24,7 @@ Choose **Scenes → First Bell**. Hold **F** until the red bell lights up. Relea
 | [Snowball Alley](https://robo-grab.vercel.app/?stage=bowling&layout=1) | Send a glass ball down the ramp to knock down three snowmen. Keep the arm behind the line. |
 | [The Polar Railway](https://robo-grab.vercel.app/?stage=train&layout=1) | Fit the two cars in their numbered places, facing forward. |
 | [Midnight Express](https://robo-grab.vercel.app/?stage=express&layout=1) | Time a release into a moving train. |
-| [Santa’s Sleigh](https://robo-grab.vercel.app/?stage=sleigh&layout=1) | Pack two gifts of different weights and keep both aboard. |
+| [Clockwork Launch](https://robo-grab.vercel.app/?stage=wind&layout=1) | Match the tilted brass key with pitch, roll and yaw. Grip, turn 30°, open and lift. |
 | [The North Star](https://robo-grab.vercel.app/?stage=star&layout=1) | Seat the star on the tree and ring the bell to send Santa on his way. |
 
 - **Tool** — WASD moves across the table. R and F raise and lower. Arrow keys turn and pitch the wrist. Q/E also turn, I/K pitch and J/L roll. O opens the fingers and P closes them by 5 mm per tap. Hold for continuous motion. At the score, press Enter to continue or R to retry. Tap **Shift** to cycle slow, normal and fast while moving. Tool steps are 5, 20 and 50 mm. Joint steps are 1°, 3° and 10°. Shift-drag still pans the free camera. Escape stops motion.

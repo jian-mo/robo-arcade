@@ -6,6 +6,7 @@ import load from '@mujoco/mujoco'
 import { Simulation } from '../src/physics/simulation.ts'
 import { spawn } from '../src/physics/scene.ts'
 import { parcels } from '../src/physics/workshop.ts'
+import { keyPose } from '../src/physics/clockwork.ts'
 import { DEG, HZ, cabinet, type Command } from '../src/core/protocol.ts'
 import { stages, type Stage } from '../src/core/stages.ts'
 import { verify } from '../src/physics/verify.ts'
@@ -59,6 +60,16 @@ function check(stage: Stage, seed: number) {
       move(-65, 20, 175)
       move(-65, 20, 69)
       move(-65, 20, 160)
+    } else if (stage === 'wind') {
+      const { x, y, z, yaw, pitch, roll } = keyPose(seed)
+      const twist = (h: number, offset = 0) =>
+        act({ op: 'move', xyz: [x, y, h], yaw: yaw + offset, tilt: offset ? [27, -9] : [pitch, roll] })
+      twist(198)
+      twist(z)
+      grip(5)
+      twist(z, 40)
+      grip(80)
+      twist(200, 40)
     } else if (stage === 'sleigh') {
       const boxes = parcels(seed)
       for (const [i, p] of boxes.entries()) {

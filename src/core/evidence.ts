@@ -22,7 +22,7 @@ export function parseRecord(raw: string): Evidence {
     (e?.schema === SHOP_RULES
       ? !isStage(e.stage)
       : e?.schema === STAGE_RULES
-        ? !isStage(e.stage) || e.stage === 'grab'
+        ? !isStage(e.stage) || e.stage === 'grab' || e.stage === 'wind'
         : (e?.schema !== RULES && e?.schema !== ORIGINAL_RULES) || e.stage !== undefined) ||
     !validSeed(e.seed) ||
     !tick(e.ticks) ||

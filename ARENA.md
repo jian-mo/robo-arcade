@@ -18,7 +18,7 @@ Each attempt allows 180 simulated seconds and 500 commands. Start with 1,000 poi
 
 A success earns at least one point. Unfinished runs score zero. Equal points are ordered by fewer simulation ticks. Equal ticks share a rank. Wall time is separate and unverified. Waiting and pausing are different actions. The first advances physics, the second freezes local practice.
 
-For a standard chute win, Mochi's torso center must pass 40 mm below the deck, the head center must be below the rim and the arm must be clear for half a second. Sliding counts. A detected lift is a separate flag. The bell, moving car and sleigh use their own physical finish checks. See [architecture](ARCHITECTURE.md).
+For a standard chute win, Mochi's torso center must pass 40 mm below the deck, the head center must be below the rim and the arm must be clear for half a second. Sliding counts. A detected lift is a separate flag. The bell, moving car and winding key use their own physical finish checks. See [architecture](ARCHITECTURE.md).
 
 ## Sharing
 
@@ -38,7 +38,7 @@ Pick the task, layouts and input restrictions before collecting attempts. Keep a
 
 ```sh
 npm run judge -- 1,4217 examples/Delivery.json
-npm run judge -- --stage sleigh 1,4217 my-sleigh-run.json
+npm run judge -- --stage wind 1,4217 my-clockwork-run.json
 ```
 
-The first example gives one delivery in two scheduled layouts and 478.5 points per layout. The second expects your own exported sleigh run. Each file must match the scene and one scheduled layout. The referee rejects duplicates and edited results. Missing layouts score zero. Digests identify traces and say nothing about authorship.
+The first example gives one delivery in two scheduled layouts and 478.5 points per layout. The second expects your own exported Clockwork Launch run. Each file must match the scene and one scheduled layout. The referee rejects duplicates and edited results. Missing layouts score zero. Digests identify traces and say nothing about authorship.

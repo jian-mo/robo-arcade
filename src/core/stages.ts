@@ -9,11 +9,12 @@ export const stages = [
   'bowling',
   'train',
   'express',
-  'sleigh',
+  'wind',
   'star',
 ] as const
-export type Stage = (typeof stages)[number]
-export const isStage = (s: unknown): s is Stage => stages.some((id) => s === id)
+// Keep the retired packing scene playable for archived runs only.
+export type Stage = (typeof stages)[number] | 'sleigh'
+export const isStage = (s: unknown): s is Stage => s === 'sleigh' || stages.some((id) => s === id)
 export const gameInfo = {
   bell: {
     title: 'First Bell',
@@ -114,6 +115,17 @@ export const gameInfo = {
     skill: 'Time a moving target',
     success: 'All aboard!',
   },
+  wind: {
+    title: 'Clockwork Launch',
+    level: '09 · Wrist',
+    icon: 'KeyRound',
+    color: '#f3d795',
+    objective: 'Grip the tilted key and wind it 30°.',
+    sign: 'TILT  ·  GRIP THE BRASS KEY',
+    tip: 'Use the three angles on the sign to match the key. Straddle the narrow sides with open jaws, lower to the middle of the brass handle and close firmly. Increase yaw until the dial lights up. Open and lift clear.',
+    skill: 'Pitch, roll and yaw',
+    success: 'Sleigh launched!',
+  },
   sleigh: {
     title: 'Santa’s Sleigh',
     level: '09 · Pack',
@@ -126,10 +138,11 @@ export const gameInfo = {
     success: 'Sleigh loaded!',
   },
 } as const
-export const nextStage = (stage: Stage): Stage | undefined => stages[stages.indexOf(stage) + 1]
+export const nextStage = (stage: Stage): Stage | undefined =>
+  stages[stages.indexOf(stage === 'sleigh' ? 'wind' : stage) + 1]
 export function selectedStage(url: URL) {
   const value = url.searchParams.get('stage')
-  return isStage(value) ? value : 'grab'
+  return value === 'sleigh' ? 'wind' : isStage(value) ? value : 'grab'
 }
 export function setStage(url: URL, stage: Stage) {
   if (stage === 'grab') url.searchParams.delete('stage')

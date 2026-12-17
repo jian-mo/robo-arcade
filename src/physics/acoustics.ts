@@ -10,6 +10,8 @@ export function surface(stage: Stage, a: number, b: number): MaterialSound {
   switch (stage) {
     case 'bowling':
       return b === 3 ? 'glass' : 'pin'
+    case 'wind':
+      return 'metal'
     case 'sleigh':
       return 'parcel'
     case 'star':

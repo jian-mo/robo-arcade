@@ -12,21 +12,23 @@ export function metrics(f: Frame) {
   if (f.phase === 'won')
     lines.unshift([
       'Result',
-      f.stage === 'star'
-        ? 'Star lit and bell rung'
-        : f.stage === 'train'
-          ? 'Train assembled'
-          : f.stage === 'bowling'
-            ? 'All pins down'
-            : f.stage === 'bell'
-              ? 'Press and release'
-              : f.stage === 'sleigh'
-                ? '2 gifts aboard'
-                : f.stage === 'express'
-                  ? 'Train loaded'
-                  : f.lifted
-                    ? 'Lift and drop'
-                    : 'Chute entry',
+      f.stage === 'wind'
+        ? 'Sleigh wound and launched'
+        : f.stage === 'star'
+          ? 'Star lit and bell rung'
+          : f.stage === 'train'
+            ? 'Train assembled'
+            : f.stage === 'bowling'
+              ? 'All pins down'
+              : f.stage === 'bell'
+                ? 'Press and release'
+                : f.stage === 'sleigh'
+                  ? '2 gifts aboard'
+                  : f.stage === 'express'
+                    ? 'Train loaded'
+                    : f.lifted
+                      ? 'Lift and drop'
+                      : 'Chute entry',
     ])
   for (const [label, value] of lines) {
     const dt = document.createElement('dt')
@@ -52,6 +54,16 @@ export function milestones(frames: Frame[], seek: (tick: number) => void) {
     'Contact',
     frames.find((f) => Math.max(...f.force) > 0.05),
   )
+  if (frames[0]?.stage === 'wind') {
+    stamp(
+      'Key gripped',
+      frames.find((f) => f.winding?.gripped),
+    )
+    stamp(
+      'Key wound',
+      frames.find((f) => f.chute === 'held'),
+    )
+  }
   const lifted = frames.find((f) => f.lifted)
   if (lifted) {
     stamp('Lift', lifted)
@@ -67,6 +79,7 @@ export function milestones(frames: Frame[], seek: (tick: number) => void) {
         train: 'Both cars seated',
         bowling: 'Strike',
         bell: 'Bell released',
+        wind: 'Lift clear',
         sleigh: 'Both gifts in',
         express: 'On board',
       } as Record<string, string>

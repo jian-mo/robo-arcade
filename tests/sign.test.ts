@@ -9,10 +9,22 @@ test('the cabinet shows the objective, contact, confirmation and actual points',
     for (const phase of ['ready', 'playing'] as const) {
       const message = signMessage({ stage, phase, score: 0, chute: 'outside' })
       assert.equal(message, gameInfo[stage].sign)
-      assert.match(message, /^(PRESS|DROP|CARRY|ROLL|PARK|SET|LOAD) /)
+      assert.match(message, /^(PRESS|DROP|CARRY|ROLL|PARK|SET|LOAD|TILT) /)
     }
   }
   const playing = { phase: 'playing', score: 0 } as const
+  const key = {
+    stage: 'wind',
+    ...playing,
+    chute: 'outside',
+    winding: { x: -155, y: 25, z: 115, yaw: -40, pitch: 15, roll: -25, gripped: false, aligned: false },
+  } as const
+  assert.match(signMessage(key), /YAW -40°.*PITCH 15°.*ROLL -25°/)
+  assert.match(
+    signMessage({ ...key, winding: { ...key.winding, gripped: true }, packed: 17 }),
+    /17 . 30°/,
+  )
+  assert.match(signMessage({ ...key, chute: 'held' }), /OPEN AND LIFT/)
   assert.equal(signMessage({ ...playing, chute: 'outside' }), 'DROP THE REINDEER IN THE CHUTE')
   assert.match(signMessage({ ...playing, chute: 'edge' }), /RIM/)
   assert.match(signMessage({ ...playing, chute: 'held' }), /LIFT CLEAR/)

@@ -465,31 +465,47 @@ function showProgress(f: Frame) {
   const run = live?.phase === 'playing'
   const notice =
     run && !paused && !clip && f.phase === 'playing'
-      ? f.stage === 'star' && f.packed === 1 && !f.busy
-        ? 'Star lit · press the bell'
-        : f.stage === 'star' && f.packed === 2
-          ? 'Lift clear to launch'
-          : f.stage === 'bowling' && f.packed > 0
-            ? f.packed + ' / 3 pins down'
-            : f.stage === 'train' && f.packed === 2
-              ? 'Both cars in · lift clear'
-              : f.chute === 'settling'
-                ? stage === 'bell'
-                  ? 'Bell rung!'
-                  : stage === 'sleigh'
-                    ? 'Both gifts in · checking…'
-                    : stage === 'express'
-                      ? 'On board · checking…'
-                      : 'In chute · confirming…'
-                : f.chute === 'held'
+      ? f.winding
+        ? f.chute === 'settling'
+          ? 'Launching sleigh…'
+          : f.chute === 'held'
+            ? 'Open and raise the arm'
+            : f.winding.gripped
+              ? 'Turn with Q · ' + f.packed + ' / 30°'
+              : f.winding.aligned
+                ? 'Center jaws · close at ' + f.winding.z + ' mm'
+                : 'Yaw ' +
+                  f.winding.yaw +
+                  '° · Pitch ' +
+                  f.winding.pitch +
+                  '° · Roll ' +
+                  f.winding.roll +
+                  '°'
+        : f.stage === 'star' && f.packed === 1 && !f.busy
+          ? 'Star lit · press the bell'
+          : f.stage === 'star' && f.packed === 2
+            ? 'Lift clear to launch'
+            : f.stage === 'bowling' && f.packed > 0
+              ? f.packed + ' / 3 pins down'
+              : f.stage === 'train' && f.packed === 2
+                ? 'Both cars in · lift clear'
+                : f.chute === 'settling'
                   ? stage === 'bell'
-                    ? 'Now raise the arm'
+                    ? 'Bell rung!'
                     : stage === 'sleigh'
-                      ? 'Release the gift and lift clear'
-                      : 'Release the reindeer and lift clear'
-                  : f.chute === 'edge'
-                    ? 'On the rim · guide the reindeer in'
-                    : ''
+                      ? 'Both gifts in · checking…'
+                      : stage === 'express'
+                        ? 'On board · checking…'
+                        : 'In chute · confirming…'
+                  : f.chute === 'held'
+                    ? stage === 'bell'
+                      ? 'Now raise the arm'
+                      : stage === 'sleigh'
+                        ? 'Release the gift and lift clear'
+                        : 'Release the reindeer and lift clear'
+                    : f.chute === 'edge'
+                      ? 'On the rim · guide the reindeer in'
+                      : ''
       : ''
   if ($('chuteNotice').hidden === !!notice) $('chuteNotice').hidden = !notice
   if ($('probe').hidden !== !!notice) $('probe').hidden = !!notice

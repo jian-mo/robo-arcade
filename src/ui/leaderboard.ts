@@ -31,7 +31,8 @@ import {
 const message = (e: unknown) => (e instanceof Error ? e.message : 'Could not load scores.')
 const seconds = (ticks: number) => (ticks / HZ).toFixed(2) + ' s'
 const number = (n: number) => String(n).padStart(2, '0')
-const stageName = (s: Stage) => number(stages.indexOf(s) + 1) + ' · ' + gameInfo[s].title
+const stageName = (s: Stage) =>
+  number(stages.indexOf(s === 'sleigh' ? 'wind' : s) + 1) + ' · ' + gameInfo[s].title
 function node<K extends keyof HTMLElementTagNameMap>(tag: K, content: string, cls = '') {
   const el = document.createElement(tag)
   el.textContent = content

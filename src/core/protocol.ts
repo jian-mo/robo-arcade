@@ -43,6 +43,16 @@ export type Frame = {
   recordTick?: number
   whistleTick?: number
   stage: Stage
+  winding?: {
+    x: number
+    y: number
+    z: number
+    yaw: number
+    pitch: number
+    roll: number
+    gripped: boolean
+    aligned: boolean
+  }
   mechanism: number
   cargo?: Float32Array
   packed: number

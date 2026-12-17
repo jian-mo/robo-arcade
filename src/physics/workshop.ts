@@ -1,4 +1,5 @@
 // SI dimensions shared by the solver, renderer and goal checks.
+import { clockXML } from './clockwork.ts'
 import { missionXML, props } from './missions.ts'
 import { arena, clamp, type ChuteState, type Vec } from '../core/protocol.ts'
 import type { Stage } from '../core/stages.ts'
@@ -42,6 +43,7 @@ export function parcels(seed: number) {
 export const solidDeck = (stage: Stage) =>
   stage === 'bell' ||
   stage === 'express' ||
+  stage === 'wind' ||
   stage === 'sleigh' ||
   stage === 'bowling' ||
   stage === 'train' ||
@@ -53,7 +55,7 @@ export const taskDims = (stage: Stage) =>
       ? [props(stage), 7 * props(stage)]
       : stage === 'sleigh'
         ? [2, 14]
-        : stage === 'bell' || stage === 'express'
+        : stage === 'bell' || stage === 'express' || stage === 'wind'
           ? [1, 1]
           : [0, 0]
 export type Piece = { name: string; p: Vec; h: Vec }
@@ -113,6 +115,17 @@ export function obstacles(stage: Stage): Piece[] {
       chimney.height,
     )
   if (stage === 'sleigh') return basket(sleigh)
+  if (stage === 'wind')
+    return [
+      ...basket(sleigh),
+      ...gifts.map((g, i) =>
+        part(
+          'cargo' + i,
+          [sleigh.x + (i ? -0.05 : 0.05), sleigh.y, sleigh.z + sleigh.base + g.half[2]],
+          g.half,
+        ),
+      ),
+    ]
   return []
 }
 const geom = (p: Piece) =>
@@ -135,6 +148,7 @@ export function fixtureXML(stage: Stage, seed: number): string {
     <joint name="track" type="slide" axis="0 1 0" limited="true" range="-.118 .118" damping="1.2"/>
     <inertial mass=".68" pos="0 0 .025" diaginertia=".0021 .0016 .0033"/>${basket(wagon, true).map(geom).join('')}</body>`
   const pieces = obstacles(stage).map(geom).join('')
+  if (stage === 'wind') return pieces + clockXML(seed)
   if (stage !== 'sleigh') return pieces
   return (
     pieces +

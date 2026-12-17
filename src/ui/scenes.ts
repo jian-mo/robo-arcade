@@ -23,6 +23,7 @@ function stamps() {
   for (const { run } of recent()) {
     if (run.status === 'won') {
       const id = run.stage ?? 'grab'
+      if (id === 'sleigh') continue
       records.set(id, Math.max(run.score, records.get(id) ?? 0))
     }
   }
@@ -39,7 +40,7 @@ export function stamp(run: Evidence) {
 }
 export function sceneHeading(id: Stage) {
   const info = gameInfo[id]
-  text('sceneIndex', stages.indexOf(id) + 1 + '/' + stages.length)
+  text('sceneIndex', stages.indexOf(id === 'sleigh' ? 'wind' : id) + 1 + '/' + stages.length)
   text('gameName', info.title)
   text('objective', info.objective)
   $('missionIcon').replaceChildren(icon(info.icon))

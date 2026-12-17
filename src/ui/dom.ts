@@ -52,6 +52,7 @@ import {
   CandyCane,
   House,
   TrainFront,
+  KeyRound,
   PackageCheck,
   Check,
 } from 'lucide'
@@ -69,6 +70,7 @@ export const icons = {
   CandyCane,
   House,
   TrainFront,
+  KeyRound,
   PackageCheck,
   Check,
   MoveHorizontal,

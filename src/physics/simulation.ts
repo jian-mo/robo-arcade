@@ -1,5 +1,6 @@
 import type { MainModule, MjModel, MjData, DoubleBuffer } from '@mujoco/mujoco'
 import { props, trainCount, downPins, crowned } from './missions.ts'
+import { aligned, keyPose, turnGoal } from './clockwork.ts'
 import { Acoustics } from './acoustics.ts'
 import { sceneXML, shopKeys } from './scene.ts'
 import { inWagon, motor, packedCount, taskDims } from './workshop.ts'
@@ -93,6 +94,9 @@ export class Simulation {
   private packed = 0
   private struck = false
   private seated = 0
+  private engaged = false
+  private linedUp = false
+  private lastPinch = -HZ
   constructor(
     private mj: MainModule,
     readonly seed: number,
@@ -101,6 +105,7 @@ export class Simulation {
   ) {
     if (
       !isStage(stage) ||
+      (stage === 'wind' && rules !== SHOP_RULES) ||
       (stage === 'grab' && rules === STAGE_RULES) ||
       (stage !== 'grab' && rules === ORIGINAL_RULES)
     )
@@ -404,7 +409,8 @@ export class Simulation {
     const ids = model.geom_bodyid
     this.pads.fill(0)
     this.contactCount = 0
-    let gripping = 0
+    let gripping = 0,
+      keyGrip = 0
     let armTouching = false
     let touchingProp = false,
       pressing = false
@@ -468,6 +474,10 @@ export class Simulation {
             }
             this.lastTouch[key] = this.tick
           }
+        }
+        if (this.stage === 'wind' && armOnProp && load > 0.12) {
+          if (pair.includes(this.padIds[0])) keyGrip |= 1
+          if (pair.includes(this.padIds[1])) keyGrip |= 2
         }
         this.contactCount++
         if (armOnPlush && load > 0.03) armTouching = true
@@ -547,6 +557,32 @@ export class Simulation {
       this.chute = !this.latched ? 'outside' : touchingProp || q[30] < -0.001 ? 'held' : 'settling'
     } else if (this.stage === 'express') {
       this.chute = inWagon(q, armTouching)
+    } else if (this.stage === 'wind') {
+      const dial = d.xmat.subarray(19 * 9, 20 * 9)
+      this.linedUp = aligned(d.site_xmat, dial, false)
+      const angle = q[23] / DEG
+      // Contact points can alternate between pads during a twist. Allow a
+      // brief gap only while the tool stays on the key. Both must be
+      // loaded together to acquire the grip and to trip the latch.
+      if (keyGrip === 3) this.lastPinch = this.tick
+      if (this.engaged) {
+        this.engaged =
+          aligned(d.site_xmat, dial, true) &&
+          this.tick - this.lastPinch <= HZ * 0.1 &&
+          q[7] + q[8] < 0.041
+      } else {
+        this.pressed = keyGrip === 3 && this.linedUp && Math.abs(angle) < 6 ? this.pressed + STRIDE : 0
+        this.engaged = this.pressed >= HZ * 0.05
+      }
+      if (this.engaged) this.pressed = 0
+      if (this.engaged && keyGrip === 3 && angle >= turnGoal) this.latched = true
+      const pose = keyPose(this.seed)
+      this.packed = this.latched ? turnGoal : Math.max(0, Math.min(turnGoal - 1, Math.floor(angle)))
+      this.chute = !this.latched
+        ? 'outside'
+        : touchingProp || q[7] + q[8] < 0.05 || tool[2] < pose.z + 38
+          ? 'held'
+          : 'settling'
     } else if (this.stage === 'sleigh') {
       this.packed = packedCount(q)
       this.chute = this.packed !== 2 ? 'outside' : touchingProp ? 'held' : 'settling'
@@ -647,12 +683,17 @@ export class Simulation {
       stage: this.stage,
       recordTick: this.lastPress[0],
       whistleTick: this.lastPress[1],
+      ...(this.stage === 'wind'
+        ? { winding: { ...keyPose(this.seed), gripped: this.engaged, aligned: this.linedUp } }
+        : {}),
       mechanism:
-        this.stage === 'star'
-          ? d.qpos[30]
-          : this.stage === 'bell' || this.stage === 'express'
-            ? d.qpos[23]
-            : 0,
+        this.stage === 'wind'
+          ? d.qpos[23]
+          : this.stage === 'star'
+            ? d.qpos[30]
+            : this.stage === 'bell' || this.stage === 'express'
+              ? d.qpos[23]
+              : 0,
       packed: this.packed,
       ...(this.stage === 'sleigh' || props(this.stage)
         ? { cargo: new Float32Array(d.qpos.subarray(23, 23 + 7 * (props(this.stage) || 2))) }

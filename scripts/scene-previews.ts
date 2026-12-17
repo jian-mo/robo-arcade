@@ -10,6 +10,8 @@ try {
   const page = await browser.newPage({ viewport: { width: 1366, height: 816 }, deviceScaleFactor: 1.5 })
   await page.context().setOffline(true)
   await page.goto(pathToFileURL(resolve('.cache/Robo-Grab.html')).href)
+  await page.locator('#robotPilot').click()
+  await expect(page.locator('#loading')).toBeHidden({ timeout: 35000 })
   await expect(page.locator('#status')).toHaveText('Ready', { timeout: 35000 })
   await page.addStyleTag({ content: '#stage>*:not(#scene){visibility:hidden!important}' })
   const images: string[] = []
@@ -21,7 +23,7 @@ try {
     const rect = await page.locator('#scene').boundingBox()
     if (!rect) throw Error('Missing arena')
     const width =
-      id === 'bell' ? 504 : ['bowling', 'train', 'star', 'sleigh', 'search'].includes(id) ? 700 : 560
+      id === 'bell' ? 504 : ['bowling', 'train', 'star', 'wind', 'search'].includes(id) ? 700 : 560
     const height = width * 0.5
     const x = rect.x + rect.width * 0.5 - width * 0.5
     const y = rect.y + rect.height * 0.51 - height * 0.5
@@ -39,7 +41,7 @@ try {
       await image.decode()
       ctx.drawImage(image, (i % 5) * 336, Math.floor(i / 5) * 168, 336, 168)
     }
-    return c.toDataURL('image/webp', 0.92).split(',')[1]
+    return c.toDataURL('image/webp', 0.88).split(',')[1]
   }, images)
   writeFileSync('src/assets/levels.webp', Buffer.from(bytes, 'base64'))
 } finally {

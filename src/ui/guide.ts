@@ -18,9 +18,11 @@ export function guide(code = false, stage: Stage = 'grab') {
          ? '<p>The ball is 94 mm wide and the jaws open to 80 mm. Use a horizontal stroke. A fallen pin counts once it tips more than 63 degrees. Keep the fingers on the launch side of the yellow line.</p>'
          : stage === 'train'
            ? '<p>Align the two chimneys with the front edge. Use Top to check the rails, then release the cars close to the track and raise the tool. Both cars need to rest between their guides within 12° of straight ahead.</p>'
-           : stage === 'sleigh'
-             ? '<p>Use Top to line up the fingers around a gift. Lower the tool near the middle of the box, close, then lift high enough to clear the side rails. Release over empty space and raise before crossing back.</p>'
-             : `<ol>
+           : stage === 'wind'
+             ? '<p>Set the signed angles shown on the cabinet before descending. E decreases yaw, I increases pitch and J decreases roll. Use Top and Wrist to center the jaws around the narrow sides. Close with P. Once both pads grip, tap Q to turn in 10° steps. If contact slips, open, let the key spring back and realign. After the latch lights up, open with O and raise with R.</p>'
+             : stage === 'sleigh'
+               ? '<p>Use Top to line up the fingers around a gift. Lower the tool near the middle of the box, close, then lift high enough to clear the side rails. Release over empty space and raise before crossing back.</p>'
+               : `<ol>
  <li>Free shows the cabinet. The amber sign shows the task and updates as you play. Switch to Front for a closer view or Top to line up the jaws. Click a visible surface to measure it. A point on the fur is on the outside of the toy.</li>
  <li>Open the jaws and move above Mochi, the plush reindeer with antlers. Inspect from another view before lowering. Keep the fingers on opposite sides.</li>
  <li>Close and check both finger forces. Lift in a small step. If Mochi slips, open the jaws, raise the arm and try a different angle or height.</li>
