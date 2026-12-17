@@ -49,7 +49,7 @@ await build({
   logLevel: 'error',
   build: {
     target: 'node22',
-    ssr: 'api/leaderboard.ts',
+    ssr: 'server/entry.ts',
     minify: true,
     outDir: join(path, 'api'),
     rolldownOptions: {

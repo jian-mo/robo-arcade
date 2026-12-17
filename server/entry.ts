@@ -1,6 +1,6 @@
 import type { IncomingMessage, ServerResponse } from 'node:http'
-import { api } from '../server/http.ts'
-import { privateStore } from '../server/blob.ts'
+import { api } from './http.ts'
+import { privateStore } from './blob.ts'
 const handle = api(privateStore)
 
 // Only the production deployment serves shared scores. Preview builds play
