@@ -1,10 +1,16 @@
 import * as T from 'three'
-import { oval, ring, standard, tube } from './geometry'
-import { fleece } from './fleece'
+import { random, oval, ring, standard, tube } from './geometry'
+import { fleece, faceRadii, stitch } from './fleece'
 import type { Part, Vec } from '../core/protocol'
 
 /** The knit wraps around the neck. Each chevron follows the scarf UVs. */
-function scarf(parent: T.Group, honey: T.Material, dark: T.Material, knit?: T.Texture) {
+function scarf(
+  parent: T.Group,
+  honey: T.Material,
+  dark: T.Material,
+  knit?: T.Texture,
+  velvety?: T.Texture,
+) {
   const red = new T.MeshPhysicalMaterial({
     color: '#ab0720',
     roughness: 0.94,
@@ -18,23 +24,115 @@ function scarf(parent: T.Group, honey: T.Material, dark: T.Material, knit?: T.Te
   parent.add(neck)
   neck.position.set(0, 0, 16.1)
   neck.rotation.set(0.04, 0.024, 0)
-  ring(neck, [0, 0, 0], 23.8, 4.15, red).scale.z = 1.39
-  // Twisted yarn laid in opposing courses around the collar.
-  for (let j = -1; j <= 1; j++) {
-    const stitches: Vec[] = []
-    for (let i = 0; i < 288; i++) {
-      const a = (2 * Math.PI * i) / 288,
-        b = a * 36 + j * 0.45
-      const r = 27.45 + 0.43 * Math.sin(b) - 0.61 * j * j
-      stitches.push([r * Math.cos(a), r * Math.sin(a), j * 2.69 + Math.cos(b) * 0.72])
+  const band = ring(neck, [0, 0, 0], 24.5, 5.06, red)
+  band.scale.z = 1.03
+  // Individual interlocking loops. The yarn dives under the next stitch
+  // before turning up and over, with loose edges at the top and bottom.
+  const fiber = new T.MeshStandardMaterial({
+    color: '#98102a',
+    roughness: 0.98,
+    map: velvety ?? null,
+    bumpMap: velvety ?? null,
+    bumpScale: 1.8,
+  })
+  // Catch the wool fibres along the silhouette in a single additional draw.
+  const rng = random(763)
+  const lint: number[] = [],
+    colors: number[] = []
+  const wool = new T.Color('#bf1933')
+  function fuzz(thread: T.Mesh) {
+    thread.updateMatrix()
+    const p = thread.geometry.getAttribute('position'),
+      n = thread.geometry.getAttribute('normal')
+    const root = new T.Vector3(),
+      normal = new T.Vector3(),
+      tangent = new T.Vector3(),
+      across = new T.Vector3()
+    for (let k = 0; k < p.count; k += 2) {
+      root.fromBufferAttribute(p, k).applyMatrix4(thread.matrix)
+      normal.fromBufferAttribute(n, k).transformDirection(thread.matrix)
+      tangent.set(rng() - 0.5, rng() - 0.5, rng() - 0.5).normalize()
+      across.crossVectors(tangent, normal).normalize().multiplyScalar(0.044)
+      tangent.multiplyScalar(0.9).addScaledVector(normal, 0.27 + rng() * 0.42)
+      root.addScaledVector(normal, -0.055)
+      lint.push(
+        root.x - across.x,
+        root.y - across.y,
+        root.z - across.z,
+        root.x + across.x,
+        root.y + across.y,
+        root.z + across.z,
+        root.x + tangent.x,
+        root.y + tangent.y,
+        root.z + tangent.z,
+      )
+      const factor = 0.4 + rng() * 0.78
+      for (const opacity of [0.66, 0.66, 0.04])
+        colors.push(wool.r * factor, wool.g * factor, wool.b * factor, opacity)
     }
-    tube(neck, stitches, 1.53, red, true)
   }
-  oval(neck, [19, 20, -3], [5.3, 6, 11], red).rotation.x = 0.59
+  const knitwork = new T.Group()
+  neck.add(knitwork)
+  for (let j = -1; j <= 1; j++) {
+    const path: Vec[] = []
+    const count = 37
+    for (let i = 0; i < count; i++) {
+      for (const [u, v, w] of [
+        [0, -0.56, -0.64],
+        [0.21, -0.38, 0.28],
+        [0.31, 0.17, 1.02],
+        [0.245, 0.45, 0.26],
+        [0.5, 0.57, -0.68],
+        [0.755, 0.45, 0.26],
+        [0.69, 0.17, 1.02],
+        [0.79, -0.38, 0.28],
+      ]) {
+        const a = ((i + u + 0.29 * j + 0.14 * v) * Math.PI * 2) / count
+        const r = 29 + 0.81 * w - 0.46 * j * j + 0.13 * Math.cos(24 * a + j)
+        path.push([
+          r * Math.cos(a),
+          r * Math.sin(a),
+          j * 2.92 + 3.1 * v + 0.29 * Math.cos(2 * a) + 0.086 * Math.sin(13 * a + j),
+        ])
+      }
+    }
+    fuzz(tube(knitwork, path, 1.16, fiber, true))
+  }
+  const strands = new T.BufferGeometry()
+  strands.setAttribute('position', new T.Float32BufferAttribute(lint, 3))
+  strands.setAttribute('color', new T.Float32BufferAttribute(colors, 4))
+  const yarn = new T.Mesh(
+    strands,
+    new T.MeshBasicMaterial({
+      vertexColors: true,
+      side: T.DoubleSide,
+      transparent: true,
+      depthWrite: false,
+    }),
+  )
+  yarn.raycast = () => {}
+  knitwork.add(yarn)
+  const fold = new T.Group()
+  neck.add(fold)
+  fold.position.set(19.8, 21.4, -1)
+  fold.rotation.set(0.62, -0.23, 0.72)
+  oval(fold, [0, 0, -3.5], [4.8, 6.2, 11.2], red)
+  for (let k = -2; k <= 2; k++) {
+    const path: Vec[] = []
+    for (let i = 0; i < 25; i++) {
+      const a = (i * Math.PI) / 12
+      path.push([
+        4.2 * Math.cos(a) + 0.41 * Math.sin(a * 12),
+        k * 2.12 + 0.59 * Math.cos(a * 12),
+        -3.5 + 10.9 * Math.sin(a),
+      ])
+    }
+    tube(fold, path, 1.28, fiber, true)
+  }
   // Rolled seam, wire loop and slotted brass jingle bell.
   const bell = new T.Group()
   neck.add(bell)
-  bell.position.set(23.5, 22.6, -3.85)
+  bell.position.set(27.3, 26.35, -3.83)
   bell.scale.setScalar(0.65)
   bell.rotation.z = 0.62
   bell.rotation.x = -0.33
@@ -53,19 +151,6 @@ function scarf(parent: T.Group, honey: T.Material, dark: T.Material, knit?: T.Te
     dark,
   )
 }
-// Rounded, stuffed velvet tines. The same squash transform as the head
-// keeps the seams seated when the gripper compresses the cheeks.
-function antlers(head: T.Group) {
-  const velvet = standard('#965332', 0.95, 0)
-  for (const s of [-1, 1]) {
-    const tip: Vec = [-2, s * 17, 41],
-      fork: Vec = [-1, s * 25, 35]
-    tube(head, [[-3, s * 12, 21], [-3, s * 15, 30], tip], 4.44, velvet)
-    tube(head, [[-2, s * 15, 30], [-2, s * 21, 32], fork], 3.8, velvet)
-    oval(head, tip, [4.44, 4.44, 4.44], velvet, 24)
-    oval(head, fork, [3.8, 3.8, 3.8], velvet, 24)
-  }
-}
 export function buildReindeer(
   groups: Record<Part, T.Group>,
   quality: number,
@@ -82,7 +167,7 @@ export function buildReindeer(
     body = make(groups.mochi)
   const { coat, finish } = fleece(quality, velboa)
   head.position.z = -0.0014
-  head.rotation.set(0.025, -0.105, 0)
+  head.rotation.set(0.024, -0.074, 0)
   const dark = standard('#311625', 0.8),
     shine = new T.MeshBasicMaterial({ color: '#fffdf5' }),
     honey = standard('#ffc252', 0.185, 0.93)
@@ -92,47 +177,32 @@ export function buildReindeer(
     clearcoat: 0.5,
     envMapIntensity: 0.35,
   })
-  coat(body, 'belly', [-2, 0, -2], [28, 30, 26])
-  coat(body, 'chest', [15, 0, -4], [12, 19.4, 22])
-  coat(head, 'head', [0, 0, 0], [31, 35.6, 26.6])
+  // One plump seated silhouette. Tuck the shoulders and feet into the chest.
+  coat(body, 'belly', [-2, 0, -4.8], [31, 34.6, 30.6])
+  coat(head, 'head', [0, 0, 0], faceRadii)
   for (const s of [-1, 1]) {
     const ear = make(s === 1 ? groups.earL : groups.earR)
-    coat(ear, 'floppy', [8, s * 8, 3], [8.4, 9.65, 14.2], [-0.98 * s, 0.14, 0])
-    coat(body, 'paw', [18, s * 16, -18], [14, 10.4, 10.6], [0.14 * s, 0.14, 0])
-    coat(body, 'paw', [-13, s * 17, -17], [14.2, 11.5, 11])
-    coat(body, 'arm', [21, s * 18.7, 2], [8.7, 8.85, 10.1], [-0.35 * s, 0.21, 0])
-    coat(body, 'hoof', [29, s * 16, -18], [4.4, 6.94, 7.48], [0, -0.18, 0])
-    oval(head, [28.1, s * 14.25, -4.4], [2.44, 2.66, 2.87], eyes)
-    oval(head, [30.19, s * 14.25 - 0.74, -3.5], [0.3, 0.44, 0.44], shine, 14)
+    coat(ear, 'ear', [9, s * 9, 4], [9, 10.2, 14.9], [-0.98 * s, 0.14, 0])
+    coat(head, 'tine', [-2, s * 15.4, 32], [4.45, 4.43, 14.4], [-s * 0.23, 0, 0])
+    coat(head, 'tine', [-2, s * 20.6, 32.7], [3.95, 4.02, 9.18], [-s * 0.99, 0, 0])
+    coat(body, 'foot', [23.3, s * 18.3, -19.3], [11, 9.25, 10.25], [s * -0.075, -0.18, s * 0.16])
+    coat(body, 'arm', [20, s * 20, 2.2], [9.45, 8.4, 14.1], [-s * 0.38, -0.57, s * 0.35])
+    oval(head, [28.19, s * 15.1, -5], [2.54, 2.59, 2.89], eyes)
+    oval(head, [30.45, s * 15.1 - 0.74, -4.1], [0.27, 0.41, 0.4], shine, 14)
     tube(
       head,
-      [
-        [35.84, 0, -8],
-        [35.5, s * 1.5, -8.83],
-        [34.68, s * 3.46, -8.91],
-        [34.36, s * 5, -7.4],
-      ],
-      0.41,
+      [stitch(0, -9.55), stitch(s * 1.76, -10.55), stitch(s * 3.8, -10.55), stitch(s * 5.25, -9.12)],
+      0.425,
       dark,
     )
   }
-  const nose = oval(head, [36.58, 0, -4.28], [1.7, 3.02, 1.86], standard('#673621', 0.59, 0), 32)
+  const nose = oval(head, stitch(0, -6.28), [1.1, 3.02, 1.78], standard('#714128', 0.58, 0), 40)
   const p = nose.geometry.getAttribute('position')
-  for (let i = 0; i < p.count; i++) p.setY(i, p.getY(i) * (1 + 0.36 * p.getZ(i)))
+  for (let i = 0; i < p.count; i++) p.setY(i, p.getY(i) * (1 + 0.25 * p.getZ(i)))
   nose.geometry.computeVertexNormals()
-  tube(
-    head,
-    [
-      [37.36, 0, -5],
-      [36.64, 0, -6.55],
-      [35.84, 0, -8],
-    ],
-    0.39,
-    dark,
-  )
-  coat(make(groups.tail), 'tail', [-9, 0, -7], [10.8, 11, 11])
-  antlers(head)
-  scarf(body, honey, dark, knit)
+  tube(head, [stitch(0, -7), stitch(0, -8), stitch(0, -9.54)], 0.38, dark)
+  coat(make(groups.tail), 'tail', [-12, 0, -10], [10.6, 10.4, 10.8])
+  scarf(body, honey, dark, knit, velboa)
   finish()
   return () => {
     const width = groups.cheekL.position.distanceTo(groups.cheekR.position)

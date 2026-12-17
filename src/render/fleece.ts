@@ -3,24 +3,40 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import { add, random } from './geometry'
 import type { Vec } from '../core/protocol'
 
-type Part = 'head' | 'floppy' | 'paw' | 'hoof' | 'arm' | 'belly' | 'chest' | 'tail' | 'puff'
+type Part = 'head' | 'ear' | 'foot' | 'tine' | 'arm' | 'belly' | 'tail'
 type Shape = { color: string; nap: number; loft: number }
 const styles: Record<Part, Shape> = {
-  head: { color: '#fff6df', nap: 3.4, loft: 0.47 },
-  floppy: { color: '#df9353', nap: 2.4, loft: 0.83 },
-  paw: { color: '#fff1ce', nap: 2.2, loft: 0.25 },
-  hoof: { color: '#884320', nap: 0.88, loft: 0.14 },
-  arm: { color: '#f9c685', nap: 2.7, loft: 0.32 },
-  belly: { color: '#edb474', nap: 2.95, loft: 0.46 },
-  chest: { color: '#fffdf7', nap: 1.38, loft: 0.27 },
-  tail: { color: '#fff4dc', nap: 2.2, loft: 0.42 },
-  puff: { color: '#fffdf3', nap: 1.1, loft: 0.25 },
+  head: { color: '#fff6df', nap: 4.75, loft: 0.47 },
+  ear: { color: '#e7a463', nap: 3.4, loft: 0.52 },
+  foot: { color: '#ffe9c2', nap: 2.4, loft: 0.19 },
+  tine: { color: '#925331', nap: 1.48, loft: 0.17 },
+  arm: { color: '#f8c17e', nap: 3.15, loft: 0.32 },
+  belly: { color: '#ecab64', nap: 3.1, loft: 0.38 },
+  tail: { color: '#fff4dc', nap: 3.8, loft: 0.42 },
 }
+const sole = new T.Color('#88451e')
+const bib = new T.Color('#fff5d9')
 const tau = Math.PI * 2
 const sat = (x: number) => Math.max(0, Math.min(x, 1))
 const ease = (t: number) => t * t * (3 - 2 * t)
 const patch = (x: number, y: number, a: number, b: number) =>
   Math.exp(-((x / a) ** 2 + (y / b) ** 2) * 1.3)
+// Shared between the sculpted surface and the mouth embroidery.
+export const faceRadii: Vec = [31.8, 37.4, 28]
+const facePear = 0.19
+const faceDepth = (side: number, z: number) =>
+  1.26 * patch(side - 20, z + 8, 12, 8) -
+  1.42 * patch(side - 14.05, z + 5, 4.45, 4.45) +
+  2.35 * patch(side, z + 7, 14, 12)
+export function stitch(y: number, z: number): Vec {
+  const [rx, ry, rz] = faceRadii
+  const rawY = y / (1 - (facePear * z) / rz)
+  return [
+    rx * Math.sqrt(1 - (rawY / ry) ** 2 - (z / rz) ** 2) + faceDepth(Math.abs(rawY), z) + 0.39,
+    y,
+    z,
+  ]
+}
 const lining = new T.Color('#ffe5b9')
 const blush = new T.Color('#ff9986'),
   honey = new T.Color('#eca557'),
@@ -108,15 +124,15 @@ export function fleece(quality: number, velboa?: T.Texture) {
       let shade = 1.05 + wave * 0.033 + fine * 0.021
       tint.copy(base)
       if (part === 'head') {
-        pear = 0.235
+        pear = facePear
         if (x > 0) {
           const side = Math.abs(Y)
-          const eye = patch(side - 13.7, Z + 4.4, 4.4, 4.2)
-          depth += 1.35 * patch(side - 19, Z + 8, 11, 8) - 1.6 * eye + 6 * patch(Y, Z + 6, 11, 10)
+          const eye = patch(side - 14.05, Z + 5, 4.45, 4.45)
+          depth += faceDepth(side, Z)
           const face = ((side - 15.8) / 15.8) ** 2 + ((Z + 7.6) / 21) ** 2
           const crown = ease(sat((face - 0.85) * 3.1)) * ease(sat((Z + 9) / 6))
           tint.lerp(honey, Math.max(crown, ease(sat((0.49 - x) * 5)))).lerp(sepia, 0.48 * eye)
-          tint.lerp(blush, 0.83 * patch(side - 19, Z + 10, 6.3, 4.5))
+          tint.lerp(blush, 0.83 * patch(side - 20.3, Z + 10.6, 6.3, 4.5))
           delta *= 1 - 0.85 * Math.max(eye, patch(side, Z + 7, 8, 6))
         } else tint.copy(honey)
         if (z > 0 && x > 0) {
@@ -124,13 +140,18 @@ export function fleece(quality: number, velboa?: T.Texture) {
           tint.lerp(base, ease(sat(spots * 2)))
         }
         shade -= 0.13 * sat((-z - 0.52) * 2)
-      } else if (part === 'floppy') {
+      } else if (part === 'ear') {
         pear = 0.17
         const inner = ease(sat((x - 0.6) * 5))
         depth = -2.7 * inner
         tint.lerp(lining, ease(sat((x - 0.39) * 7))).lerp(blush, inner * 0.85)
       } else if (part === 'belly') {
-        pear = 0.16
+        pear = 0.19
+        if (x > 0) {
+          const panel = (Y / 20.5) ** 2 + ((Z + 3) / 24) ** 2
+          tint.lerp(bib, ease(sat((1.14 - panel) * 2.96)))
+          shade -= 0.21 * patch(Math.abs(Y) - 19, Z - 6, 8, 13)
+        }
         if (x < 0)
           tint.lerp(
             lining,
@@ -146,27 +167,40 @@ export function fleece(quality: number, velboa?: T.Texture) {
             ),
           )
         shade -= 0.34 * sat(z + 0.2)
-      } else if (part === 'arm' || part === 'chest') {
-        shade -= 0.3 * sat(z + 0.1)
-      } else if (part === 'paw') {
-        shade -= 0.2 * sat(-x + 0.25)
-      } else if (part === 'hoof') {
-        depth = -0.92 * patch(Y, Z - 5, 1.35, 4)
-        shade += 0.13
+      } else if (part === 'arm') {
+        shade -= 0.31 * sat(z + 0.14)
+        tint.lerp(honey, 0.35 * sat(z + 0.4))
+      } else if (part === 'foot') {
+        // A continuous fuzzy cuff with an inset split hoof. No intersecting sole mesh.
+        const cleft = patch(Y, Z - 6.15, 1.02, 5.2)
+        const pad = ease(sat((x - 0.604 - 0.18 * cleft) * 11))
+        depth = x > 0 ? -1.65 * cleft : 0
+        tint.lerp(honey, ease(sat((0.19 - x) * 3))).lerp(sole, pad)
+        shade -= 0.75 * cleft * pad + 0.18 * sat(-x + 0.25)
+      } else if (part === 'tine') {
+        // Stuffed tines have rounded tips and a nearly constant girth.
+        depth = 0.18 * wave
       }
       shade *= 0.93 + 0.07 * sat(0.7 + 1.5 * z)
       tint.multiplyScalar(shade)
       n.set(x / rx, y / ry, (z + pear * y * y) / rz).normalize()
-      p.set(X + depth, Y * (1 - pear * z), Z)
+      // The plush settles onto a broad, flattened base where it meets the deck.
+      let baseZ = Z
+      if (part === 'tine') baseZ = rz * (1.48 * z - 0.48 * z * z * z)
+      if (part === 'belly') {
+        baseZ = Math.max(-24.2, Z)
+        n.z -= 2.9 * ease(sat((-Z - 19) / 6))
+        n.normalize()
+      }
+      p.set(X * (part === 'belly' ? 1 - 0.15 * z : 1) + depth, Y * (1 - pear * z), baseZ)
         .addScaledVector(n, delta)
         .applyQuaternion(rot)
         .add(origin)
       n.applyQuaternion(rot)
       uv.set(u * tiling + shift + 0.008 * wave, (v * rz * Math.PI) / 70 + 0.5 * shift + 0.007 * fine)
     }
-    const seg =
-      part === 'head' ? 128 : part === 'floppy' ? 76 : Math.max(32, Math.ceil((rx + ry) * 1.85))
-    const rows = part === 'head' ? 76 : part === 'floppy' ? 60 : Math.max(24, Math.ceil(rz * 2.2))
+    const seg = part === 'head' ? 128 : part === 'ear' ? 76 : Math.max(32, Math.ceil((rx + ry) * 1.85))
+    const rows = part === 'head' ? 76 : part === 'ear' ? 60 : Math.max(24, Math.ceil(rz * 2.2))
     const count = (seg + 1) * (rows + 1)
     const pos = new Float32Array(count * 3),
       normals = new Float32Array(count * 3),
@@ -205,7 +239,7 @@ export function fleece(quality: number, velboa?: T.Texture) {
     const roots = Math.ceil(
       ((4 * Math.PI * (rx * ry + rx * rz + ry * rz)) / 3) *
         quality *
-        (part === 'head' || part === 'floppy' ? 3.6 : 1.65),
+        (part === 'head' || part === 'ear' ? 3.6 : 1.65),
     )
     const xyz = new Float32Array(roots * 9),
       normal = new Float32Array(roots * 9),
@@ -225,8 +259,10 @@ export function fleece(quality: number, velboa?: T.Texture) {
       across.crossVectors(tangent, n).normalize()
       const trim =
         part === 'head'
-          ? 1 - 0.91 * Math.max(patch(Math.abs(p.y) - 14, p.z + 4, 4, 4), patch(p.y, p.z + 6, 9, 6))
-          : 1
+          ? 1 - 0.91 * Math.max(patch(Math.abs(p.y) - 15, p.z + 5, 4.8, 5), patch(p.y, p.z + 8, 11, 6))
+          : part === 'foot' && n.x > 0.5
+            ? 0.4
+            : 1
       const h = length * trim * (0.48 + 0.5 * rand() + 0.22 * curl)
       const width = (0.056 + 0.093 * rand()) / Math.sqrt(quality)
       p.addScaledVector(n, -0.09)
