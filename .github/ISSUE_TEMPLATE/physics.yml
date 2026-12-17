@@ -1,0 +1,29 @@
+name: Report a physics or scoring problem
+description: Show a stuck arm, unfair score, disappearing gift or missed delivery.
+title: "[Physics] "
+labels: ["physics", "bug"]
+body:
+  - type: input
+    id: layout
+    attributes:
+      label: Which scene and layout?
+      placeholder: Candy Crossing, layout 4217
+    validations:
+      required: true
+  - type: textarea
+    id: issue
+    attributes:
+      label: What happened? What did you expect?
+    validations:
+      required: true
+  - type: textarea
+    id: replay
+    attributes:
+      label: Replay or steps to reproduce
+      description: |
+        Share a public challenge link, describe the moves, or paste a short downloaded run. Check the recording first. Never include browser storage, keys, tokens, personal details or desktop recordings.
+  - type: input
+    id: device
+    attributes:
+      label: Device, browser and renderer if known
+      placeholder: Phone, Safari, landscape

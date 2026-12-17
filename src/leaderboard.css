@@ -1,0 +1,423 @@
+#opponent {
+  position: absolute;
+  z-index: 1;
+  right: 14px;
+  bottom: 14px;
+  max-width: min(48%, 310px);
+  text-overflow: ellipsis;
+  overflow: hidden;
+  white-space: nowrap;
+  padding: 7px 11px;
+  background: #ffe099;
+  color: #263228;
+  border-radius: 8px;
+  font-size: 14px;
+  font-weight: 850;
+  pointer-events: none;
+}
+#stage:has(#mini:not([hidden])) #opponent {
+  bottom: calc(27% + 30px);
+}
+#outcome p.versusResult {
+  font-weight: 800;
+  color: #0a6756;
+}
+#outcome button svg {
+  height: 18px;
+  width: 18px;
+}
+#outcome strong {
+  overflow-wrap: anywhere;
+}
+#outcome .shareRow {
+  gap: 6px;
+}
+#dialogContent a {
+  color: #0e634f;
+  text-underline-offset: 3px;
+  font-weight: 750;
+}
+.ideas {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  flex-wrap: wrap;
+  font-size: 13px;
+  padding-top: 10px;
+}
+dialog:has(#board) {
+  width: min(644px, 94vw);
+  max-height: 94dvh;
+}
+#boardControls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+#boardControls select {
+  flex: 1 1 auto;
+  font: 700 14px/1.2 DM;
+  padding: 9px 10px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: white;
+  color: var(--ink);
+  max-width: 100%;
+}
+#boardNotice,
+#scoreStatus {
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1.35;
+  color: #7e251c;
+  background: #ffefd5;
+  padding: 9px 12px;
+  border-radius: 10px;
+  margin: 10px 0;
+  scroll-margin: 82px;
+}
+#boardNotice {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  flex-wrap: wrap;
+  background: #daf4e3;
+  color: #134435;
+}
+#boardNotice button {
+  margin: 0;
+  font-size: 13px;
+}
+#scoreList {
+  margin: 14px 0;
+}
+.duels {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  gap: 14px;
+  background: #0a3c32;
+  color: #fff6dd;
+  border-radius: 12px;
+  padding: 14px 8px;
+}
+.duels > div {
+  display: grid;
+  gap: 4px;
+  place-items: center;
+  min-width: 0;
+}
+.duels span {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 750;
+}
+.duels > span {
+  font: 1000 italic 18px Nunito;
+  color: var(--gold);
+}
+.duels svg {
+  width: 19px;
+  height: 19px;
+}
+.duels strong {
+  color: #ffda94;
+  font: 1000 29px/1.1 Nunito;
+}
+.duels small {
+  color: #f6ecdc;
+  max-width: 100%;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-weight: 600;
+}
+#dialogContent .fine {
+  font-size: 13px;
+  line-height: 1.35;
+  color: var(--sub);
+  margin: 8px 0 14px;
+}
+#dialogContent #board .sceneActions {
+  width: 100%;
+}
+#dialogContent #board .sceneActions button {
+  flex: 1;
+}
+.scores {
+  overflow: auto;
+  max-height: clamp(172px, 32dvh, 380px);
+  scrollbar-gutter: stable;
+  margin-top: 8px;
+}
+.boardRow {
+  display: grid;
+  grid-template-columns: 35px minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 10px;
+  border-bottom: 1px solid var(--line);
+  padding: 7px 3px;
+}
+.rank {
+  font-family: Nunito;
+  font-weight: 900;
+  text-align: center;
+}
+.boardRow.highlight {
+  background: #fff0ce;
+}
+.player details {
+  border: 0;
+}
+#dialogContent .player summary {
+  padding: 0;
+  line-height: 1.2;
+  font-size: 15px;
+  overflow-wrap: anywhere;
+}
+.player small,
+.player p {
+  font-size: 12px;
+  color: var(--sub);
+  line-height: 1.2;
+}
+.player p {
+  margin: 6px 0;
+}
+.boardActions {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+}
+#dialogContent .boardActions button {
+  padding: 6px;
+  min-height: 34px;
+  width: 34px;
+  margin: 0;
+  border-radius: 8px;
+  box-shadow: none;
+  background: #f0ecdf;
+}
+#dialogContent .boardActions button:hover {
+  background: #f9d599;
+}
+#dialogContent .boardActions button:nth-child(2) {
+  background: #0b604f;
+  color: white;
+}
+.boardActions svg {
+  width: 17px;
+  height: 17px;
+}
+.noScores {
+  text-align: center;
+  padding: 12px 0;
+}
+.noScores strong {
+  font: 1000 20px Nunito;
+}
+.noScores p {
+  margin: 3px 0 8px;
+  font-size: 14px;
+  color: var(--sub);
+}
+.house {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+  border-top: 1px solid var(--line);
+  padding: 13px 0;
+}
+.house small {
+  display: block;
+  line-height: 1.32;
+  color: var(--sub);
+}
+.house > div {
+  flex: 1 1 205px;
+}
+.house button {
+  font-size: 13px;
+  margin: 0;
+}
+#fairPlay summary {
+  font-size: 14px;
+}
+#fairPlay p {
+  font-size: 14px;
+}
+#scoreForm label,
+#scoreForm legend {
+  font-size: 15px;
+  font-weight: 700;
+  margin-bottom: 6px;
+}
+#scoreForm input[type='text'],
+#nickname {
+  font-size: 16px;
+}
+.scoreTicket {
+  border-radius: 10px;
+  background: #0b4035;
+  color: var(--milk);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 12px 16px;
+  margin-bottom: 14px;
+  font-weight: 650;
+}
+.scoreTicket b {
+  font: 1000 25px Nunito;
+  color: var(--gold);
+  white-space: nowrap;
+}
+#role {
+  display: grid;
+  gap: 5px;
+}
+#scoreForm #role label {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  padding: 10px;
+  border-radius: 10px;
+  line-height: 1.25;
+  border: 1px solid var(--line);
+  font-size: 14px;
+  font-weight: 520;
+  margin: 0;
+}
+#role label:has(:checked) {
+  background: #e2f4e8;
+  border-color: var(--teal) !important;
+}
+#role b {
+  margin-right: 4px;
+}
+#role input {
+  accent-color: var(--teal);
+  width: 18px;
+  height: 18px;
+  margin: 0;
+  flex-shrink: 0;
+}
+.postActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+.postActions button {
+  margin: 0;
+  flex: 1 1 auto;
+}
+@media (max-width: 560px) {
+  .duels {
+    padding: 10px 5px;
+    gap: 4px;
+  }
+  .duels strong {
+    font-size: 22px;
+  }
+  .duels small {
+    font-size: 11px;
+  }
+  .boardRow {
+    grid-template-columns: 25px minmax(0, 1fr) auto;
+    gap: 2px 7px;
+    padding: 8px 2px;
+  }
+  .boardActions {
+    grid-column: 2/-1;
+    gap: 6px;
+  }
+  #dialogContent .boardActions button {
+    width: 40px;
+    min-height: 32px;
+  }
+  .scores {
+    scrollbar-gutter: auto;
+  }
+  #dialogContent #board .sceneActions button {
+    padding-inline: 3px;
+  }
+  #opponent {
+    right: 5px;
+    bottom: 5px;
+    padding: 5px 7px;
+    font-size: 11px;
+  }
+  .house > div {
+    flex-basis: 100%;
+  }
+  .house button {
+    flex: 1;
+  }
+  .ideas {
+    gap: 12px;
+    font-size: 12px;
+  }
+  .postActions button {
+    font-size: 14px;
+  }
+  #role label {
+    font-size: 13px;
+  }
+}
+@media (max-height: 720px) and (min-width: 951px) {
+  #outcome img {
+    display: none;
+  }
+}
+@media (max-width: 950px), (max-width: 1200px) and (max-height: 540px) {
+  #outcome .results {
+    grid-template-columns: 1fr 1fr;
+  }
+  #outcome .shareRow {
+    gap: 4px;
+  }
+  #outcome .shareRow button {
+    padding: 2px;
+    font-size: 12px;
+    gap: 4px;
+  }
+  #outcome button {
+    padding: 3px;
+  }
+  #outcome strong {
+    font-size: 19px;
+  }
+  #outcome h3 {
+    font-size: 15px;
+  }
+  #outcome img {
+    display: none;
+  }
+  #outcome p {
+    font-size: 12px;
+  }
+  #outcome .results {
+    line-height: 1.1;
+  }
+}
+@media (max-height: 356px) and (orientation: landscape) {
+  #outcome .results,
+  #outcome p:not(.versusResult) {
+    display: none;
+  }
+  #outcome button {
+    min-height: 30px;
+  }
+}
+@media (max-width: 370px) {
+  #outcome strong {
+    font-size: 17px;
+  }
+  .scoreTicket b {
+    font-size: 20px;
+  }
+}

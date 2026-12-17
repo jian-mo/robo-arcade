@@ -1,0 +1,15 @@
+Robo Arcade
+Copyright 2026 Robo Arcade contributors
+
+Original source code is provided under the Apache License, Version 2.0.
+
+The Panda robot model and meshes are adapted from MuJoCo Menagerie.
+The geometry was compacted, and collision hulls, finger pads, gravity
+compensation, contacts and actuator settings were adapted for this game.
+The original model license is in public/licenses/panda.txt.
+
+The game adapts two JavaScript loader bindings in MuJoCo for a strict
+content security policy. The WebAssembly binary is unchanged.
+
+Third-party attributions and license texts are in public/NOTICES.txt.
+See ART.md for the origin of the visual assets.

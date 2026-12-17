@@ -1,0 +1,548 @@
+import type { MainModule, MjModel, MjData, DoubleBuffer } from '@mujoco/mujoco'
+import { sceneXML } from './scene.ts'
+import { inWagon, motor, packedCount, taskDims } from './workshop.ts'
+import { isStage, type Stage } from '../core/stages.ts'
+import { chuteState } from './chute.ts'
+import { InverseKinematics } from './ik.ts'
+import { validated, describe } from '../core/commands.ts'
+import {
+  arena,
+  bodies,
+  cabinet,
+  clamp,
+  DEG,
+  home,
+  HZ,
+  initialPose,
+  MAX_COMMANDS,
+  MAX_TICKS,
+  ranges,
+  RULES,
+  STAGE_RULES,
+  ORIGINAL_RULES,
+  STRIDE,
+  workspace,
+  type Vec,
+  type Command,
+  type Drive,
+  type Status,
+  type Entry,
+  type Frame,
+  type Evidence,
+} from '../core/protocol.ts'
+
+type Path = { knots: Float64Array[]; duration: number; hold: number; start: number; goal?: Vec }
+type Jog = {
+  cmd: Drive
+  origin: number[]
+  start: number
+  held: boolean
+  chord: boolean
+  rotation: Float64Array
+}
+const smooth = (s: number) => s * s * (3 - 2 * s)
+const distance = (a: ArrayLike<number>, b: ArrayLike<number>) =>
+  Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2])
+
+/** Boundaries of the simulation kernel are time-stamped motions in and
+ * read-only snapshots out. No mesh, browser API or rendering clock required. */
+export class Simulation {
+  private model: MjModel
+  private d: MjData
+  private ik: InverseKinematics
+  private contact: DoubleBuffer
+  private active: Path | null = null
+  private jog: Jog | null = null
+  private log: Entry[] = []
+  private lastTool: Vec = [...home]
+  private settled = 0
+  private raised = false
+  private liftTicks = 0
+  private chute: Frame['chute'] = 'outside'
+  private released = false
+  private effort = 0
+  private travel = 0
+  private force: [number, number] = [0, 0]
+  private pads = new Float32Array(32)
+  private peak: [number, number] = [0, 0]
+  private contactCount = 0
+  private padIds: number[] = []
+  private target: Vec | null = null
+  private endpointError = 0
+  private moves = 0
+  private tick = 0
+  private phase: Status = 'ready'
+  private message = 'Ready'
+  private disposed = false
+  private pressed = 0
+  private latched = false
+  private packed = 0
+  constructor(
+    private mj: MainModule,
+    readonly seed: number,
+    private rules: Evidence['schema'] = RULES,
+    readonly stage: Stage = 'grab',
+  ) {
+    if (
+      !isStage(stage) ||
+      (stage === 'grab' && rules === STAGE_RULES) ||
+      (stage !== 'grab' && rules === ORIGINAL_RULES)
+    )
+      throw Error('Stage and rule version do not match')
+    if (stage !== 'grab') this.rules = STAGE_RULES
+    const m = (this.model = mj.MjModel.from_xml_string(sceneXML(seed, stage)))
+    this.d = new mj.MjData(m)
+    this.ik = new InverseKinematics(mj, m)
+    this.contact = new mj.DoubleBuffer(6)
+    try {
+      const [extraBodies, extraQ] = taskDims(stage)
+      if (m.nbody !== bodies.length + 1 + extraBodies || m.nu !== 8 || m.nq !== 23 + extraQ)
+        throw Error('Unexpected mechanism layout')
+      this.padIds = ['left_finger_pad', 'right_finger_pad'].map((name) => {
+        const g = m.geom(name)
+        try {
+          return g.id
+        } finally {
+          g.delete()
+        }
+      })
+      bodies.forEach((name, i) => {
+        const b = m.body(name)
+        try {
+          if (b.id !== i + 1) throw Error('Body order differs at ' + name)
+        } finally {
+          b.delete()
+        }
+      })
+      const pose = this.ik.solve(new Float64Array(initialPose), home, 0)
+      if (!pose) throw Error('Could not reach home position')
+      this.d.qpos.set(pose)
+      this.d.qpos.set([0.04, 0.04], 7)
+      this.d.ctrl.set(pose)
+      this.d.ctrl[7] = 0.04
+      for (let i = 0; i < 175; i++) mj.mj_step(m, this.d)
+      this.lastTool = cabinet(this.d.site_xpos)
+    } catch (error) {
+      this.dispose()
+      throw error
+    }
+  }
+  dispose() {
+    if (this.disposed) return
+    this.disposed = true
+    this.ik.dispose()
+    this.contact.delete()
+    this.d.delete()
+    this.model.delete()
+  }
+  get ticks() {
+    return this.tick
+  }
+  get status() {
+    return this.phase
+  }
+  get busy() {
+    return !!this.active || !!this.jog
+  }
+  get driving() {
+    return this.jog?.held === true
+  }
+  get jogging() {
+    return !!this.jog
+  }
+  get done() {
+    return this.phase !== 'ready' && this.phase !== 'playing'
+  }
+  private yaw() {
+    const R = this.d.site_xmat
+    return Math.atan2(R[3], R[0]) / DEG
+  }
+  private path(cmd: Exclude<Command, Drive | { op: 'release' }>): Path {
+    const start = this.tick
+    const from: Float64Array = this.d.ctrl.slice()
+    const to = from.slice()
+    const plan = (steps: number, hold: number): Path => ({
+      knots: [from, to],
+      duration: steps,
+      hold,
+      start,
+    })
+    switch (cmd.op) {
+      case 'stop':
+        return plan(1, 0)
+      case 'joint': {
+        const j = cmd.joint - 1
+        to[j] = clamp(from[j] + cmd.degrees * DEG, ranges[j][0] + 0.01, ranges[j][1] - 0.01)
+        return plan(Math.round(Math.max(50, Math.abs(cmd.degrees) * 9)), 135)
+      }
+      case 'grip':
+        to[7] = cmd.mm / 2000
+        return plan(Math.round(55 + Math.abs(from[7] - to[7]) * 3100), 65)
+      case 'wait':
+        return plan(Math.round((cmd.ms * HZ) / 1000), 0)
+      case 'move': {
+        const here = cabinet(this.d.site_xpos),
+          turn = this.yaw(),
+          dist = distance(here, cmd.xyz)
+        const via = Math.ceil(Math.max(1, dist / 18, Math.abs(turn - cmd.yaw) / 8))
+        const knots = [from]
+        let motion = 0
+        for (let i = 1; i <= via; i++) {
+          const t = i / via
+          const xyz = here.map((p, k) => p + (cmd.xyz[k] - p) * t) as Vec
+          const prior = knots[i - 1]
+          const joints = this.ik.solve(prior, xyz, turn + (cmd.yaw - turn) * t)
+          if (!joints) throw Error('Point outside reach. Try a closer point or a smaller rotation.')
+          const next = from.slice()
+          next.set(joints)
+          let largest = 0
+          for (let j = 0; j < 7; j++) largest = Math.max(largest, Math.abs(next[j] - prior[j]))
+          motion += largest
+          knots.push(next)
+        }
+        const duration = Math.ceil(
+          HZ * Math.max(0.14, dist / 225, motion / 1.0, Math.abs(cmd.yaw - turn) / 70),
+        )
+        return { start, duration, knots, hold: 155, goal: cmd.xyz }
+      }
+    }
+  }
+  // Drive is a velocity request sampled at the 100 Hz control boundary, never a
+  // string of stop-and-go paths. A short tap runs to exactly one increment.
+  private startJog(cmd: Drive) {
+    const ctrl = this.d.ctrl as Float64Array
+    const ref = this.ik.reference(ctrl)
+    const origin =
+      cmd.mode === 'tool' ? [...cabinet(ref.p), ref.yaw] : Array.from(ctrl.slice(0, 7), (v) => v / DEG)
+    const chord = this.driving
+    this.jog = { cmd, origin, start: this.tick, held: true, chord, rotation: ref.rotation }
+    this.target = null
+    this.message = describe(cmd)
+  }
+  private brake(coast = 0) {
+    this.jog = null
+    this.target = null
+    for (let j = 0; j < 7; j++) {
+      const next = this.d.qpos[j] + coast * this.d.qvel[j]
+      this.d.ctrl[j] = clamp(next, ranges[j][0], ranges[j][1])
+    }
+  }
+  private steer() {
+    const jog = this.jog
+    if (!jog) return
+    const { origin, cmd, held, start, chord } = jog
+    const { axes, step } = cmd
+    const tool = cmd.mode === 'tool'
+    const period = tool
+      ? step === 5
+        ? 0.125
+        : step === 20
+          ? 0.15
+          : 0.22
+      : step === 1
+        ? 0.125
+        : step === 3
+          ? 0.15
+          : 0.21
+    const t = (this.tick - start + STRIDE) / HZ
+    const ramp = chord ? 0.02 : 0.06
+    const elapsed = t < ramp ? (t * t) / (2 * ramp) : t - ramp * 0.5
+    const s = Math.min(elapsed / period, held ? Infinity : 1)
+    const norm = Math.max(1, Math.hypot(...(tool ? axes.slice(0, 3) : axes)))
+    let limited = false
+    const goal = origin.map((a, i) => {
+      const delta = axes[i] * (tool && i === 3 ? 10 : step / norm)
+      const value = a + delta * s
+      const [lo, hi] = tool ? workspace[i] : [ranges[i][0] / DEG + 0.6, ranges[i][1] / DEG - 0.6]
+      // A joint move may already have placed the wrist beyond a soft Cartesian
+      // limit. Allow travel back in bounds without snapping any other axis.
+      const constrained = clamp(value, Math.min(a, lo), Math.max(a, hi))
+      if (delta !== 0 && constrained !== value) limited = true
+      return constrained
+    })
+    const point = goal.slice(0, 3) as Vec
+    const next = tool
+      ? this.ik.solve(this.d.ctrl, point, goal[3] - origin[3], jog.rotation)
+      : new Float64Array(goal.map((a) => a * DEG))
+    // Do not accumulate a large actuator target behind a blocked fingertip
+    // or allow a discontinuous IK branch change at the edge of the workspace.
+    if (
+      !next ||
+      next.some((q, j) => Math.abs(q - this.d.ctrl[j]) > 0.036 || Math.abs(q - this.d.qpos[j]) > 0.18) ||
+      (tool && distance(point, cabinet(this.d.site_xpos)) > 42)
+    ) {
+      this.brake()
+      this.message = 'Motion blocked · check reach or clearance'
+      return
+    }
+    this.d.ctrl.set(next)
+    if (tool) this.target = point
+    if (limited || (!held && s >= 1)) {
+      this.jog = null
+      if (limited) this.message = 'Motion blocked · at limit'
+    }
+  }
+  command(input: Command) {
+    if (this.done) throw Error('Take finished')
+    const cmd = validated(input)
+    if (this.busy && cmd.op !== 'stop' && (this.active || !(cmd.op === 'drive' || cmd.op === 'release')))
+      throw Error('Motion in progress')
+    if (this.log.length >= MAX_COMMANDS) {
+      this.finish('limit')
+      return
+    }
+    if (cmd.op === 'stop') {
+      if (!this.busy) throw Error('No active motion')
+      this.active = null
+      this.brake()
+      this.message = 'Stopped'
+    } else if (cmd.op === 'drive') {
+      this.startJog(cmd)
+    } else if (cmd.op === 'release') {
+      if (!this.jog?.held) throw Error('No held input')
+      if (!this.jog.chord && this.tick - this.jog.start <= 0.115 * HZ) {
+        this.jog.held = false
+      } else {
+        this.brake(0.018)
+      }
+    } else {
+      this.active = this.path(cmd)
+      this.message = describe(cmd)
+    }
+    this.log.push({ tick: this.tick, command: cmd })
+    if (cmd.op === 'move') this.target = cmd.xyz
+    if (cmd.op === 'joint' || cmd.op === 'stop') this.target = null
+    this.phase = 'playing'
+  }
+  private actuate() {
+    if (!this.active) return
+    const { knots, duration, start, hold, goal } = this.active
+    const t = this.tick - start
+    if (t < duration) {
+      const u = smooth((t + 1) / duration) * (knots.length - 1)
+      const lo = Math.min(Math.floor(u), knots.length - 2)
+      const a = knots[lo],
+        b = knots[lo + 1]
+      const ctrl = this.d.ctrl
+      for (let j = 0; j < 8; j++) ctrl[j] = a[j] + (b[j] - a[j]) * (u - lo)
+    }
+    if (t + 1 >= duration + hold) {
+      if (goal) {
+        const error = distance(cabinet(this.d.site_xpos), goal)
+        this.endpointError += error
+        this.moves++
+        if (error > 8) this.message = 'Motion blocked · check clearance'
+      }
+      this.active = null
+    }
+  }
+  private measure() {
+    const { d, model, mj } = this
+    const forces: [number, number] = [0, 0]
+    const contacts = d.contact
+    const ids = model.geom_bodyid
+    this.pads.fill(0)
+    this.contactCount = 0
+    let gripping = 0
+    let armTouching = false
+    let touchingProp = false,
+      pressing = false
+    const positions = d.geom_xpos,
+      rotations = d.geom_xmat
+    try {
+      for (let i = 0; i < d.ncon; i++) {
+        const item = contacts.get(i)!
+        const pair = item.geom as Int32Array
+        const a = ids[pair[0]],
+          b = ids[pair[1]]
+        const armOnPlush =
+          (a > 0 && a < 12 && b >= 12 && b <= 18) || (b > 0 && b < 12 && a >= 12 && a <= 18)
+        const armOnProp = (a > 0 && a < 12 && b > 18) || (b > 0 && b < 12 && a > 18)
+        if (a !== 10 && a !== 11 && b !== 10 && b !== 11) {
+          if (armOnPlush || armOnProp) {
+            mj.mj_contactForce(model, d, i, this.contact)
+            if (Math.abs(this.contact.GetView()[0]) > 0.03) {
+              if (armOnPlush) armTouching = true
+              if (armOnProp) touchingProp = true
+            }
+          }
+          item.delete()
+          continue
+        }
+        this.contactCount++
+        mj.mj_contactForce(model, d, i, this.contact)
+        const load = Math.abs(this.contact.GetView()[0])
+        if (armOnPlush && load > 0.03) armTouching = true
+        if (armOnProp && load > 0.03) touchingProp = true
+        if (armOnProp && load > 0.35) pressing = true
+        if (a === 10 || b === 10) forces[0] += load
+        if (a === 11 || b === 11) forces[1] += load
+        if (load > 0.03 && (armOnPlush || (armOnProp && this.stage === 'sleigh')))
+          gripping |= a === 10 || b === 10 ? 1 : 2
+        // Resolve contact in each physical pad's own frame, then accumulate
+        // normal force in 4.5 mm cells. Back-of-finger impacts do not light a pad.
+        for (let side = 0; side < 2; side++) {
+          const geom = this.padIds[side]
+          if (pair[0] !== geom && pair[1] !== geom) continue
+          const p = item.pos,
+            k = geom * 3,
+            m = geom * 9
+          const x = p[0] - positions[k],
+            y = p[1] - positions[k + 1],
+            z = p[2] - positions[k + 2]
+          const u = x * rotations[m] + y * rotations[m + 3] + z * rotations[m + 6]
+          const v = x * rotations[m + 2] + y * rotations[m + 5] + z * rotations[m + 8]
+          const row = clamp(Math.floor(2 - v / 0.0045), 0, 3)
+          const col = clamp(Math.floor(2 + u / 0.0045), 0, 3)
+          this.pads[16 * side + row * 4 + col] += load
+        }
+        item.delete()
+      }
+    } finally {
+      contacts.delete()
+    }
+    this.force = forces
+    this.peak = [Math.max(this.peak[0], forces[0]), Math.max(this.peak[1], forces[1])]
+    const tool = cabinet(d.site_xpos)
+    this.travel += distance(this.lastTool, tool)
+    this.lastTool = tool
+    this.effort += (Math.max(0, ...forces.map((v) => v - 5)) * STRIDE) / HZ
+    const q = d.qpos
+    if (
+      !Number.isFinite(tool[0] + q[9] + q[10] + q[11]) ||
+      d.time < this.tick / HZ - 0.01 ||
+      (this.stage !== 'grab' && !q.every(Number.isFinite))
+    ) {
+      this.finish('fault')
+      return
+    }
+    const headZ = d.xpos[13 * 3 + 2]
+    this.chute = chuteState(q[9], q[10], q[11], headZ, armTouching)
+    if (this.stage === 'bell') {
+      this.pressed = pressing && q[23] < -0.003 ? this.pressed + STRIDE : 0
+      if (this.pressed >= 0.04 * HZ) this.latched = true
+      this.chute = !this.latched ? 'outside' : touchingProp || q[23] < -0.001 ? 'held' : 'settling'
+    } else if (this.stage === 'express') {
+      this.chute = inWagon(q, armTouching)
+    } else if (this.stage === 'sleigh') {
+      this.packed = packedCount(q)
+      this.chute = this.packed !== 2 ? 'outside' : touchingProp ? 'held' : 'settling'
+    }
+    const original = this.rules === ORIGINAL_RULES
+    // A momentary squeeze can bump the torso up before it slips. Only
+    // report a carry after both fingers support it continuously for 100 ms.
+    const liftedHeight = this.stage === 'sleigh' ? Math.max(q[25], q[32]) : q[11]
+    this.liftTicks = liftedHeight > arena.table + 0.04 && gripping === 3 ? this.liftTicks + STRIDE : 0
+    if (original ? q[11] > arena.table + 0.08 && gripping === 3 : this.liftTicks >= HZ * 0.1)
+      this.raised = true
+    if (original) {
+      // Preserve recorded evidence exactly when authenticating older files.
+      const vel = d.qvel
+      this.released =
+        this.raised &&
+        Math.abs(q[9] - arena.center) < arena.half - 0.015 &&
+        Math.abs(q[10] - arena.goal) < arena.half - 0.015 &&
+        q[11] < 0.01 &&
+        headZ < arena.table &&
+        Math.max(...forces) < 0.05 &&
+        q[7] + q[8] > 0.059
+      this.settled =
+        this.released && Math.hypot(vel[9], vel[10], vel[11]) < 0.03 ? this.settled + STRIDE : 0
+    } else {
+      // A continuous half-second below the gate rejects fleeting crossings.
+      // Rolling or bouncing on the catch tray must not reset the delivery.
+      this.released = this.chute === 'settling'
+      this.settled = this.released ? this.settled + STRIDE : 0
+    }
+    if (this.settled >= HZ * 0.5) {
+      this.chute = 'delivered'
+      this.finish('won')
+    } else if (this.tick >= MAX_TICKS) this.finish('timeout')
+    else if (!this.busy && this.log.length >= MAX_COMMANDS) this.finish('limit')
+  }
+  advance() {
+    if (this.phase !== 'playing') return
+    this.steer()
+    for (let n = 0; n < STRIDE; n++) {
+      this.actuate()
+      if (this.stage === 'express')
+        this.d.qfrc_applied[this.model.nv - 1] = motor(
+          this.tick / HZ,
+          this.d.qpos[23],
+          this.d.qvel[this.model.nv - 1],
+        )
+      this.mj.mj_step(this.model, this.d)
+      this.tick++
+    }
+    this.measure()
+  }
+  private finish(phase: Status) {
+    this.active = null
+    this.jog = null
+    this.phase = phase
+  }
+  end() {
+    if (!this.done && this.phase === 'playing') this.finish('ended')
+  }
+  private get score() {
+    return this.phase === 'won'
+      ? Math.max(1, 1000 - Math.round((2 * this.tick) / HZ + this.travel / 20 + this.effort * 5))
+      : 0
+  }
+  evidence(elapsedMs: number): Evidence {
+    return {
+      schema: this.rules,
+      ...(this.stage === 'grab' ? {} : { stage: this.stage }),
+      seed: this.seed,
+      ticks: this.tick,
+      commands: this.log.slice(),
+      status: this.phase,
+      score: this.score,
+      elapsedMs: Math.round(elapsedMs),
+    }
+  }
+  frame(pending = 0): Frame {
+    const { d } = this
+    const xyz = d.xpos,
+      quat = d.xquat
+    const transforms = new Float32Array(bodies.length * 7)
+    for (let i = 0; i < bodies.length; i++) {
+      const j = i + 1
+      transforms.set(xyz.subarray(j * 3, j * 3 + 3), i * 7)
+      transforms.set(quat.subarray(j * 4, j * 4 + 4), i * 7 + 3)
+    }
+    const torques = new Float32Array(7)
+    torques.set(d.actuator_force.subarray(0, 7))
+    return {
+      tick: this.tick,
+      stage: this.stage,
+      mechanism: this.stage === 'bell' || this.stage === 'express' ? d.qpos[23] : 0,
+      packed: this.packed,
+      ...(this.stage === 'sleigh' ? { cargo: new Float32Array(d.qpos.subarray(23, 37)) } : {}),
+      bodies: transforms,
+      tool: cabinet(d.site_xpos),
+      yaw: this.yaw(),
+      joints: Array.from(d.qpos.slice(0, 7) as Float64Array, (v) => v / DEG),
+      grip: 1000 * (d.qpos[7] + d.qpos[8]),
+      force: [...this.force],
+      pads: this.pads.slice(),
+      torques,
+      peak: [...this.peak],
+      target: this.target,
+      contacts: this.contactCount,
+      meanError: this.moves ? this.endpointError / this.moves : null,
+      moves: this.moves,
+      phase: this.phase,
+      lifted: this.raised,
+      chute: this.chute,
+      released: this.released,
+      score: this.score,
+      effort: this.effort,
+      travel: this.travel,
+      busy: this.busy || pending > 0,
+      jogging: this.jogging,
+      pending,
+      message: this.message,
+    }
+  }
+}

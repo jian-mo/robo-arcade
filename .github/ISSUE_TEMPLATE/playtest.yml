@@ -1,0 +1,21 @@
+name: Share playtest feedback
+description: Tell us about confusing instructions, accessibility, phone fit or performance.
+labels: ["playtest"]
+body:
+  - type: input
+    id: device
+    attributes:
+      label: Scene and device
+    validations:
+      required: true
+  - type: textarea
+    id: problem
+    attributes:
+      label: Where did you get stuck?
+      description: Include which controls you tried. Crop out private details from any screenshot.
+    validations:
+      required: true
+  - type: textarea
+    id: wish
+    attributes:
+      label: What would help you play?

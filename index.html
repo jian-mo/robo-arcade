@@ -1,0 +1,342 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+    <meta name="theme-color" content="#07332d" />
+    <title>Robo Grab · Robo Arcade · Christmas 2027</title>
+    <meta
+      name="description"
+      content="Can you beat an AI at Santa’s workshop? Play six robot arm games, load the sleigh and challenge a friend to beat your replay."
+    />
+    <meta property="og:site_name" content="Robo Arcade" />
+    <meta property="og:title" content="Robo Grab · Christmas 2027" />
+    <meta
+      property="og:description"
+      content="Save Christmas for the humans. One robot arm, six games and a sleigh full of presents."
+    />
+    <meta property="og:type" content="website" />
+    <meta property="og:image" content="https://robo-grab.vercel.app/robo-grab-2027.jpg" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta
+      property="og:image:alt"
+      content="Mochi the plush puppy in a Christmas toy shop beneath a robotic gripper."
+    />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:image" content="https://robo-grab.vercel.app/robo-grab-2027.jpg" />
+    <link rel="icon" href="./mochi.svg" type="image/svg+xml" />
+  </head>
+  <body>
+    <header class="mast">
+      <div class="brand"><img src="./mochi.svg" width="47" height="45" alt="" />Robo Arcade</div>
+      <span class="brandaside"><i data-icon="Snowflake"></i>Christmas 2027</span>
+      <div class="right">
+        <button id="stages" aria-label="Choose a scene" title="Choose a scene">
+          <i data-icon="MapIcon"></i><span>Scenes</span><b id="sceneIndex">2/6</b>
+        </button>
+        <button id="leaderboard" aria-label="Leaderboard" title="Leaderboard" hidden>
+          <i data-icon="Trophy"></i><span>Leaderboard</span>
+        </button>
+        <button id="sound" class="icon" aria-label="Mute sound" title="Mute sound">
+          <i data-icon="Volume2"></i>
+        </button>
+        <button id="runs" aria-label="My runs" title="My runs">
+          <i data-icon="History"></i><span>My runs</span>
+        </button>
+        <button id="help" aria-label="How to play" title="How to play">
+          <i data-icon="BookOpen"></i><span>How to play</span>
+        </button>
+      </div>
+    </header>
+    <main>
+      <section class="play" aria-label="Robo Grab arcade">
+        <div class="mission">
+          <div>
+            <span id="missionIcon"><i data-icon="Gift"></i></span>
+            <h1 id="objective">Get Mochi into the prize chute.</h1>
+          </div>
+          <div class="time">
+            <i data-icon="Timer"></i><output id="clock">03:00</output
+            ><button id="pause" disabled title="Pause" aria-label="Pause">
+              <i data-icon="Pause"></i>
+            </button>
+          </div>
+        </div>
+        <div id="stage">
+          <canvas
+            id="scene"
+            aria-label="Live 3D arena. Click a visible point to measure its coordinates."
+          ></canvas>
+          <canvas id="celebration" aria-hidden="true" hidden></canvas>
+          <button
+            id="camToggle"
+            class="float"
+            aria-label="Camera views"
+            aria-controls="cameraChoices freeTools"
+            aria-expanded="false"
+          >
+            <span id="cameraName">Free</span><i data-icon="ChevronDown"></i>
+          </button>
+          <div class="cams" id="cameraChoices" aria-label="Camera views">
+            <button data-cam="front" aria-pressed="false">Front</button>
+            <button data-cam="top" aria-pressed="false">Top</button>
+            <button data-cam="wrist" aria-pressed="false">Wrist</button>
+            <button data-cam="wide" aria-pressed="false">Wide</button>
+            <button data-cam="portrait" aria-pressed="false" title="Close-up of Mochi">Mochi</button>
+            <button
+              data-cam="free"
+              aria-pressed="true"
+              title="Drag to orbit, Shift-drag to pan, scroll to zoom"
+            >
+              Free
+            </button>
+          </div>
+          <div class="cams" role="group" aria-label="Free camera tools" id="freeTools" hidden>
+            <button id="orbit" aria-pressed="true" title="Drag to orbit the arena">Orbit</button>
+            <button id="pan" aria-pressed="false" title="Drag to pan, or hold Shift while dragging">
+              Pan
+            </button>
+            <button id="zoomOut" title="Zoom out" aria-label="Zoom out">
+              <i data-icon="Minus"></i>
+            </button>
+            <button id="zoomIn" title="Zoom in" aria-label="Zoom in"><i data-icon="Plus"></i></button>
+            <button id="resetCamera" title="Reset camera" aria-label="Reset camera">
+              <i data-icon="RotateCcw"></i>
+            </button>
+          </div>
+          <button id="expand" class="float" title="Expand arena" aria-label="Expand arena">
+            <i data-icon="Maximize"></i>
+          </button>
+          <div class="overlays">
+            <button id="inset" aria-label="Inset" aria-pressed="false" title="Second camera">
+              <i data-icon="PictureInPicture2"></i><span>Inset</span>
+            </button>
+            <button id="guides" aria-label="Guides" aria-pressed="false" title="Tool and command target">
+              <i data-icon="Crosshair"></i><span>Guides</span>
+            </button>
+          </div>
+          <button id="mini" hidden aria-label="Swap with second camera"><span>Wrist</span></button>
+          <button
+            id="moveInset"
+            hidden
+            title="Move inset to other corner"
+            aria-label="Move inset to other corner"
+          >
+            <i data-icon="MoveHorizontal"></i>
+          </button>
+          <div class="measure" id="probe">
+            <i data-icon="ScanLine"></i><span id="point">Click to measure</span
+            ><button hidden id="copyPoint" title="Use these coordinates">Use point</button>
+          </div>
+          <div class="measure" id="chuteNotice" role="status" hidden></div>
+          <div id="opponent" role="status" hidden></div>
+          <div id="stageState" hidden></div>
+          <div id="loading">
+            <img src="./mochi.svg" alt="" /><strong id="loaderText">Setting up the arcade…</strong
+            ><button hidden id="reload">Reload</button>
+          </div>
+        </div>
+        <div class="telemetry">
+          <div>
+            <span>Tool position <small>mm</small></span>
+            <div class="coords">
+              <b>X <output id="tx">–</output></b
+              ><b>Y <output id="ty">–</output></b
+              ><b>Z <output id="tz">–</output></b>
+            </div>
+          </div>
+          <div>
+            <span>Jaw gap</span><b><output id="gap">–</output> <small>mm</small></b>
+          </div>
+          <div class="pressures">
+            <span>Finger force <small>N</small></span>
+            <div>
+              <b>L <output id="fl">–</output></b
+              ><b>R <output id="fr">–</output></b>
+            </div>
+          </div>
+          <button id="sensors" aria-label="Sensors" aria-expanded="false" aria-controls="instruments">
+            <i data-icon="Activity"></i><span>Sensors</span>
+          </button>
+        </div>
+        <section id="instruments" hidden aria-labelledby="sensorHeading">
+          <h2 id="sensorHeading" class="visually-hidden">Robot sensors</h2>
+          <div class="pressure">
+            <h3>Pad loads <small>N per cell</small></h3>
+            <div id="maps"></div>
+          </div>
+          <div class="diagnostics">
+            <h3>Motion</h3>
+            <dl>
+              <dt>Finger contacts</dt>
+              <dd id="contactCount"></dd>
+              <dt>Tool to target</dt>
+              <dd id="targetError"></dd>
+              <dt>Nearest limit</dt>
+              <dd id="limit"></dd>
+              <dt>Tool travel</dt>
+              <dd id="travel"></dd>
+              <dt>Simulation rate</dt>
+              <dd id="rate"></dd>
+            </dl>
+          </div>
+          <div class="torque">
+            <h3>Actuator torque <small>N·m</small></h3>
+            <div id="torqueBars"></div>
+          </div>
+        </section>
+      </section>
+      <section class="console" aria-label="Robot controls">
+        <div class="commandtop">
+          <h2>Arm controls</h2>
+          <span id="status" role="status">Loading</span>
+        </div>
+        <div id="liveControls">
+          <nav class="tabs" aria-label="Control mode">
+            <button data-mode="tool" aria-pressed="true"><i data-icon="Move3d"></i>Tool</button>
+            <button data-mode="joints" aria-pressed="false">
+              <i data-icon="SlidersHorizontal"></i>Joints
+            </button>
+            <button data-mode="program" aria-pressed="false"><i data-icon="CodeXml"></i>Program</button>
+          </nav>
+          <fieldset id="inputs" disabled>
+            <div id="tool">
+              <div class="row">
+                <h3>Step size</h3>
+                <div class="switch">
+                  <button data-step="5" aria-pressed="false">5</button
+                  ><button data-step="20" aria-pressed="true">20</button
+                  ><button data-step="50" aria-pressed="false">50</button>
+                </div>
+                <span class="unit">mm</span>
+              </div>
+              <div class="jog">
+                <div class="pad">
+                  <button data-jog="w" aria-label="Move back, W">
+                    <i data-icon="ArrowUp"></i><kbd>W</kbd>
+                  </button>
+                  <button data-jog="a" aria-label="Move left, A">
+                    <i data-icon="ArrowLeft"></i><kbd>A</kbd>
+                  </button>
+                  <span class="hub"><i data-icon="Crosshair"></i></span>
+                  <button data-jog="d" aria-label="Move right, D">
+                    <i data-icon="ArrowRight"></i><kbd>D</kbd>
+                  </button>
+                  <button data-jog="s" aria-label="Move forward, S">
+                    <i data-icon="ArrowDown"></i><kbd>S</kbd>
+                  </button>
+                </div>
+                <div class="vertical">
+                  <button data-jog="r"><i data-icon="ChevronsUp"></i>Raise <kbd>R</kbd></button>
+                  <button data-jog="f"><i data-icon="ChevronsDown"></i>Lower <kbd>F</kbd></button>
+                </div>
+              </div>
+              <div class="yaw">
+                <button data-jog="q" aria-label="Turn left 10 degrees">
+                  <i data-icon="RotateCcw"></i><kbd>Q</kbd></button
+                ><span>Yaw <output id="yaw">0°</output></span
+                ><button data-jog="e" aria-label="Turn right 10 degrees">
+                  <i data-icon="RotateCw"></i><kbd>E</kbd>
+                </button>
+              </div>
+              <details id="exact">
+                <summary aria-label="Move to coordinates">
+                  <span>Move to coordinates</span><b>XYZ</b><i data-icon="ChevronDown"></i>
+                </summary>
+                <form id="pose">
+                  <div class="fields">
+                    <label
+                      >X<input name="x" type="number" required min="-320" max="320" value="-65"
+                    /></label>
+                    <label
+                      >Y<input name="y" type="number" required min="-180" max="220" value="20"
+                    /></label>
+                    <label
+                      >Z<input name="z" type="number" required min="10" max="330" value="175"
+                    /></label>
+                    <label
+                      >Yaw °<input name="yaw" type="number" required min="-90" max="90" value="0"
+                    /></label>
+                  </div>
+                  <button class="primary" type="submit">Move arm</button>
+                </form>
+              </details>
+            </div>
+            <div id="joints" hidden>
+              <div class="row">
+                <h3>Step size</h3>
+                <div class="switch">
+                  <button data-deg="1" aria-pressed="false">1°</button
+                  ><button data-deg="3" aria-pressed="true">3°</button
+                  ><button data-deg="10" aria-pressed="false">10°</button>
+                </div>
+              </div>
+              <div id="jointKeys"></div>
+            </div>
+            <div id="program" hidden>
+              <label for="script">Motion program</label>
+              <textarea
+                spellcheck="false"
+                id="script"
+                placeholder="MOVE -50 0 170&#10;GRIP 60&#10;WAIT 400"
+                maxlength="2048"
+              ></textarea>
+              <div class="row">
+                <button id="insert">Insert pose</button
+                ><button id="runCode" class="primary"><i data-icon="Play"></i>Run</button>
+              </div>
+              <button id="syntax">Command reference<i data-icon="ArrowUpRight"></i></button>
+            </div>
+            <div class="gripper">
+              <h3>Gripper</h3>
+              <div class="gripbuttons">
+                <button id="open"><i data-icon="UnfoldHorizontal"></i>Open <kbd>O</kbd></button
+                ><button id="close" class="primary">
+                  <i data-icon="FoldHorizontal"></i>Close <kbd>P</kbd>
+                </button>
+              </div>
+            </div>
+          </fieldset>
+          <div id="hint" role="status">Tap to step. Hold to move. Release to brake.</div>
+          <div class="actions">
+            <button id="reset"><i data-icon="RefreshCw"></i>New run</button>
+            <button id="stop" disabled><i data-icon="Octagon"></i>Stop</button>
+            <button id="end" disabled>End &amp; save</button>
+          </div>
+        </div>
+        <div id="outcome" role="status" aria-live="polite" hidden></div>
+        <div id="replay" hidden>
+          <h3>Replay</h3>
+          <p id="replayInfo"></p>
+          <input type="range" aria-label="Replay time" id="scrub" min="0" max="10" value="0" />
+          <div class="row">
+            <button id="playback" class="primary">Play</button><output id="clipTime"></output>
+          </div>
+          <p id="clipCommand"></p>
+          <div id="events"></div>
+          <div id="metrics"></div>
+          <button id="saveRecovered" hidden>Download corrected run</button>
+          <button id="movie"><i data-icon="Video"></i>Save video</button>
+          <button id="exitReplay">Back to arena</button>
+        </div>
+      </section>
+    </main>
+    <footer>
+      <span><i data-icon="Gamepad2"></i><span id="gameName">Robo Grab</span></span
+      ><button id="layout">Layout 1</button><span class="grow"></span
+      ><span id="recording" hidden>Recording</span><span class="hw">Franka Panda</span
+      ><span class="hw">MuJoCo</span><span id="backend">Graphics</span>
+    </footer>
+    <div id="alert" role="alert" hidden></div>
+    <dialog id="modal">
+      <div class="dialogtop">
+        <h2 id="dialogTitle"></h2>
+        <button id="dismiss" aria-label="Close dialog"><i data-icon="X"></i></button>
+      </div>
+      <div id="dialogContent"></div>
+    </dialog>
+    <noscript>This simulator needs JavaScript and WebGPU or WebGL 2.</noscript>
+    <script type="module" src="./src/app.ts"></script>
+  </body>
+</html>

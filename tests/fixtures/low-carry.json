@@ -1,0 +1,17 @@
+{
+  "schema": "arcade/1.0.0",
+  "seed": 1,
+  "ticks": 3055,
+  "commands": [
+    { "tick": 0, "command": { "op": "move", "xyz": [-120, 0, 160], "yaw": 0 } },
+    { "tick": 290, "command": { "op": "move", "xyz": [-120, 0, 68], "yaw": 0 } },
+    { "tick": 650, "command": { "op": "grip", "mm": 28 } },
+    { "tick": 855, "command": { "op": "move", "xyz": [-120, 0, 91], "yaw": 0 } },
+    { "tick": 1080, "command": { "op": "move", "xyz": [200, 0, 91], "yaw": 0 } },
+    { "tick": 1950, "command": { "op": "grip", "mm": 80 } },
+    { "tick": 2155, "command": { "op": "wait", "ms": 1800 } }
+  ],
+  "status": "ended",
+  "score": 0,
+  "elapsedMs": 6110
+}

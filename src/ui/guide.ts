@@ -1,0 +1,59 @@
+import { dialog } from './dom'
+import { gameInfo, type Stage } from '../core/stages'
+export function guide(code = false, stage: Stage = 'grab') {
+  dialog(
+    'How to play',
+    `
+ <p><strong>${gameInfo[stage].title}</strong> · ${gameInfo[stage].tip}</p>
+ <details ${code ? '' : 'open'}><summary>First run</summary>
+ ${
+   stage === 'bell'
+     ? '<p>The fingers start above the bell. Hold Lower, let go when the red cap turns green, then hold Raise until both fingers are clear. Use the side view if you lose sight of the button.</p>'
+     : stage === 'sleigh'
+       ? '<p>Use Top to line up the fingers around a gift. Lower the tool near the middle of the box, close, then lift high enough to clear the side rails. Release over empty space and raise before crossing back.</p>'
+       : `<ol>
+ <li>Free shows the cabinet and its illuminated task sign. Switch to Front for a closer view or Top to line up the jaws. Click a visible surface to measure it. A point on the fur is on the outside of the toy.</li>
+ <li>Move above the toy with the jaws open. Inspect from another view before lowering. Keep the fingers on opposite sides.</li>
+ <li>Close and check both finger forces. Lift in a small step. If Mochi slips, open the jaws, raise the arm and try a different angle or height.</li>
+ <li>Move over the ${stage === 'express' ? 'open car' : stage === 'chimney' ? 'chimney' : 'chute'}, open the jaws and lift clear. If Mochi rests on the rim, guide him farther in. The game stops and saves your points automatically.</li>
+ </ol>`
+ }
+ <p>Choose Scenes to switch games. All six are open. Pick Today’s challenge to face the same layout as other players.</p>
+ </details>
+ <details><summary>Instructions for Skydive</summary>
+ <p>Use the same controls as a human. Inspect the camera and tool readouts after each motion. The arm accepts a new command when its status reads Ready or Live. Tap a key for one step or hold for continuous motion. Release to brake. Use Stop to cancel a sequence.</p>
+ <p>Use Tool for small corrections. Use point fills the coordinate form and leaves the final decision to you. Check the height before pressing Move arm. Program accepts short sequences. Never assume the last target was reached. Watch for blocked motion, a gap smaller than expected or a lost finger force.</p>
+ <p>The clock starts on the first command. The simulator keeps moving while you think. Pause freezes local practice. The wall clock includes pauses.</p>
+ </details>
+ <details><summary>Keys and coordinates</summary>
+ <p>In Front or Top, X increases to the right, Y toward the back, and Z upward from the deck. The origin is the center mark at X 0. Positions are in millimetres and rotations in degrees. The tool point sits between the fingertip pads.</p>
+ <p>Tool mode uses W A S D to move back, left, forward and right. R raises and F lowers. Q and E change yaw by 10°. Choose 5, 20 or 50 mm per step. Direction keys preserve wrist tilt when switching from Joints. A coordinate move or MOVE instruction points the tool down.</p>
+ <p>Joints mode uses Q W E R T Y U to decrease joints 1 through 7 and A S D F G H J to increase them. Joints can tilt the tool and reach outside the Cartesian controls.</p>
+ <p>O opens and P closes. Escape stops motion. Tap a direction for one step. Hold to keep moving. Combine keys for diagonals and release to brake. Smaller steps also move more slowly. Leaving the page or losing focus stops a held direction. Shortcuts ignore typing in fields. Click the mode to restore focus.</p>
+ </details>
+ <details id="commands" ${code ? 'open' : ''}><summary>Motion program reference</summary>
+ <p>One command per line. Up to 32 commands. Lines beginning with # are comments. Each move retains the previous gripper target.</p>
+ <code>MOVE x y z [yaw]\nGRIP opening\nJOINT number degrees\nWAIT milliseconds</code>
+ <p>MOVE uses absolute coordinates. X −320 to 320, Y −180 to 220, Z 10 to 330. Yaw −90 to 90, default 0. The arm may be unable to reach points within these bounds. GRIP takes 0 to 80 mm. JOINT uses a relative change of −30° to 30°. WAIT takes 10 to 5000 ms.</p>
+ <p>Example for exploring the controls</p>
+ <code>MOVE -50 0 170\nGRIP 60\nWAIT 400\nGRIP 80</code>
+ <p>Only these four motion instructions are allowed. Program execution stops on an unreachable point. Contact can block a motion even when the requested pose is reachable.</p></details>
+ <details><summary>Cameras, guides and sensors</summary>
+ <p>In Free, drag to orbit. Select Pan, hold Shift or use the right mouse button to drag the view sideways. Scroll, pinch or use the plus and minus buttons to zoom. Two fingers also pan. The curved arrow resets the camera. Tap a fixed view to switch back. Camera changes never move the arm or change your score.</p>
+ <p>Inset adds a second view from the wrist. Click the small window to swap it with the front view. Guides shows the tool center, its projection onto the deck and the last requested position in yellow. The arrows illustrate the jaws’ closing axes, with length proportional to measured force.</p>
+ <p>Sensors maps normal loads into 4 × 4 cells on each pad. The numbers show force in newtons. Contact on the rest of the finger counts toward the total without lighting a cell. Look for uneven contact while closing. The nearest limit shows how much farther the closest joint can turn toward its stop.</p>
+ <p>Tool to target measures distance from the last Cartesian goal. A large gap after movement may indicate a collision. Simulation rate is measured during live operation. Torque bars are scaled to each actuator limit.</p>
+ </details>
+ <details><summary>Scoring and replay</summary>
+ <p>Choose New run and Today’s layout for the daily challenge. It changes at midnight UTC. After a run, Copy layout link starts a friend at the same position. The link never includes your score or commands.</p>
+ <p>Each local run allows 180 seconds of simulation or 500 commands. Winning earns up to 1,000 points. The penalty is 2 points per simulated second, 1 per 20 mm of tool travel and 5 per newton-second above 5 N on the more heavily loaded finger. Unfinished runs score zero.</p>
+ <p>On supported desktop devices WebGPU adds contact shading and portrait focus. The matte deck keeps the tool shadow visible without mirror images. The footer identifies the active graphics API. Video export uses the selected camera. On capable WebGPU browsers clips up to 40 seconds can export at 1600 × 1000 and 50 fps. Longer runs use a smaller video to limit memory.</p>
+ <p>Mochi landing in the chute plays a soft chime. After a stable delivery you get a prize ticket with your points. Mute sound also silences new video exports. The reduced motion setting on your device replaces the fireworks and counter with a still ticket.</p>
+ <p>The latest 20 completed takes are stored in this browser when storage is available. My runs reconstructs a take using the versioned commands, layout and physics. When you watch an older zero-point run, the game checks for missed deliveries. Download corrected run saves a new copy if one is found. The original stays intact. Export a run to keep it or share it. Recordings exclude your desktop, camera, microphone and prompts.</p>
+ </details>
+ <details><summary>What is simulated?</summary>
+ <p>A seven-joint Panda model and a compliant plush with articulated head, cheeks, ears and tail. The WebGPU renderer adds spring-driven dents under the fingers. Only MuJoCo contacts affect grasping and the score. No magnetic attachment or scripted grasp. Forces are simulated normal loads on the fingers. Local results are practice scores.</p>
+ </details>`,
+  )
+  if (code) document.getElementById('commands')?.scrollIntoView({ block: 'center' })
+}

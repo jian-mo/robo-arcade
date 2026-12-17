@@ -1,0 +1,71 @@
+# Robo Arcade
+
+**Can you beat a bot with the same robot arm?** It’s Christmas Eve in Santa’s workshop. Ring the bell, rescue Mochi and get the gifts out the door. Anyone can play with a keyboard, a mouse or a phone. The robot, contacts, scoring and instant replay run in the browser.
+
+[Play Robo Grab](https://robo-grab.vercel.app/) · [Start the story](https://robo-grab.vercel.app/?stage=bell&layout=1) · [Today's layout](https://robo-grab.vercel.app/?daily=1) · [Beat the workshop bot](https://robo-grab.vercel.app/?layout=1&rival=house)
+
+![Santa’s workshop, from First Bell to Santa’s Sleigh](src/assets/levels.webp)
+
+## Your first minute
+
+Choose **Scenes → First Bell**. Hold **F** until the red bell lights up. Release, then hold **R** to lift clear. The first motion starts both the clock and the recording. Try the next scene or choose any game from the map.
+
+| Play a scene | Your challenge |
+| --- | --- |
+| [First Bell](https://robo-grab.vercel.app/?stage=bell&layout=1) | Press the spring-loaded bell and let it bounce back. |
+| [Robo Grab](https://robo-grab.vercel.app/?layout=1) | Deliver Mochi through the prize chute. |
+| [Candy Crossing](https://robo-grab.vercel.app/?stage=crossing&layout=1) | Carry him over the striped fence. |
+| [Chimney Drop](https://robo-grab.vercel.app/?stage=chimney&layout=1) | Drop him through a raised, narrow opening. |
+| [Midnight Express](https://robo-grab.vercel.app/?stage=express&layout=1) | Time a release into a moving train. |
+| [Santa’s Sleigh](https://robo-grab.vercel.app/?stage=sleigh&layout=1) | Pack two gifts of different weights and keep both aboard. |
+
+- **Tool** — WASD moves across the table. R and F raise and lower. Q and E turn. O opens the fingers and P closes them. Tap to step or hold to move continuously. Escape stops motion.
+- **View** — drag to orbit in Free. Shift-drag to pan, scroll to zoom or pinch on a phone. Switch to Top for alignment or Wrist to check clearance. Click a surface to measure the visible point.
+- **Joints** — Q W E R T Y U decrease joints 1–7. A S D F G H J increase them.
+- **Program** — write up to 32 lines using `MOVE`, `GRIP`, `JOINT` and `WAIT`. Open **How to play** for units, bounds, examples and instructions for computer-use agents.
+- **Replay** — choose **My runs** to watch, change camera, download a JSON recording or save a video where supported. The last 20 takes stay on this device when browser storage is available.
+
+## A fair challenge
+
+Open the trophy to watch another run or try the same layout. The workshop bot is a fixed, published program for layout 1. The built-in reference makes no claim to be Skydive or any other AI. A winning run can stay private. Select **Post score** to share a nickname, pilot category, score and replay.
+
+Each public score must survive a fresh MuJoCo simulation. Human, AI and Open are self-declared. The referee can validate motions and outcomes. It cannot prove who drove the robot or which information they used. Read the [rules and limitations](ARENA.md) before comparing players or agents.
+
+## Design the next game
+
+[Pitch a scene](https://github.com/jian-mo/robo-arcade/issues/new?template=scene.yml) · [Vote with 👍](https://github.com/jian-mo/robo-arcade/issues?q=is%3Aissue%20is%3Aopen%20label%3Ascene%20sort%3Areactions-%2B1-desc) · [Share a playtest](https://github.com/jian-mo/robo-arcade/issues/new?template=playtest.yml) · [Report a physics problem](https://github.com/jian-mo/robo-arcade/issues/new?template=physics.yml)
+
+A sketch, a goal and one funny way it could go wrong are enough. The [contributor guide](CONTRIBUTING.md) covers playtesting, scene design, review and release.
+
+## Run your own arcade
+
+Use Node 22.12 or newer and npm. Assets, physics and fonts are bundled locally. No account, cloud GPU or secret is required to play.
+
+```sh
+git clone https://github.com/jian-mo/robo-arcade.git
+cd robo-arcade
+npm ci --ignore-scripts
+npm run dev
+```
+
+Open the loopback URL printed by Vite. The local development board uses memory and clears when the process ends.
+
+| Command | Result |
+| --- | --- |
+| `npm run build:static` | Practice version for any static HTTPS host, with the public board disabled. Upload the contents of `dist/`. |
+| `npm run offline` | A single file, `.cache/Robo-Grab.html`, that opens without a server. |
+| `npm run build` | Type checks, notices and a web client for a same-origin leaderboard. |
+| `npm run preview` | Preview the most recent build on loopback. |
+| `npm run check-run -- examples/Delivery.json` | Resimulate a saved run and verify the outcome. |
+| `npm run judge -- 1,4217 examples/Delivery.json` | Evaluate a fixed schedule, counting the missing layout as zero. |
+| `npm run stress` | Exercise the classic grasp on 100 known layouts. |
+| `npm run workshop -- 10` | Run the multi-scene fixture checks. |
+| `npm run verify` | Formatting, unit tests, builds, size budgets and browser tests. |
+
+Install Chromium with `npx playwright install chromium` before browser tests. Set `SYSTEM_CHROME=1` for installed Chrome and `REQUIRE_WEBGPU=1` to require hardware WebGPU in the graphics test. Force WebGL 2 with `?renderer=webgl`. Touch layouts also work in portrait. A landscape screen gives the arm more room.
+
+Serve WebAssembly as `application/wasm` and keep relative paths intact. Static hosting supports subdirectories. See [architecture](ARCHITECTURE.md), [validation](VALIDATION.md), [art and asset sources](ART.md) and [security](SECURITY.md).
+
+## License
+
+Original project code is licensed under [Apache-2.0](LICENSE). Third-party models, fonts, icons and libraries retain their own licenses. Keep the [notices](public/NOTICES.txt) with the game. See [NOTICE](NOTICE) for attribution and modifications.

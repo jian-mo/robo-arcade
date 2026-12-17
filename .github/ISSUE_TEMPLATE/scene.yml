@@ -1,0 +1,48 @@
+name: Pitch a scene
+description: Suggest a new robot game. A sketch or a few sentences are enough.
+title: "[Scene] "
+labels: ["scene"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Anyone can pitch. Look through [existing ideas](https://github.com/jian-mo/robo-arcade/issues?q=is%3Aissue%20is%3Aopen%20label%3Ascene) and give a thumbs up to the ones you would play.
+  - type: input
+    id: goal
+    attributes:
+      label: What should the player do?
+      placeholder: Stack three snowballs on the marked spot before the bell rings.
+    validations:
+      required: true
+  - type: dropdown
+    id: skill
+    attributes:
+      label: What makes it interesting?
+      options:
+        - First-time arm control
+        - Picking and placing
+        - Precision or force control
+        - Timing or a moving target
+        - Planning or recovery
+        - Something else
+    validations:
+      required: true
+  - type: textarea
+    id: start
+    attributes:
+      label: What appears on the table?
+      description: Describe the objects. Add a sketch you made if you like.
+    validations:
+      required: true
+  - type: textarea
+    id: success
+    attributes:
+      label: How can the referee tell you won?
+      placeholder: All three snowballs are touching in order, above the mark, with the hand clear for one second.
+    validations:
+      required: true
+  - type: textarea
+    id: failure
+    attributes:
+      label: What would be a funny miss or a sneaky shortcut?
+      description: Explain what an agent or a clever human might try.

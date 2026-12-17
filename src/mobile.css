@@ -1,0 +1,906 @@
+/* One set of commands in every layout. The touch layout keeps the camera,
+ * motion pad, grip and brake visible without scrolling the page. */
+#camToggle,
+#exact summary b {
+  display: none;
+}
+@media (max-width: 950px), (max-width: 1200px) and (max-height: 540px) {
+  body {
+    --gap: 5px;
+    --edge: 8px;
+    --bar: 44px;
+    --tabs: 38px;
+    --step: 38px;
+    --actions: 38px;
+    --hint: 22px;
+    --deck: clamp(324px, 46dvh, 410px);
+    --foot: 28px;
+    padding: env(safe-area-inset-top, 0px) max(6px, env(safe-area-inset-right))
+      max(5px, env(safe-area-inset-bottom)) max(6px, env(safe-area-inset-left));
+    height: 100vh;
+    height: 100dvh;
+    overflow: hidden;
+    overscroll-behavior: none;
+    display: grid;
+    grid-template-rows: var(--bar) minmax(0, 1fr) var(--foot);
+    grid-template-columns: minmax(0, 1fr);
+    -webkit-text-size-adjust: 100%;
+  }
+  body:not(.expanded) main {
+    min-height: 0;
+    display: grid;
+    grid-template-rows: minmax(0, 1fr) var(--deck);
+    grid-template-columns: minmax(0, 1fr);
+    gap: 6px;
+  }
+  .mast {
+    height: 100%;
+    min-width: 0;
+    gap: 0;
+  }
+  .brand {
+    gap: 4px;
+    font-size: 20px;
+    white-space: nowrap;
+  }
+  .brand img {
+    width: 29px;
+    height: 29px;
+  }
+  .brandaside {
+    display: none;
+  }
+  .right {
+    gap: 2px;
+  }
+  .right button,
+  .right #sound,
+  .right button:not(.icon) {
+    padding: 3px 6px;
+    min-width: 34px;
+    min-height: 34px;
+    gap: 4px;
+    font-size: 13px;
+  }
+  .right button:not(.icon) svg {
+    display: inline;
+    width: 16px;
+    height: 16px;
+  }
+  .right .icon {
+    border: 0;
+    width: 34px;
+    height: 34px;
+  }
+  .right #runs span {
+    display: none;
+  }
+  body:has(#recording:not([hidden])) .brand:after {
+    content: '';
+    display: inline-block;
+    background: #ff7784;
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    margin-left: 4px;
+  }
+  .play,
+  .console {
+    border-radius: 14px;
+    min-height: 0;
+  }
+  .play {
+    grid-template-rows: auto minmax(0, 1fr) auto;
+    position: relative;
+  }
+  .mission {
+    padding: 2px 8px;
+    gap: 4px;
+    min-height: 38px;
+  }
+  .mission > div {
+    gap: 3px;
+  }
+  .mission > div:first-child svg,
+  .time > svg {
+    display: none;
+  }
+  .mission h1 {
+    font-size: clamp(13px, 3.6vw, 17px);
+    line-height: 1.1;
+  }
+  .time {
+    font-size: 15px;
+    gap: 4px !important;
+  }
+  .time button {
+    width: 32px;
+    min-height: 32px;
+    padding: 2px;
+  }
+  .telemetry {
+    grid-template-columns: 1.42fr 0.74fr 1fr auto;
+    min-height: 44px;
+    padding: 4px 4px 4px 0;
+  }
+  .telemetry > div {
+    gap: 2px;
+    padding: 0 6px;
+  }
+  .telemetry span,
+  .telemetry b,
+  .telemetry small {
+    font-size: 11px;
+  }
+  .telemetry output {
+    font-size: 12px;
+  }
+  .telemetry .coords,
+  .pressures > div {
+    gap: 6px;
+  }
+  #sensors {
+    width: 34px;
+    min-height: 34px;
+    padding: 3px;
+  }
+  #sensors span {
+    display: none;
+  }
+  #instruments {
+    position: absolute;
+    inset: 0 0 44px;
+    background: #0a322e;
+    z-index: 4;
+    overflow: auto;
+    overscroll-behavior: contain;
+    grid-template-columns: auto 1fr;
+    padding: 10px;
+    gap: 8px;
+  }
+  #instruments .torque {
+    grid-column: 1/-1;
+  }
+  #camToggle {
+    display: inline-flex;
+    top: 6px;
+    left: 6px;
+    right: auto;
+    height: 34px;
+    min-height: 34px;
+    width: auto;
+    padding: 4px 9px;
+    font-size: 13px;
+    gap: 3px;
+  }
+  #camToggle svg {
+    width: 15px;
+  }
+  #camToggle[aria-expanded='true'] svg {
+    transform: rotate(180deg);
+  }
+  #stage:not(.picking) .cams {
+    display: none;
+  }
+  #stage.picking .cams {
+    z-index: 3;
+    left: 6px;
+    top: 44px;
+    padding: 3px;
+  }
+  #stage.picking #freeTools {
+    top: 86px;
+  }
+  #stage.picking .cams button {
+    min-height: 33px;
+    font-size: 13px;
+    padding-inline: clamp(5px, 1.6vw, 10px);
+  }
+  #expand {
+    top: 6px;
+    right: 6px;
+    width: 34px;
+    height: 34px;
+    min-height: 34px;
+  }
+  .overlays {
+    top: 6px;
+    right: 45px;
+    flex-direction: row;
+    gap: 5px;
+  }
+  .overlays button,
+  .overlays button:enabled:hover {
+    width: 34px;
+    height: 34px;
+    min-height: 34px;
+    padding: 4px;
+  }
+  .overlays button span {
+    display: none;
+  }
+  .measure {
+    bottom: 5px;
+    left: 6px;
+    font-size: 12px;
+    min-height: 27px;
+    padding: 2px 7px;
+    gap: 5px;
+  }
+  #stage:has(#scene[data-drag]) .measure {
+    bottom: 4px;
+  }
+  #stage.picking .measure {
+    display: none;
+  }
+  #stage:has(#mini:not([hidden])) .measure {
+    font-size: 11px;
+    max-width: 55%;
+    gap: 2px;
+  }
+  .console {
+    position: relative;
+    display: block;
+    overflow: auto;
+    overscroll-behavior: contain;
+    padding: var(--edge);
+  }
+  .console:has(#liveControls:not([hidden])) {
+    overflow: hidden;
+  }
+  .commandtop {
+    position: absolute;
+    top: var(--edge);
+    right: var(--edge);
+    height: var(--tabs);
+    width: 72px;
+    justify-content: center;
+  }
+  .commandtop h2 {
+    display: none;
+  }
+  #status {
+    font-size: 12px;
+    gap: 4px;
+  }
+  #status::before {
+    width: 6px;
+    height: 6px;
+  }
+  #liveControls {
+    height: 100%;
+    display: grid;
+    grid-template-rows: var(--tabs) minmax(0, 1fr) var(--hint) var(--actions);
+    gap: var(--gap);
+    min-height: 0;
+  }
+  .tabs {
+    margin: 0 74px 0 0;
+    padding: 2px;
+    min-width: 0;
+    gap: 0;
+  }
+  .tabs button {
+    min-height: 0;
+    height: 100%;
+    padding: 0 3px;
+    font-size: 14px;
+    gap: 4px;
+  }
+  .tabs svg {
+    display: none;
+  }
+  #inputs {
+    position: relative;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr) minmax(38px, 0.2fr);
+    gap: var(--gap);
+    min-height: 0;
+  }
+  #inputs:has(#tool:not([hidden])) {
+    grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
+    grid-template-rows: var(--step) repeat(4, minmax(0, 1fr));
+    column-gap: 10px;
+    row-gap: var(--gap);
+  }
+  #tool,
+  .jog {
+    display: contents;
+  }
+  #tool > .row {
+    grid-column: 1;
+    grid-row: 1;
+    gap: 5px;
+  }
+  #tool h3,
+  .gripper h3,
+  kbd {
+    display: none;
+  }
+  .switch {
+    height: 100%;
+    flex: 1;
+    padding: 2px;
+  }
+  .switch button {
+    min-width: 0;
+    height: 100%;
+    min-height: 0;
+    padding: 2px;
+    font-size: 14px;
+  }
+  .unit {
+    font-size: 13px;
+  }
+  .pad {
+    grid-column: 1;
+    grid-row: 2 / 5;
+    grid-template-rows: repeat(3, minmax(0, 1fr));
+    gap: var(--gap);
+    min-height: 0;
+  }
+  .pad button svg {
+    width: 25px;
+    height: 25px;
+  }
+  .pad .hub svg {
+    width: 22px;
+    height: 22px;
+  }
+  .vertical {
+    grid-column: 2;
+    grid-row: 2 / 4;
+    grid-template-rows: 1fr 1fr;
+    height: 100%;
+    gap: var(--gap);
+    min-height: 0;
+  }
+  .vertical button,
+  .gripbuttons button {
+    height: 100%;
+    min-height: 0;
+    gap: 6px;
+    padding: 0 4px;
+    justify-content: center;
+    font-size: 15px;
+  }
+  .vertical svg,
+  .gripbuttons svg {
+    width: 20px;
+    height: 20px;
+  }
+  .yaw {
+    grid-column: 1;
+    grid-row: 5;
+    font-size: 12px;
+    gap: 2px;
+  }
+  .yaw button {
+    height: 100%;
+    min-height: 0;
+    width: 28%;
+    padding: 1px;
+  }
+  .yaw span {
+    text-align: center;
+    line-height: 1.18;
+  }
+  .yaw output {
+    margin: 0;
+  }
+  .gripper {
+    margin: 0;
+    padding: 0;
+    border: 0;
+    min-height: 0;
+  }
+  .gripbuttons {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: var(--gap);
+    height: 100%;
+    margin: 0;
+  }
+  #inputs:has(#tool:not([hidden])) .gripper {
+    grid-column: 2;
+    grid-row: 4/6;
+  }
+  #inputs:has(#tool:not([hidden])) .gripbuttons {
+    grid-template-columns: 1fr;
+    grid-template-rows: repeat(2, minmax(0, 1fr));
+  }
+  #exact {
+    grid-row: 1;
+    grid-column: 2;
+    border: none;
+    margin: 0;
+  }
+  #exact summary {
+    height: 100%;
+    background: #f1ecdf;
+    border-radius: 9px;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    padding: 0;
+  }
+  #exact summary span {
+    display: none;
+  }
+  #exact summary b {
+    display: block;
+    font-size: 14px;
+  }
+  #exact[open] summary {
+    background: var(--ink);
+    color: var(--paper);
+  }
+  #exact[open] #pose {
+    position: absolute;
+    inset: calc(var(--step) + var(--gap)) 0 0;
+    z-index: 2;
+    overflow: auto;
+    padding: 5px;
+    background: var(--milk);
+  }
+  #tool:has(#exact[open]) :is(.pad, .vertical, .yaw),
+  #inputs:has(#tool:not([hidden]) #exact[open]) .gripper {
+    visibility: hidden;
+  }
+  .fields input,
+  dialog input,
+  #script {
+    font-size: 16px;
+    padding: 6px 4px;
+  }
+  #pose button {
+    min-height: 42px;
+    margin: 8px 0 0;
+  }
+  #joints {
+    display: flex;
+    flex-direction: column;
+    gap: var(--gap);
+    min-height: 0;
+    overflow: auto;
+  }
+  #joints > .row {
+    height: var(--step);
+    flex-shrink: 0;
+  }
+  #jointKeys {
+    margin: 0;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    grid-template-rows: repeat(4, minmax(35px, 1fr));
+    gap: var(--gap) 12px;
+    flex: 1;
+  }
+  .keyrow {
+    grid-template-columns: 1fr minmax(44px, 1.4fr) 1fr;
+    gap: 2px;
+  }
+  .keyrow button {
+    height: 100%;
+    min-height: 34px;
+    gap: 0;
+    padding: 0;
+    font-size: 0;
+  }
+  .keyrow span {
+    flex-direction: column;
+    gap: 0;
+    font-size: 12px;
+    line-height: 1.2;
+  }
+  #program {
+    display: grid;
+    grid-template-rows: minmax(64px, 1fr) 38px;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: var(--gap);
+    min-height: 0;
+    overflow: auto;
+  }
+  #program label {
+    position: absolute;
+    clip-path: inset(50%);
+    pointer-events: none;
+  }
+  #script {
+    grid-row: 1;
+    grid-column: 1/-1;
+    min-height: 0;
+    height: 100%;
+    resize: none;
+    line-height: 1.32;
+    margin: 0;
+  }
+  #program .row {
+    grid-row: 2;
+    gap: 5px;
+  }
+  #program button:not(#syntax) {
+    font-size: 13px;
+    min-height: 36px;
+    flex: auto;
+    padding: 4px 8px;
+  }
+  #syntax {
+    grid-row: 2;
+    grid-column: 2;
+    font-size: 12px;
+    min-height: 0;
+    height: 100%;
+    margin: 0;
+    white-space: normal;
+    padding: 0;
+  }
+  #syntax svg {
+    display: none;
+  }
+  #hint {
+    min-height: 0;
+    padding: 0;
+    font-size: 12px;
+    line-height: 1.1;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+    display: block;
+    align-self: center;
+  }
+  .actions {
+    padding: 0;
+    gap: 3px;
+  }
+  .actions button {
+    font-size: 13px;
+    min-height: 0;
+    height: 100%;
+    padding: 2px 6px;
+  }
+  #outcome,
+  #replay {
+    padding: 1px 0 4px;
+    margin: 0;
+    gap: 7px;
+  }
+  #outcome img {
+    display: none;
+  }
+  #outcome strong {
+    font-size: 22px;
+    padding-right: 70px;
+    min-height: var(--tabs);
+    display: flex;
+    align-items: center;
+  }
+  #outcome p,
+  #replay p {
+    font-size: 13px;
+  }
+  #outcome button,
+  #replay button {
+    min-height: 38px;
+    height: auto;
+  }
+  #outcome .results,
+  #replay .results {
+    gap: 3px;
+    margin: 0;
+    font-size: 13px;
+  }
+  #replay h3 {
+    height: var(--tabs);
+    display: flex;
+    align-items: center;
+  }
+  #events button {
+    font-size: 12px;
+    padding: 4px;
+  }
+  .actions svg {
+    width: 15px;
+  }
+  footer {
+    gap: 5px;
+    font-size: 12px;
+    min-height: 0;
+  }
+  footer button {
+    min-height: 0;
+  }
+  footer .hw,
+  #recording {
+    display: none;
+  }
+  #alert {
+    width: max-content;
+    max-width: 90vw;
+    font-size: 14px;
+    bottom: calc(var(--deck) + 18px);
+  }
+  body.expanded {
+    display: block;
+    overflow: hidden;
+  }
+  body.expanded main,
+  body.expanded .play {
+    width: 100%;
+    height: 100%;
+    min-height: 0;
+  }
+  button,
+  summary {
+    -webkit-touch-callout: none;
+    -webkit-user-select: none;
+  }
+  [data-jog],
+  .keyrow button {
+    touch-action: none;
+  }
+  dialog {
+    max-height: 90dvh;
+  }
+}
+@media (max-width: 455px) {
+  .right button:not(.icon) svg {
+    display: none;
+  }
+  .right #runs span {
+    display: block;
+  }
+  .right button:not(.icon) {
+    font-size: 12px;
+  }
+  #instruments {
+    grid-template-columns: 1fr;
+  }
+  .brand {
+    font-size: 18px;
+  }
+}
+@media (max-width: 372px) {
+  .right #runs span {
+    display: none;
+  }
+  .right #runs:not(.icon) svg {
+    display: block;
+  }
+  .brand {
+    font-size: 16px;
+  }
+  .brand img {
+    width: 25px;
+    height: 25px;
+  }
+  .tabs button {
+    font-size: 12px;
+  }
+  .mission h1 {
+    font-size: 13px;
+  }
+  .telemetry > div {
+    padding: 0 4px;
+    gap: 1px;
+  }
+  .telemetry .coords,
+  .pressures > div {
+    gap: 3px;
+  }
+  .telemetry b,
+  .telemetry span,
+  .telemetry output,
+  .telemetry small {
+    font-size: 10px;
+  }
+  .actions button {
+    padding: 1px 4px;
+    font-size: 12px;
+  }
+}
+@media (max-width: 950px) and (max-height: 735px) {
+  body {
+    --foot: 0px;
+    --deck: 318px;
+    --bar: 38px;
+    --step: 34px;
+    --tabs: 34px;
+    --edge: 6px;
+    --gap: 4px;
+    --hint: 16px;
+    --actions: 36px;
+  }
+  footer {
+    display: none;
+  }
+  .mission {
+    min-height: 34px;
+    padding-block: 0;
+  }
+  .telemetry {
+    min-height: 40px;
+    padding-block: 2px;
+  }
+}
+@media (max-width: 950px) and (max-height: 618px) {
+  body {
+    --deck: 294px;
+    --bar: 37px;
+    --hint: 0px;
+    --gap: 3px;
+    --edge: 5px;
+  }
+  #hint {
+    display: none;
+  }
+  .actions {
+    grid-row: 4;
+  }
+  #stage:has(#copyPoint[hidden]) #probe {
+    display: none;
+  }
+}
+@media (orientation: landscape) and (max-width: 950px),
+  (orientation: landscape) and (max-width: 1200px) and (max-height: 540px) {
+  body:not(.expanded) {
+    grid-template-columns: minmax(0, 1fr) clamp(250px, 36vw, 336px);
+    grid-template-rows: var(--bar) minmax(0, 1fr);
+    column-gap: 6px;
+    --foot: 0px;
+    --edge: 7px;
+    --gap: 5px;
+  }
+  body:not(.expanded) main {
+    display: contents;
+  }
+  .mast {
+    grid-row: 1;
+    grid-column: 1;
+  }
+  .play {
+    grid-row: 2;
+    grid-column: 1;
+  }
+  .console {
+    grid-row: 1/3;
+    grid-column: 2;
+    margin-top: 4px;
+  }
+  footer {
+    display: none;
+  }
+  .brand {
+    font-size: 18px;
+  }
+  .brand img {
+    width: 26px;
+    height: 26px;
+  }
+  .tabs button {
+    font-size: 13px;
+  }
+  .right #runs span {
+    display: none;
+  }
+  .right #runs:not(.icon) svg {
+    display: block;
+  }
+  .mission h1 {
+    font-size: 14px;
+  }
+  #hint {
+    display: block;
+  }
+  body:not(.expanded) {
+    --hint: 20px;
+  }
+  #stage:has(#copyPoint[hidden]) #probe {
+    display: none;
+  }
+  #alert {
+    bottom: 14px;
+  }
+  .actions button {
+    font-size: 12px;
+    padding-inline: 4px;
+  }
+  .actions svg {
+    display: none;
+  }
+  .telemetry .coords,
+  .pressures > div {
+    gap: 4px;
+  }
+  .commandtop {
+    width: 60px;
+  }
+  .tabs {
+    margin-right: 62px;
+  }
+  #status {
+    font-size: 11px;
+  }
+  .tabs button {
+    padding-inline: 1px;
+  }
+  #syntax {
+    max-width: 65px;
+  }
+  #outcome strong {
+    font-size: 19px;
+    padding-right: 55px;
+  }
+  #stage.picking .cams button {
+    padding-inline: 5px;
+  }
+}
+@media (orientation: landscape) and (max-height: 355px) and (max-width: 1200px) {
+  body:not(.expanded) {
+    --bar: 35px;
+    --edge: 5px;
+    --gap: 3px;
+    --hint: 0px;
+    --tabs: 32px;
+    --step: 32px;
+    --actions: 32px;
+  }
+  #hint {
+    display: none;
+  }
+  .actions {
+    grid-row: 4;
+  }
+  .console {
+    margin-top: 0;
+  }
+}
+@media (orientation: landscape) and (max-width: 675px) {
+  body:not(.expanded) {
+    grid-template-columns: minmax(0, 1fr) 236px;
+  }
+  .right #help span {
+    display: none;
+  }
+  .right #help:not(.icon) svg {
+    display: block;
+  }
+  .brand {
+    font-size: 16px;
+  }
+  .tabs button {
+    font-size: 12px;
+  }
+  .mission h1 {
+    font-size: 13px;
+  }
+  .telemetry > div {
+    padding-inline: 3px;
+  }
+  .telemetry b,
+  .telemetry span,
+  .telemetry output,
+  .telemetry small {
+    font-size: 10px;
+  }
+  #inputs:has(#tool:not([hidden])) {
+    column-gap: 6px;
+    grid-template-columns: 1.25fr 1fr;
+  }
+  .vertical button,
+  .gripbuttons button {
+    font-size: 13px;
+    gap: 3px;
+  }
+  .vertical button svg,
+  .gripbuttons svg {
+    width: 16px;
+  }
+  .shareRow button {
+    font-size: 12px;
+  }
+  .yaw span {
+    font-size: 11px;
+  }
+}

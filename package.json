@@ -1,0 +1,51 @@
+{
+  "name": "robo-grab",
+  "version": "1.2.0",
+  "license": "Apache-2.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22.12"
+  },
+  "scripts": {
+    "dev": "vite --host 127.0.0.1",
+    "build": "tsc --noEmit && node scripts/notices.mjs && vite build",
+    "offline": "node scripts/notices.mjs && vite build -c vite.offline.config.ts && node scripts/offline.mjs",
+    "check-run": "tsx scripts/verify.ts",
+    "judge": "tsx scripts/judge.ts",
+    "preview": "vite preview --host 127.0.0.1",
+    "test": "tsx --test tests/*.test.ts",
+    "bench": "tsx scripts/bench.ts",
+    "test:e2e": "playwright test",
+    "stress": "tsx scripts/stress.ts 100",
+    "workshop": "tsx scripts/workshop-check.ts",
+    "visibility": "tsx scripts/visibility.ts",
+    "card": "tsx scripts/social-card.ts",
+    "scene-previews": "tsx scripts/scene-previews.ts",
+    "perf": "node scripts/performance.mjs",
+    "build:static": "tsc --noEmit && node scripts/notices.mjs && vite build --mode static",
+    "stage": "node scripts/stage-vercel.mjs",
+    "toy": "tsx scripts/puppy.ts",
+    "budget": "node scripts/budget.mjs",
+    "format:check": "prettier --check src api server scripts tests e2e *.ts index.html package.json tsconfig.json",
+    "verify": "npm run format:check && npm test && npm run build && npm run offline && npm run budget && npm run test:e2e"
+  },
+  "dependencies": {
+    "@fontsource-variable/dm-sans": "^5.2.0",
+    "@fontsource-variable/nunito": "^5.2.0",
+    "@mujoco/mujoco": "4.2.0",
+    "@vercel/blob": "2.9.0",
+    "lucide": "^0.577.0",
+    "mediabunny": "1.66.8",
+    "three": "0.187.0"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.66.0",
+    "@types/node": "^22",
+    "@types/three": "0.187.0",
+    "prettier": "^3.7.0",
+    "tsx": "^4.21.0",
+    "typescript": "~5.9.3",
+    "vite": "8.4.4"
+  }
+}
