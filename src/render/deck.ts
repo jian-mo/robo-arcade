@@ -33,6 +33,17 @@ function printDeck(c: CanvasRenderingContext2D, stage: Stage) {
   c.scale(1.5, 1.5)
   const felt = c.createRadialGradient(686, 530, 24, 686, 530, 902)
   const palette = {
+    hook: ['#115545', '#093d36', '#062e2a'],
+    baskets: ['#115545', '#093d36', '#062e2a'],
+    curling: ['#115545', '#093d36', '#062e2a'],
+    slingshot: ['#115545', '#093d36', '#062e2a'],
+    balance: ['#115545', '#093d36', '#062e2a'],
+    bridge: ['#115545', '#093d36', '#062e2a'],
+    midnight: ['#115545', '#093d36', '#062e2a'],
+    musicbox: ['#115545', '#093d36', '#062e2a'],
+    finale: ['#115545', '#093d36', '#062e2a'],
+    launch: ['#104330', '#09271e', '#071c18'],
+    chimes: ['#115545', '#093d36', '#062e2a'],
     bell: ['#14746b', '#0b5b53', '#073530'],
     grab: ['#9b2534', '#83172b', '#5b1423'],
     crossing: ['#216957', '#195345', '#0c3536'],
@@ -113,6 +124,7 @@ function printDeck(c: CanvasRenderingContext2D, stage: Stage) {
   }
   c.textAlign = 'center'
   c.font = '800 24px Nunito'
+  if (stage === 'chimes') c.scale(790 / 940, 1)
   for (let i = -3; i <= 3; i++) {
     c.fillStyle = '#ffedbf'
     c.fillRect(i * 200 - 1, 404, 2.6, 17)
@@ -121,6 +133,7 @@ function printDeck(c: CanvasRenderingContext2D, stage: Stage) {
   if (solidDeck(stage)) {
     c.fillStyle = '#ffde99'
     c.font = '1000 36px Nunito'
+    if (stage === 'chimes') return
     if (stage === 'bell') {
       for (const radius of [169, 177]) {
         c.beginPath()

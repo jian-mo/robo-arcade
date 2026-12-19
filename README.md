@@ -2,30 +2,40 @@
 
 **Who gets the sleigh keys?** Santa’s retiring and plans to hire Robo-Santa. Mochi the reindeer has convinced him to hold one last contest. Humans and AI face the same ten challenges with the same robot arm. Anyone can play with a keyboard, a mouse or a phone. The robot, contacts, scoring and instant replay run in the browser.
 
-[Play Robo Grab](https://robo-grab.vercel.app/) · [Start the story](https://robo-grab.vercel.app/?stage=bell&layout=1) · [Today's layout](https://robo-grab.vercel.app/?daily=1) · [Beat the workshop bot](https://robo-grab.vercel.app/?layout=1&rival=house)
+**Christmas workshop** · [Research and replay guide](RESEARCH.md) · [Public arcade](https://robo-grab.vercel.app/)
 
-![Santa’s workshop, from First Bell to The North Star](src/assets/levels.webp)
+[Start the campaign](https://robo-grab.vercel.app/?stage=launch&layout=1) or choose **Scenes → Archive** for the previous ten scenes and the earlier version of level nine. The [archive index](ARCHIVE.md) lists permanent level IDs and source snapshots. The old `?layout=1` link still opens classic Robo Grab.
+
+![Santa’s workshop, from the Christmas launch to Santa’s Last Christmas](src/assets/levels.webp)
+
+## Practice and film
+
+Open **My runs**, watch a replay, scrub to an interesting moment and choose **Practice from here**. **Retry** repeats the same handover. **Back to replay** restores the original run. Practice stays unranked.
+
+**Save video** uses your camera. **Cinematic film** follows the action in widescreen. The [local experiment guide](LAB.md) covers matched-layout experiments, the headless API and an optional Blender Cycles workflow.
 
 ## Your first minute
 
-**The Last Bench of 2026** brings ten challenges to a toy shop counter. Watch the miniature railway and sleigh leave for the snow-covered street after scenes 7–9. Press Enter to continue immediately.
+**The Last Bench of 2026** follows Santa’s last shift at the toy shop. Watch the workshop fill in as you clear each scene. Press Enter at the score to continue.
 
-Two switches hide beyond the side rails. Raise the wrist to clear the trim before reaching across. The music note changes records and the star blows the train whistle. These are optional and award no bonus points. The clock, travel and contact penalties continue as usual.
+Start with **The Great Christmas Launch**. Hold **F** to press the red star, release it in the green band and hold **R** to lift the fingers clear. A short launch rolls back and a hard launch lands in the snow. Both let you try again. A clean launch rings the bells and brings Biscuit home on the train. The first motion starts both the clock and the recording. Try the next scene or choose any game from the map.
 
-Choose **Scenes → First Bell**. Hold **F** until the red bell lights up. Release, then hold **R** to lift clear. The first motion starts both the clock and the recording. Try the next scene or choose any game from the map.
+For a separate practice challenge, select **Scenes → The Toyshop Chime Console**. Its scores stay separate from the ten campaign scenes.
 
-| Play a scene | Your challenge |
-| --- | --- |
-| [First Bell](https://robo-grab.vercel.app/?stage=bell&layout=1) | Press the spring-loaded bell and let it bounce back. |
-| [Robo Grab](https://robo-grab.vercel.app/?layout=1) | Deliver Mochi through the prize chute. |
-| [Candy Crossing](https://robo-grab.vercel.app/?stage=crossing&layout=1) | Carry him over the striped fence. |
-| [Lost in the Pile](https://robo-grab.vercel.app/?stage=search&layout=1) | Find the antlers among 11 other toys. Only Mochi counts. |
-| [Chimney Drop](https://robo-grab.vercel.app/?stage=chimney&layout=1) | Drop him through a raised, narrow opening. |
-| [Snowball Alley](https://robo-grab.vercel.app/?stage=bowling&layout=1) | Send a glass ball down the ramp to knock down three snowmen. Keep the arm behind the line. |
-| [The Polar Railway](https://robo-grab.vercel.app/?stage=train&layout=1) | Fit the two cars in their numbered places, facing forward. |
-| [Midnight Express](https://robo-grab.vercel.app/?stage=express&layout=1) | Time a release into a moving train. |
-| [Clockwork Launch](https://robo-grab.vercel.app/?stage=wind&layout=1) | Match the tilted brass key with pitch, roll and yaw. Grip, turn 30°, open and lift. |
-| [The North Star](https://robo-grab.vercel.app/?stage=star&layout=1) | Seat the star on the tree and ring the bell to send Santa on his way. |
+Choose a scene on the map or open `?stage=ID&layout=1` with the ID below.
+
+| Scene | Goal | ID |
+| --- | --- | --- |
+| 1. The Great Christmas Launch | Catch Biscuit’s sleigh under the golden arch. | `launch` |
+| 2. Mallow’s Rescue | Bring the white bunny to the red cushion. | `hook` |
+| 3. Where’s Mochi? | Deliver the reindeer to the gold tray. | `baskets` |
+| 4. Penguin Curling | Slide the penguin onto the bullseye. | `curling` |
+| 5. Snowball Slingshot | Collapse the fort with the snowball. | `slingshot` |
+| 6. Snowball’s Seesaw | Balance the bear with the gifts. | `balance` |
+| 7. The Broken Bridge | Send the sleigh across the gap. | `bridge` |
+| 8. Midnight Express | Send both toys through the station arch. | `midnight` |
+| 9. The Antique Music Box | Wind the tilted key 45° and lift away. | `musicbox` |
+| 10. Santa’s Last Christmas | Balance the tree and wind the star 45°. | `finale` |
 
 - **Tool** — WASD moves across the table. R and F raise and lower. Arrow keys turn and pitch the wrist. Q/E also turn, I/K pitch and J/L roll. O opens the fingers and P closes them by 5 mm per tap. Hold for continuous motion. At the score, press Enter to continue or R to retry. Tap **Shift** to cycle slow, normal and fast while moving. Tool steps are 5, 20 and 50 mm. Joint steps are 1°, 3° and 10°. Shift-drag still pans the free camera. Escape stops motion.
 - **View** — drag to orbit in Free. Shift-drag to pan, scroll to zoom or pinch on a phone. Switch to Top for alignment or Wrist to check clearance. Click a surface to measure the visible point.
@@ -33,7 +43,7 @@ Choose **Scenes → First Bell**. Hold **F** until the red bell lights up. Relea
 - **Program** — write up to 32 lines using `MOVE`, `GRIP`, `JOINT` and `WAIT`. Open **How to play** for units, bounds, examples and instructions for computer-use agents.
 - **Replay** — choose **My runs** to watch, change camera, download a JSON recording or save a video where supported. The last 20 takes stay on this device when browser storage is available.
 
-Choose **Human** or **Robot** to set your suggested scoring category. Robot is for an AI operating the same controls. The lower-right wrist camera can be moved or hidden with **Inset**. Music starts off. Open **Jukebox** and pick *After the Last Customer Leaves* or *December Window Seat*. Only the selected recording loads during online play. The standalone HTML includes both recordings. Pause music to keep just game sounds in play, replays and new video exports. The sound button mutes both music and effects. Choose **Scenes → Clean view** to take away the shop backdrop and felt patterns. Compare the [decorated](https://robo-grab.vercel.app/?stage=search&layout=1&clean=0) and [clean](https://robo-grab.vercel.app/?stage=search&layout=1&clean=1) versions with the same layout.
+Choose **Human** or **Robot** to set your suggested scoring category. Robot is for an AI operating the same controls. The lower-right wrist camera can be moved or hidden with **Inset**. Music starts off. Open **Jukebox** and pick *After the Last Customer Leaves* or *December Window Seat*. Only the selected recording loads during online play. The standalone HTML includes both recordings. Pause music to keep just game sounds in play, replays and new video exports. The sound button mutes both music and effects. Choose **Scenes → Clean view** to take away the shop backdrop and felt patterns. Compare `?stage=baskets&layout=1&clean=0` and `?stage=baskets&layout=1&clean=1` for the same layout.
 
 ## A fair challenge
 
@@ -73,7 +83,7 @@ Open the loopback URL printed by Vite. The local development board uses memory a
 | `npm run check-run -- examples/Delivery.json` | Resimulate a saved run and verify the outcome. |
 | `npm run judge -- 1,4217 examples/Delivery.json` | Evaluate a fixed schedule, counting the missing layout as zero. |
 | `npm run stress` | Exercise the classic grasp on 100 known layouts. |
-| `npm run workshop -- 10` | Run the multi-scene fixture checks. |
+| `npm run workshop -- 1` | Check all ten reference solutions. More layouts test fixed-command sensitivity. |
 | `npm run verify` | Formatting, unit tests, builds, size budgets and browser tests. |
 
 Install Chromium with `npx playwright install chromium` before browser tests. Set `SYSTEM_CHROME=1` for installed Chrome and `REQUIRE_WEBGPU=1` to require hardware WebGPU in the graphics test. Force WebGL 2 with `?renderer=webgl`. Touch layouts also work in portrait. A landscape screen gives the arm more room.

@@ -69,13 +69,48 @@ export async function encode(
     } else ctx.drawImage(freeze, 0, 0)
     ctx.save()
     ctx.scale(width / 960, height / 600)
+    if (film.cinema) {
+      // Keep the action unobstructed. Lower-third title dissolves into
+      // a clean frame, then the verified result is printed on the hold.
+      ctx.scale(1, 0.9)
+      const ending = tick >= finish
+      const opacity = ending
+        ? Math.min(1, (tick - finish) / 120)
+        : Math.min(1, Math.max(0, 1.65 - tick / HZ) * 2.6)
+      if (opacity > 0) {
+        ctx.globalAlpha = opacity
+        const wash = ctx.createLinearGradient(0, 360, 0, 540)
+        wash.addColorStop(0, '#02191000')
+        wash.addColorStop(1, '#041c16ee')
+        ctx.fillStyle = wash
+        ctx.fillRect(0, 360, 960, 180)
+        ctx.fillStyle = '#ffe09b'
+        ctx.font = '900 16px Nunito'
+        ctx.fillText('Robo Arcade', 38, 457)
+        ctx.fillStyle = '#fff9ee'
+        ctx.font = '1000 32px Nunito'
+        ctx.fillText(
+          ending ? (won ? gameInfo[frame.stage].success : 'End of run') : gameInfo[frame.stage].title,
+          36,
+          498,
+          670,
+        )
+        if (ending) {
+          ctx.textAlign = 'right'
+          ctx.fillText(won ? frame.score + ' pts' : (finish / HZ).toFixed(2) + ' s', 922, 498)
+        }
+      }
+      ctx.restore()
+      progress((i + 1) / count)
+      return
+    }
     ctx.fillStyle = '#092e28f5'
     ctx.fillRect(0, 558, 960, 42)
     ctx.fillStyle = '#ffdb8e'
     ctx.fillRect(0, 557, 960, 1)
     ctx.fillStyle = '#fff9ee'
     ctx.font = '900 20px Nunito'
-    ctx.fillText('Robo Grab', 16, 586)
+    ctx.fillText(frame.stage === 'grab' ? 'Robo Grab' : 'Robo Arcade', 16, 586)
     ctx.fillStyle = '#a3ebda'
     ctx.font = '600 16px DM'
     ctx.fillText(

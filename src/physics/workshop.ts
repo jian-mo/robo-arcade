@@ -2,7 +2,7 @@
 import { clockXML } from './clockwork.ts'
 import { missionXML, props } from './missions.ts'
 import { arena, clamp, type ChuteState, type Vec } from '../core/protocol.ts'
-import type { Stage } from '../core/stages.ts'
+import { isMechanism, type Stage } from '../core/stages.ts'
 const { center, table, front, back, goal } = arena
 export const bell = { x: 0.45, y: -0.065, z: table + 0.065, radius: 0.064, half: 0.011 }
 export const fence = { x: (front + back) / 2, y: 0.07, width: front - back, depth: 0.021, height: 0.082 }
@@ -41,6 +41,9 @@ export function parcels(seed: number) {
   }))
 }
 export const solidDeck = (stage: Stage) =>
+  isMechanism(stage) ||
+  stage === 'launch' ||
+  stage === 'chimes' ||
   stage === 'bell' ||
   stage === 'express' ||
   stage === 'wind' ||
@@ -49,15 +52,19 @@ export const solidDeck = (stage: Stage) =>
   stage === 'train' ||
   stage === 'star'
 export const taskDims = (stage: Stage) =>
-  stage === 'star'
-    ? [2, 8]
-    : props(stage)
-      ? [props(stage), 7 * props(stage)]
-      : stage === 'sleigh'
-        ? [2, 14]
-        : stage === 'bell' || stage === 'express' || stage === 'wind'
-          ? [1, 1]
-          : [0, 0]
+  stage === 'launch'
+    ? [5, 5]
+    : stage === 'chimes'
+      ? [6, 6]
+      : stage === 'star'
+        ? [2, 8]
+        : props(stage)
+          ? [props(stage), 7 * props(stage)]
+          : stage === 'sleigh'
+            ? [2, 14]
+            : stage === 'bell' || stage === 'express' || stage === 'wind'
+              ? [1, 1]
+              : [0, 0]
 export type Piece = { name: string; p: Vec; h: Vec }
 const part = (name: string, p: Vec, h: Vec): Piece => ({ name, p, h })
 export function walls(
@@ -136,8 +143,9 @@ const geom = (p: Piece) =>
   '" size="' +
   p.h.join(' ') +
   '" friction=".85 .004 .0002"/>'
-export function fixtureXML(stage: Stage, seed: number): string {
-  if (props(stage)) return missionXML(stage, seed) + (stage === 'star' ? fixtureXML('bell', seed) : '')
+export function fixtureXML(stage: Stage, seed: number, soft = false): string {
+  if (props(stage))
+    return missionXML(stage, seed, soft) + (stage === 'star' ? fixtureXML('bell', seed) : '')
   if (stage === 'bell')
     return `<geom name="bellBase" type="cylinder" pos="${bell.x} ${bell.y} ${table + 0.017}" size=".075 .017"/>
     <body name="button" gravcomp="1" pos="${bell.x} ${bell.y} ${bell.z}">
@@ -169,9 +177,9 @@ export function motor(time: number, position: number, velocity: number) {
     12,
   )
 }
-export function inWagon(q: ArrayLike<number>, touching: boolean): ChuteState {
+export function inWagon(q: ArrayLike<number>, touching: boolean, car = 23): ChuteState {
   const x = Math.abs(q[9] - wagon.x),
-    y = Math.abs(q[10] - wagon.y - q[23])
+    y = Math.abs(q[10] - wagon.y - q[car])
   const h = q[11] - (wagon.z + wagon.base)
   if (x > wagon.halfX + 0.02 || y > wagon.halfY + 0.02 || h > 0.1) return 'outside'
   if (touching) return 'held'

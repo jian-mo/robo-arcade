@@ -1,7 +1,7 @@
 import { honor } from '../core/story'
 import { $, button, dialog, icon, modal, text } from './dom'
 import { HZ, ORIGINAL_RULES, type Evidence } from '../core/protocol'
-import { gameInfo, stages, type Stage } from '../core/stages'
+import { gameInfo, stages, archive, playable, type Stage } from '../core/stages'
 import { dailyLayout } from '../core/challenge'
 import {
   challengeRival,
@@ -32,7 +32,9 @@ const message = (e: unknown) => (e instanceof Error ? e.message : 'Could not loa
 const seconds = (ticks: number) => (ticks / HZ).toFixed(2) + ' s'
 const number = (n: number) => String(n).padStart(2, '0')
 const stageName = (s: Stage) =>
-  number(stages.indexOf(s === 'sleigh' ? 'wind' : s) + 1) + ' · ' + gameInfo[s].title
+  (archive.includes(s) ? 'Archive' : s === 'chimes' ? 'Practice' : number(stages.indexOf(s) + 1)) +
+  ' · ' +
+  gameInfo[s].title
 function node<K extends keyof HTMLElementTagNameMap>(tag: K, content: string, cls = '') {
   const el = document.createElement(tag)
   el.textContent = content
@@ -118,7 +120,7 @@ export function leaderboard(
       'Leaderboard',
       `<section id="board">
       <div id="boardControls">
-        <select id="gamePick" aria-label="Leaderboard scene">${stages.map((s) => `<option value="${s}" ${stage === s ? 'selected' : ''}>${stageName(s)}</option>`).join('')}</select>
+        <select id="gamePick" aria-label="Leaderboard scene">${playable.map((s) => `<option value="${s}" ${stage === s ? 'selected' : ''}>${stageName(s)}</option>`).join('')}</select>
         <select id="layoutPick" aria-label="Leaderboard layout">${[...new Set([seed, 1, dailyLayout()])].map((n) => `<option value="${n}">${n === dailyLayout() ? 'Today · ' : ''}Layout ${n}</option>`).join('')}</select>
       </div>
       <div id="boardNotice" role="status" hidden></div>

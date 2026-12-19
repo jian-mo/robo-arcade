@@ -13,20 +13,22 @@ const earned = new Set<number>(),
   cleared = new Set<Stage>()
 let fresh = false
 try {
-  const data = JSON.parse(localStorage.getItem('arcade.medals') || '{}')
+  const data = JSON.parse(
+    localStorage.getItem('arcade.medals.workshop') || localStorage.getItem('arcade.medals') || '{}',
+  )
   for (const i of data.earned || []) if (awards[i]) earned.add(i)
   for (const id of data.cleared || []) if (stages.includes(id)) cleared.add(id)
   for (const key of data.tried || []) tried.add(key)
   for (const { run } of recent()) {
     const s = run.stage ?? 'grab'
     tried.add(s + '-' + run.seed)
-    if (run.status === 'won' && s !== 'sleigh') cleared.add(s)
+    if (run.status === 'won' && stages.includes(s)) cleared.add(s)
   }
 } catch {}
 const persist = () => {
   try {
     localStorage.setItem(
-      'arcade.medals',
+      'arcade.medals.workshop',
       JSON.stringify({ earned: [...earned], cleared: [...cleared], tried: [...tried] }),
     )
   } catch {}
@@ -39,7 +41,7 @@ export function firstMove(stage: Stage, seed: number) {
 }
 export function collect(e: Evidence) {
   const stage = e.stage ?? 'grab'
-  cleared.add(stage)
+  if (stages.includes(stage)) cleared.add(stage)
   const won: string[] = []
   const award = (i: number) => {
     if (earned.has(i)) return

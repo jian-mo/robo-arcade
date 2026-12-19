@@ -1,3 +1,7 @@
+import { fixtureView, keepsakes } from './fixtures'
+import { village } from '../physics/village'
+import { isMechanism } from '../core/stages'
+import { chimeShop } from './chimes'
 import { stuffedFriend, type ToyMaker } from './reindeer'
 import type { fabrics } from './textiles'
 import * as T from 'three'
@@ -5,7 +9,7 @@ import { arena, type Vec } from '../core/protocol'
 import { blocks } from '../physics/scene'
 import { solidDeck } from '../physics/workshop'
 import type { Frame } from '../core/protocol'
-import { quiet } from '../core/presentation'
+import { quiet, chimesCleared } from '../core/presentation'
 import { prizeParcel } from './souvenirs'
 import { workshop } from './workshop'
 import { add, box, oval, solid, standard, texture, tube } from './geometry'
@@ -47,6 +51,8 @@ export async function buildCabinet(scene: T.Scene, full: boolean, cloth: ReturnT
     metalness: 0.15,
     side: T.DoubleSide,
   })
+  const classic = new T.Group()
+  g.add(classic)
   const playMeshes: T.Object3D[] = []
   const rimGroup = new T.Group()
   g.add(rimGroup)
@@ -65,7 +71,7 @@ export async function buildCabinet(scene: T.Scene, full: boolean, cloth: ReturnT
         const x = p[0] - (uvs.getY(i) - 0.5) * size[0]
         uvs.setXY(i, (y + side) / (side * 2), (front - x) / (front - back))
       }
-      const top = add(g, geo, floorMat, [p[0], p[1], table + 0.0001])
+      const top = add(classic, geo, floorMat, [p[0], p[1], table + 0.0001])
       top.rotation.z = Math.PI / 2
       top.castShadow = false
       top.receiveShadow = true
@@ -74,12 +80,12 @@ export async function buildCabinet(scene: T.Scene, full: boolean, cloth: ReturnT
         top.visible = false
       } else {
         playMeshes.push(top)
-        box(g, p, size, recess).castShadow = false
+        box(classic, p, size, recess).castShadow = false
       }
     } else if (['left', 'right', 'glass'].includes(b.name)) {
-      const panel = box(g, p, size, glass)
+      const panel = box(classic, p, size, glass)
       panel.castShadow = panel.receiveShadow = false
-    } else if (b.name !== 'ledge') box(g, p, size, b.name === 'catch' ? mint : pearl, 0.004)
+    } else if (b.name !== 'ledge') box(classic, p, size, b.name === 'catch' ? mint : pearl, 0.004)
   }
   const rim = (r: number, z: number) => {
     const points: Vec[] = []
@@ -146,8 +152,21 @@ export async function buildCabinet(scene: T.Scene, full: boolean, cloth: ReturnT
   playMeshes.push(display)
   const radio = tabletopRadio(g, jacket)
   const { velboa, knit } = await cloth
+  const villageSet = new T.Group()
+  g.add(villageSet)
+  playMeshes.push(villageSet)
+  const fixtures = fixtureView(villageSet, velboa, knit, (f) => {
+    if (!isMechanism(f.stage)) throw Error('Unknown fixture')
+    return village(f.stage, f.rig!.seed)
+  })
+  const collect = keepsakes(shop, velboa, knit)
   const parcel = prizeParcel(shop, velboa, knit)
   g.add(shop)
+  const chimes = new T.Group()
+  g.add(chimes)
+  playMeshes.push(chimes)
+  let consoleState: ReturnType<typeof chimeShop> | undefined
+  let seenStage: Frame['stage'] | undefined
   let wasQuiet = quiet
   mergeDecor(trim)
   const fill = new T.PointLight('#62fff1', 0.014, 0.29, 2)
@@ -208,13 +227,26 @@ export async function buildCabinet(scene: T.Scene, full: boolean, cloth: ReturnT
     stuffedFriend(id, (full ? 0.32 : 0.18) * (id === 'bunny' ? 1.25 : 1), velboa.clone(), knit.clone())
   let pose = workshop(props, stage, make)
   const update = (frame: Frame, align: number, seconds = 0) => {
+    fixtures(frame)
+    collect(frame)
     departure(frame, seconds)
     shop.visible = !quiet
     respond(frame)
+    if (!consoleState && seenStage !== frame.stage) {
+      seenStage = frame.stage
+      if (frame.rig || frame.launch || frame.chimes || chimesCleared())
+        consoleState = chimeShop(chimes, velboa)
+    }
+    consoleState?.(frame)
     if (stage !== frame.stage || wasQuiet !== quiet) {
       const changed = stage !== frame.stage
       wasQuiet = quiet
       stage = frame.stage
+      const playing = isMechanism(stage) || stage === 'launch' || stage === 'chimes'
+      classic.visible = trim.visible = display.visible = gate.visible = !playing
+      edge.color.set(playing ? '#ffdcb4' : '#b2deff')
+      key.color.set(playing ? '#ffdcb4' : '#ffedda')
+      big.color.set(playing ? '#ffe6c8' : '#daeaff')
       const flat = solidDeck(stage)
       rimGroup.visible = !flat && stage !== 'chimney'
       fill.visible = !flat
@@ -223,11 +255,13 @@ export async function buildCabinet(scene: T.Scene, full: boolean, cloth: ReturnT
         if (flat) playMeshes.push(cover)
         else playMeshes.splice(playMeshes.indexOf(cover), 1)
       }
-      const material = playFelt(stage)
-      floorMat.map?.dispose()
-      floorMat.map = material.map
-      floorMat.needsUpdate = true
-      material.dispose()
+      if (!playing) {
+        const material = playFelt(stage)
+        floorMat.map?.dispose()
+        floorMat.map = material.map
+        floorMat.needsUpdate = true
+        material.dispose()
+      }
       if (changed) pose = workshop(props, stage, make)
     }
     parcel(frame)

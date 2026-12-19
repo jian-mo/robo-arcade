@@ -1,4 +1,5 @@
 import type { MainModule } from '@mujoco/mujoco'
+import type { WorldOptions } from './kit.ts'
 import { Simulation } from './simulation.ts'
 import { parseRecord } from '../core/evidence.ts'
 import { ORIGINAL_RULES, RULES, type Frame, type Evidence } from '../core/protocol.ts'
@@ -6,8 +7,14 @@ import { ORIGINAL_RULES, RULES, type Frame, type Evidence } from '../core/protoc
 /** The legacy pass must check the original run in full before any attempt
  * to recover a missed delivery. Recovery may only shorten an actual input
  * trace at the new winning tick. No inferred actions or extra wait time. */
-function replay(mj: MainModule, record: Evidence, sample?: (f: Frame) => void, review = false) {
-  const sim = new Simulation(mj, record.seed, review ? RULES : record.schema, record.stage)
+function replay(
+  mj: MainModule,
+  record: Evidence,
+  sample?: (f: Frame) => void,
+  review = false,
+  options?: WorldOptions,
+) {
+  const sim = new Simulation(mj, record.seed, review ? RULES : record.schema, record.stage, options)
   try {
     if (sample) sim.enableSound()
     let idx = 0
@@ -40,6 +47,11 @@ function replay(mj: MainModule, record: Evidence, sample?: (f: Frame) => void, r
 /** Proves physical consistency. Elapsed wall time and agent identity remain untrusted. */
 export function verify(mj: MainModule, raw: string, sample?: (f: Frame) => void) {
   return replay(mj, parseRecord(raw), sample)
+}
+
+/** Organizer-only. Never accept world options from public score submissions. */
+export function verifyTrial(mj: MainModule, raw: string, options: WorldOptions) {
+  return replay(mj, parseRecord(raw), undefined, false, options)
 }
 
 export function reviewReplay(mj: MainModule, raw: string): { frames: Frame[]; recovered?: Evidence } {

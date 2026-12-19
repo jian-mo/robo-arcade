@@ -4,7 +4,7 @@ test.beforeEach(async ({ page }) => {
   page.on('pageerror', (err) => {
     throw err
   })
-  await page.goto('./')
+  await page.goto('./?stage=grab')
   await page.locator('#humanPilot').click()
   await expect(page.locator('#status')).toHaveText('Ready', { timeout: 35000 })
 })

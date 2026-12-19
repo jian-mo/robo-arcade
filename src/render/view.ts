@@ -1,6 +1,8 @@
 import * as T from 'three/webgpu'
+import { direct } from '../core/cinematography'
 import type { Film } from '../core/film'
 import { shopReflections } from './reflections'
+import { track } from '../physics/launch'
 import { arena, bodies, cabinet, world, type Part, type Frame, type Vec } from '../core/protocol'
 
 import { quiet } from '../core/presentation'
@@ -23,6 +25,7 @@ export async function createView(
   mini: HTMLElement,
   lost: (msg: string) => void,
   ready: (step: 'cloth' | 'arm' | 'cabinet' | 'graphics') => void,
+  capture?: (scene: T.Scene) => void,
 ) {
   const forceWebGL = new URL(location.href).searchParams.get('renderer') === 'webgl'
   const renderer = new T.WebGPURenderer({
@@ -102,6 +105,7 @@ export async function createView(
   const secondary = new T.PerspectiveCamera(57, 1, 0.005, 4)
   marker.visible = markerRim.visible = false
   let active: T.Camera = camera
+  let expanded = false
   let view: View = 'front',
     w = 0,
     h = 0,
@@ -121,13 +125,13 @@ export async function createView(
   }
   const free = freeCamera(canvas, () => {
     if (view === 'free') {
-      free.apply(camera, aspect)
+      free.apply(camera, aspect, expanded)
       redraw()
     }
   })
   function adjust() {
     if (view === 'top') {
-      const half = Math.max(0.31, 0.416 / aspect)
+      const half = expanded ? Math.max(0.327, 0.496 / aspect) : Math.max(0.31, 0.416 / aspect)
       top.left = -half * aspect
       top.right = half * aspect
       top.bottom = -half
@@ -139,9 +143,10 @@ export async function createView(
       active = top
     } else {
       active = camera
-      if (view === 'free') free.apply(camera, aspect)
+      if (view === 'free') free.apply(camera, aspect, expanded)
       if (view === 'wide') perspective([2.055, 0.682, 0.834], [0.31, -0.017, 0.377], 2.295)
-      if (view === 'front') perspective([1.04, -0.028, 0.425], [0.469, 0.028, 0.2], 0.617)
+      if (view === 'front' && expanded) perspective([1.24, 0, 0.544], [0.45, 0, 0.177], 1.045)
+      else if (view === 'front') perspective([1.04, -0.028, 0.425], [0.469, 0.028, 0.2], 0.617)
       if (view === 'wrist') {
         const hand = groups.hand
         camera.position.set(0.082, 0, 0.065).applyQuaternion(hand.quaternion).add(hand.position)
@@ -188,6 +193,10 @@ export async function createView(
   // Construct the lower shelf once. It shares the room lights and toy meshes.
   const delivery = returnSlide(scene, velboa)
   function draw(f: Frame, finale?: number) {
+    if (expanded !== !!(f.rig || f.chimes || f.launch)) {
+      expanded = !!(f.rig || f.chimes || f.launch)
+      adjust()
+    }
     delivery.set.visible = !quiet && chuteStage(f.stage)
     badge.visible = !quiet
     marquee(
@@ -203,6 +212,17 @@ export async function createView(
       const g = groups[bodies[i]],
         j = i * 7,
         q = f.bodies
+      if (i >= 11) {
+        g.visible = !expanded
+        if (expanded) {
+          if (f.rig) g.position.fromArray(f.rig.poses, 7 * f.rig.focus)
+          else if (f.launch) {
+            const [x, y, z] = track(f.launch.s)
+            g.position.set(x + f.launch.train, y, z + 0.052)
+          } else g.position.set(0.32, 0.35, 0.15)
+          continue
+        }
+      }
       g.position.fromArray(q, j)
       g.quaternion.set(q[j + 4], q[j + 5], q[j + 6], q[j + 3]).normalize()
     }
@@ -217,13 +237,16 @@ export async function createView(
         toy.quaternion.premultiply(turn)
       }
     }
-    animateMochi()
-    springs?.update(f)
+    if (!expanded) {
+      animateMochi(f.squeeze)
+      springs?.update(f)
+    }
     // Below the deck only. Never cut or move the player's camera.
     if (finale !== undefined && delivery.set.visible && view !== 'portrait')
       delivery.update(finale, groups)
     plush.copy(groups.mochi.position)
     shadow.visible =
+      !expanded &&
       plush.z > arena.table &&
       (solidDeck(f.stage) ||
         !(Math.abs(plush.y - arena.goal) < arena.half && Math.abs(plush.x - arena.center) < arena.half))
@@ -253,7 +276,24 @@ export async function createView(
         arrow.setLength(0.015 + Math.min(10, f.force[i]) * 0.007, 0.008, 0.006)
       })
     }
-    if (fx && active === camera) fx.render(view === 'portrait')
+    if (capture) {
+      capture(scene)
+      return
+    }
+    if (exporting?.cinema) {
+      const { eye, subject, width } = direct(f)
+      perspective(eye, subject, width)
+      const show = guides.visible,
+        mark = marker.visible
+      guides.visible = marker.visible = markerRim.visible = false
+      try {
+        if (fx) fx.render(true, camera.position.distanceTo(v.set(...subject)))
+        else renderer.render(scene, camera)
+      } finally {
+        guides.visible = show
+        marker.visible = markerRim.visible = mark
+      }
+    } else if (fx && active === camera) fx.render(view === 'portrait')
     else renderer.render(scene, active)
     if (inset && !exporting) {
       const r = mini.getBoundingClientRect(),
@@ -302,7 +342,10 @@ export async function createView(
     )
     // A depth pick returns only the surface directly under the pointer.
     const hits = ray.intersectObjects([...playMeshes, ...Object.values(groups)], true)
-    const hit = hits[0]
+    const hit = hits.find(({ object }) => {
+      for (let p: T.Object3D | null = object; p; p = p.parent) if (!p.visible) return false
+      return true
+    })
     if (radio.parent?.visible) {
       const pick = ray.intersectObject(radio, true)[0]
       if (pick && (!hit || pick.distance < hit.distance)) return 'jukebox'
@@ -334,6 +377,7 @@ export async function createView(
       exporting = value
       free.enable(view === 'free' && !exporting)
       size()
+      if (!value) adjust()
     },
     inset: (on: boolean) => {
       inset = on

@@ -239,7 +239,7 @@ function sewAnimal(
   } else coat(tail, 'tail', [-12, 0, -10], [10.6, 10.4, 10.8])
   scarf(body, honey, dark, knit, velboa, animal)
   finish()
-  return head
+  return { head, body }
 }
 
 export function buildReindeer(
@@ -248,8 +248,18 @@ export function buildReindeer(
   velboa?: T.Texture,
   knit?: T.Texture,
 ) {
-  const head = sewAnimal('reindeer', groups, quality, velboa, knit)
-  return () => {
+  const { head, body } = sewAnimal('reindeer', groups, quality, velboa, knit)
+  return (q?: Float32Array) => {
+    // Opposite sides shorten independently. Preserve the foot contact
+    // plane while the stuffing bulges away from the loaded faces.
+    const [front, back, left, right] = q
+      ? Array.from(q.subarray(0, 4), (n) => T.MathUtils.clamp(n, 0, 0.008))
+      : [0, 0, 0, 0]
+    const sx = (front + back) / 0.062,
+      sy = (left + right) / 0.069
+    const bulge = (sx + sy) * 0.18
+    body.scale.set(0.001 * (1 - sx + 0.17 * sy), 0.001 * (1 - sy + 0.17 * sx), 0.001 * (1 + bulge))
+    body.position.set((back - front) / 2, (right - left) / 2, 0.03 * bulge)
     const width = groups.cheekL.position.distanceTo(groups.cheekR.position)
     const compression = T.MathUtils.clamp((0.044 - width) / 0.018, 0, 1)
     head.scale.set(
@@ -263,7 +273,7 @@ export type Friend = Exclude<Animal, 'reindeer'>
 export type ToyMaker = (animal: Friend) => T.Group
 /** The other toys follow free bodies. Separate local mounts allow us to
  * use the same patterns as the articulated hero and batch the static seams. */
-export function stuffedFriend(animal: Friend, quality: number, velboa: T.Texture, knit: T.Texture) {
+export function stuffedFriend(animal: Animal, quality: number, velboa: T.Texture, knit: T.Texture) {
   const g = new T.Group()
   g.name = animal
   const head = new T.Group(),

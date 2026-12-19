@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import load from '@mujoco/mujoco'
 import { Simulation } from '../src/physics/simulation.ts'
-import { HZ, SHOP_RULES, RULES, STRIDE, type Vec } from '../src/core/protocol.ts'
+import { HZ, SOFT_RULES, RULES, STRIDE, type Vec } from '../src/core/protocol.ts'
 import { verify } from '../src/physics/verify.ts'
 import { departureAt, departureDuration } from '../src/core/delivery.ts'
 const mj = await load()
@@ -35,7 +35,7 @@ test('only contact operates either shop key, one press until lifted, captured in
       assert.equal(s.frame()[other], 0)
       s.end()
       const run = s.evidence(0)
-      assert.equal(run.schema, SHOP_RULES)
+      assert.equal(run.schema, SOFT_RULES)
       assert.equal(run.score, 0)
       let last = 0
       verify(mj, JSON.stringify(run), (f) => {

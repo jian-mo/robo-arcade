@@ -1,6 +1,8 @@
 /// <reference lib="webworker" />
 import load from '@mujoco/mujoco'
 import { Simulation } from './simulation.ts'
+import { branch } from './branch.ts'
+import { parseRecord } from '../core/evidence.ts'
 import { reviewReplay } from './verify.ts'
 import { HZ, STRIDE, type Request, type Reply, type Command } from '../core/protocol.ts'
 import { validated } from '../core/commands.ts'
@@ -8,6 +10,7 @@ const scope = self as unknown as DedicatedWorkerGlobalScope
 const post = (v: Reply, transfer: Transferable[] = []) => scope.postMessage(v, transfer)
 const error = (e: unknown, fatal = false) =>
   post({ type: 'error', detail: e instanceof Error ? e.message : 'Simulation error', fatal })
+let practice = false
 let sim: Simulation | undefined
 let queue: Command[] = []
 let paused = false,
@@ -23,7 +26,7 @@ function paint() {
   if (!sim) return
   const frame = sim.soundFrame(queue.length)
   post({ type: 'frame', frame }, [frame.bodies.buffer as ArrayBuffer])
-  if (sim.done && !reported) {
+  if (sim.done && !reported && !practice) {
     reported = true
     post({ type: 'record', evidence: sim.evidence(performance.now() - elapsedStart) })
   }
@@ -68,6 +71,21 @@ function update() {
   } else if (now - lastPaint >= 9) paint()
 }
 function onRequest(msg: Request, mj: Awaited<ReturnType<typeof load>>) {
+  if (msg.type === 'practice') {
+    if (sim && !practice) throw Error('Practice requires a separate arena')
+    const next = branch(mj, parseRecord(msg.raw), msg.tick)
+    practice = true
+    scope.clearInterval(timer)
+    timer = undefined
+    sim?.dispose()
+    sim = next
+    sim.enableSound()
+    queue = []
+    paused = false
+    anchor = performance.now()
+    paint()
+    return
+  }
   if (msg.type === 'init') {
     scope.clearInterval(timer)
     timer = undefined
@@ -140,6 +158,7 @@ function onRequest(msg: Request, mj: Awaited<ReturnType<typeof load>>) {
       timer = undefined
       break
   }
+  if (practice && timer === undefined) anchor = performance.now()
   if (sim.status === 'playing' && timer === undefined)
     timer = scope.setInterval(() => {
       try {

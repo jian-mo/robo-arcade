@@ -36,7 +36,7 @@
       </button>
       <div class="right">
         <button id="stages" aria-label="Choose a scene" title="Choose a scene">
-          <i data-icon="MapIcon"></i><span>Scenes</span><b id="sceneIndex">2/10</b>
+          <i data-icon="MapIcon"></i><span>Scenes</span><b id="sceneIndex">1/10</b>
         </button>
         <button id="leaderboard" aria-label="Leaderboard" title="Leaderboard" hidden>
           <i data-icon="Trophy"></i><span>Leaderboard</span>
@@ -60,7 +60,7 @@
         <div class="mission">
           <div>
             <span id="missionIcon"><i data-icon="Gift"></i></span>
-            <h1 id="objective">Drop the reindeer into the chute.</h1>
+            <h1 id="objective">Launch Biscuit through the golden arch.</h1>
           </div>
           <div class="time">
             <i data-icon="Timer"></i><output id="clock">03:00</output
@@ -371,17 +371,23 @@
           <div class="row">
             <button id="playback" class="primary">Play</button><output id="clipTime"></output>
           </div>
+          <button id="practice">Practice from here</button>
           <p id="clipCommand"></p>
           <div id="events"></div>
           <div id="metrics"></div>
           <button id="saveRecovered" hidden>Download corrected run</button>
-          <button id="movie"><i data-icon="Video"></i>Save video</button>
+          <div class="shareRow">
+            <button id="movie"><i data-icon="Video"></i>Save video</button
+            ><button id="cinema" title="Export a widescreen film with automatic camera cuts">
+              Cinematic film
+            </button>
+          </div>
           <button id="exitReplay">Back to arena</button>
         </div>
       </section>
     </main>
     <footer>
-      <span><i data-icon="Gamepad2"></i><span id="gameName">Robo Grab</span></span
+      <span><i data-icon="Gamepad2"></i><span id="gameName">The Great Christmas Launch</span></span
       ><button id="layout">Layout 1</button><span class="grow"></span
       ><span id="recording" hidden>Recording</span><span class="hw">Franka Panda</span
       ><span class="hw">MuJoCo</span><span id="backend">Graphics</span>

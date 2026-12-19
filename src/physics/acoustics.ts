@@ -30,11 +30,15 @@ export class Acoustics {
   private pairs = new Map<number, { load: number; last: number; played: number }>()
   private pending: SoundStep[] = []
   private pressed = false
-  constructor(private stage: Stage) {}
+  constructor(
+    private stage: Stage,
+    private materials?: Map<number, MaterialSound>,
+  ) {}
   contact(i: number, j: number, load: number) {
     if (load < 0.005) return
-    const a = group(i),
-      b = group(j)
+    if ((this.stage === 'chimes' || this.stage === 'launch') && (i >= 12 || j >= 12)) return
+    const a = this.materials && i >= 12 ? i : group(i),
+      b = this.materials && j >= 12 ? j : group(j)
     if (a === b) return
     const key = Math.min(a, b) * 32 + Math.max(a, b)
     let data = this.pairs.get(key)
@@ -44,8 +48,12 @@ export class Acoustics {
     }
     data.load += load
   }
+  private notes: Strike[] = []
+  note(material: MaterialSound) {
+    this.notes.push({ material, strength: material === 'clang' ? 0.65 : 0.92 })
+  }
   step(tick: number, velocity: ArrayLike<number>, button: number) {
-    const hits: Strike[] = []
+    const hits = this.notes.splice(0)
     let rolling = false
     for (const [key, pair] of this.pairs) {
       const a = key >> 5,
@@ -58,7 +66,7 @@ export class Acoustics {
         tick - pair.played > 42 &&
         (pair.last < 0.12 || rise > Math.max(1.5, pair.last * 1.6))
       ) {
-        const material = surface(this.stage, a, b)
+        const material = this.materials?.get(b) ?? surface(this.stage, a, b)
         hits.push({ material, strength: clamp(Math.sqrt(rise / 10), 0.1, 1) })
         pair.played = tick
       }
@@ -75,7 +83,19 @@ export class Acoustics {
     const jaw = clamp((Math.abs(velocity[7] + velocity[8]) - 0.003) / 0.18, 0, 1)
     // First free body after the arm and reindeer, indexed by its last 24 DoFs.
     const i = velocity.length - 24
-    const roll = rolling ? clamp((Math.hypot(velocity[i], velocity[i + 1]) - 0.012) / 0.72, 0, 1) : 0
+    const roll =
+      this.stage === 'launch'
+        ? clamp(
+            Math.abs(velocity[10]) * 0.65 +
+              Math.abs(velocity[12]) * 0.32 +
+              Math.abs(velocity[13]) * 1.8 -
+              0.014,
+            0,
+            0.8,
+          )
+        : rolling
+          ? clamp((Math.hypot(velocity[i], velocity[i + 1]) - 0.012) / 0.72, 0, 1)
+          : 0
     if (hits.length > 2) hits.sort((a, b) => b.strength - a.strength).length = 2
     this.pending.push({ tick, arm, jaw, roll, hits })
   }

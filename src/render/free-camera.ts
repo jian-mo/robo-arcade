@@ -34,15 +34,17 @@ export function freeCamera(canvas: HTMLCanvasElement, update: () => void) {
     if (active) update()
   }
   reset()
-  function apply(camera: PerspectiveCamera, aspect: number) {
-    const horizontal = radius * Math.cos(elevation)
+  function apply(camera: PerspectiveCamera, aspect: number, expanded = false) {
+    const angle = expanded ? Math.min(1.53, elevation + 0.122) : elevation
+    const horizontal = radius * Math.cos(angle)
     camera.position
-      .set(horizontal * Math.cos(yaw), horizontal * Math.sin(yaw), radius * Math.sin(elevation))
+      .set(horizontal * Math.cos(yaw), horizontal * Math.sin(yaw), radius * Math.sin(angle))
       .add(target)
     camera.position.z = Math.max(0.16, camera.position.z)
     camera.up.set(0, 0, 1)
     camera.lookAt(target)
-    camera.fov = (2 * Math.atan(0.88 / (2 * Math.min(1.68, aspect))) * 180) / Math.PI
+    camera.fov =
+      (2 * Math.atan((expanded ? 1.018 : 0.88) / (2 * Math.min(1.68, aspect))) * 180) / Math.PI
     camera.aspect = aspect
     camera.updateProjectionMatrix()
   }

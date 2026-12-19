@@ -17,19 +17,43 @@ export function blend(a: Frame, b: Frame, tick: number): Frame {
   }
   // Quaternion sign is resolved above. The renderer normalizes each result.
   const tool = a.tool.map((v, i) => v + (b.tool[i] - v) * t) as Vec
-  let cargo = b.cargo
-  if (a.cargo && b.cargo) {
-    cargo = new Float32Array(a.cargo.length)
-    for (let base = 0; base < cargo.length; base += 7) {
-      let dot = 0
-      for (let j = base + 3; j < base + 7; j++) dot += a.cargo[j] * b.cargo[j]
-      for (let j = base; j < base + 7; j++) {
-        const bVal = dot < 0 && j >= base + 3 ? -b.cargo[j] : b.cargo[j]
-        cargo[j] = a.cargo[j] * (1 - t) + bVal * t
+  function interpolate(a: Pick<Frame, 'cargo'>, b: Pick<Frame, 'cargo'>) {
+    let cargo = b.cargo
+    if (a.cargo && b.cargo) {
+      cargo = new Float32Array(a.cargo.length)
+      for (let base = 0; base < cargo.length; base += 7) {
+        let dot = 0
+        for (let j = base + 3; j < base + 7; j++) dot += a.cargo[j] * b.cargo[j]
+        for (let j = base; j < base + 7; j++) {
+          const bVal = dot < 0 && j >= base + 3 ? -b.cargo[j] : b.cargo[j]
+          cargo[j] = a.cargo[j] * (1 - t) + bVal * t
+        }
       }
     }
+    return cargo
   }
-  return { ...b, bodies, tool, tick, cargo, mechanism: a.mechanism + (b.mechanism - a.mechanism) * t }
+  const cargo = interpolate(a, b)
+  const rig =
+    a.rig && b.rig
+      ? { ...b.rig, poses: interpolate({ cargo: a.rig.poses }, { cargo: b.rig.poses })! }
+      : b.rig
+  const squeeze =
+    a.squeeze && b.squeeze ? a.squeeze.map((v, i) => v + (b.squeeze![i] - v) * t) : b.squeeze
+  const launch = a.launch && b.launch ? { ...a.launch } : undefined
+  if (launch && a.launch && b.launch)
+    for (const key of ['power', 'stroke', 's', 'marble', 'tip', 'train'] as const)
+      launch[key] = a.launch[key] + (b.launch[key] - a.launch[key]) * t
+  return {
+    ...b,
+    bodies,
+    tool,
+    tick,
+    cargo,
+    rig,
+    squeeze,
+    launch,
+    mechanism: a.mechanism + (b.mechanism - a.mechanism) * t,
+  }
 }
 export class Timeline {
   private frames: Frame[] = []

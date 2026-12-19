@@ -43,7 +43,11 @@ test('all ten verified recordings produce bounded, reproducible mechanical audio
     assert.ok(steps.some((s) => s.arm > 0))
     if (stage === 'bowling') assert.ok(steps.some((s) => s.roll > 0.1))
     const hits = steps.flatMap((s) => s.hits)
-    if (stage === 'bell') assert.equal(hits.filter((h) => h.material === 'bell').length, 1)
+    if (stage === 'launch')
+      assert.deepEqual(
+        hits.map((h) => h.material).filter((m) => ['low', 'mid', 'high', 'clang'].includes(m)),
+        ['low', 'mid', 'high'],
+      )
     if (stage === 'grab') assert.ok(hits.some((h) => h.material === 'plush'))
     const pcm = new Foley().render(steps)
     assert.ok(pcm.every((v) => Math.abs(v) <= 0.231))

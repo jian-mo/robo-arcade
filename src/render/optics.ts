@@ -1,5 +1,5 @@
 import * as T from 'three/webgpu'
-import { float, pass, uv, vec4 } from 'three/tsl'
+import { float, pass, uniform, uv, vec4 } from 'three/tsl'
 import { ao } from 'three/addons/tsl/display/GTAONode.js'
 import { bloom } from 'three/addons/tsl/display/BloomNode.js'
 import { dof } from 'three/addons/tsl/display/DepthOfFieldNode.js'
@@ -22,14 +22,18 @@ export function optics(renderer: T.WebGPURenderer, scene: T.Scene, camera: T.Per
   const occlusion = shade.getTextureNode().r.mul(0.72).add(0.28)
   const glow = bloom(color, 0.16, 0.49, 1.04)
   glow.setResolutionScale(0.62)
-  const lens = dof(color, view.getViewZNode(), 0.201, 0.092, 1.55) as unknown as T.Node<'vec4'>
+  const focus = uniform(0.201),
+    aperture = uniform(0.092)
+  const lens = dof(color, view.getViewZNode(), focus, aperture, 1.55) as unknown as T.Node<'vec4'>
   const vignette = float(1).sub(uv().sub(0.5).length().pow(2).mul(0.34))
   const regular = new T.RenderPipeline(renderer)
   const portrait = new T.RenderPipeline(renderer)
   regular.outputNode = vec4(color.rgb.mul(occlusion).add(glow.rgb).mul(vignette), 1)
   portrait.outputNode = vec4(lens.rgb.mul(occlusion).add(glow.rgb).mul(vignette), 1)
   return {
-    render: (close: boolean) => {
+    render: (close: boolean, distance?: number) => {
+      focus.value = distance ?? 0.201
+      aperture.value = distance ? 0.038 : 0.092
       ;(close ? portrait : regular).render()
     },
     dispose: () => {

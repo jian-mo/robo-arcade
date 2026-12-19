@@ -7,7 +7,9 @@ import { add, box, standard, texture } from './geometry'
 export async function buildArm(groups: Record<Part, T.Group>) {
   const response = await fetch(url)
   if (!response.ok) throw Error('Unable to load the Panda model')
-  const data = await response.arrayBuffer()
+  const data = url.startsWith('data:application/gzip;')
+    ? await new Response(response.body!.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()
+    : await response.arrayBuffer()
   const colors = ['#f3f6f5', '#bdcdd2', '#22222c', '#46e5b5', '#5096ae'].map((c) => new T.Color(c))
   const material = new T.MeshPhysicalMaterial({
     vertexColors: true,

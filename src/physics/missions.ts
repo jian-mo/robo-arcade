@@ -1,3 +1,4 @@
+import { rabbit, stuffing } from './stuffing.ts'
 import type { Stage } from '../core/stages.ts'
 import type { Vec } from '../core/protocol.ts'
 
@@ -58,7 +59,7 @@ const free = (name: string, p: Vec, shapes: string, angle = 0) =>
   shapes +
   '</body>'
 const wrap = 'friction="1.12 .004 .0002" condim="4" solref=".008 1" priority="1"'
-export function missionXML(stage: Stage, seed: number) {
+export function missionXML(stage: Stage, seed: number, soft = false) {
   if (stage === 'search')
     return pile(seed)
       .places.map(({ x, y, angle }, i) =>
@@ -66,8 +67,11 @@ export function missionXML(stage: Stage, seed: number) {
           'friend' + i,
           [x, y, 0.128],
           block([0, 0, -0.009], [0.023, 0.024, 0.017], 'mass=".042" solref=".013 1"') +
-            geom('ellipsoid', [0, 0, 0.026], [0.036, 0.037, 0.035], 'mass=".027" solref=".014 1"') +
-            [-1, 1].map((d) => geom('sphere', [0, d * 0.029, 0.045], [0.012], 'mass=".002"')).join(''),
+            (soft && rabbit(i)
+              ? geom('ellipsoid', [0, 0, 0.026], [0.036, 0.026, 0.035], 'mass=".019" solref=".014 1"')
+              : geom('ellipsoid', [0, 0, 0.026], [0.036, 0.037, 0.035], 'mass=".027" solref=".014 1"')) +
+            [-1, 1].map((d) => geom('sphere', [0, d * 0.029, 0.045], [0.012], 'mass=".002"')).join('') +
+            (soft && rabbit(i) ? stuffing(true) : ''),
           angle,
         ),
       )

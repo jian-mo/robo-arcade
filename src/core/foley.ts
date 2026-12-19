@@ -11,6 +11,10 @@ const materials: Record<MaterialSound, number[]> = {
   glass: [1183, 0.113, 0.52, 0.115],
   metal: [784, 0.124, 0.25, 0.11],
   pad: [210, 0.024, 0.24, 0.57],
+  low: [523.25, 0.39, 0.19, 0.012],
+  mid: [659.26, 0.36, 0.19, 0.012],
+  high: [783.99, 0.34, 0.19, 0.012],
+  clang: [343, 0.13, 0.58, 0.25],
   bell: [1268, 0.36, 0.18, 0.018],
 }
 function noise(seed: number) {
@@ -25,7 +29,8 @@ function impact(kind: MaterialSound, variant: number) {
   const known = cache.get(key)
   if (known) return known
   const [hz, decay, cutoff, mix] = materials[kind]
-  const bell = kind === 'bell'
+  const tuned = kind === 'low' || kind === 'mid' || kind === 'high'
+  const bell = tuned || kind === 'bell'
   const soft = kind === 'plush' || kind === 'parcel'
   const random = noise(3291 + variant)
   const pcm = new Float32Array(Math.round(RATE * decay * 6))
@@ -35,7 +40,7 @@ function impact(kind: MaterialSound, variant: number) {
   for (let i = 0; i < pcm.length; i++) {
     const t = i / RATE,
       u = t / decay
-    const p = tau * (pitch * t + (soft ? 1.37 : 0.21) * (1 - Math.exp(-t / 0.014)))
+    const p = tau * (pitch * t + (tuned ? 0 : soft ? 1.37 : 0.21) * (1 - Math.exp(-t / 0.014)))
     air += cutoff * (random() - air)
     low += 0.04 * (air - low)
     const body =

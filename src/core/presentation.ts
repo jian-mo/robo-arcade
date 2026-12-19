@@ -1,4 +1,13 @@
 // Local view preference. Never enters physics or the command stream.
+export const stampKey = 'robo.stamps.1'
+export function chimesCleared() {
+  try {
+    const stamps = JSON.parse(localStorage.getItem(stampKey) || '{}')
+    return Number(stamps?.launch) > 0 || Number(stamps?.chimes) > 0
+  } catch {
+    return false
+  }
+}
 export let musicEnabled = false
 export function setMusic(enabled: boolean) {
   musicEnabled = enabled

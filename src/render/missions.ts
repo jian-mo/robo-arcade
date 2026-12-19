@@ -1,3 +1,4 @@
+import { rabbit } from '../physics/stuffing'
 import { walnut } from './finishes'
 import type { ToyMaker } from './reindeer'
 import { departureAt } from '../core/delivery'
@@ -304,6 +305,14 @@ export function missionArt(g: T.Group, stage: Stage, make: ToyMaker) {
     if (!f.cargo) return
     const q = f.cargo
     items.forEach((o, i) => {
+      if (stage === 'search' && rabbit(i)) {
+        const k = 4 + Math.floor(i / 3) * 2
+        const a = T.MathUtils.clamp(f.squeeze?.[k] ?? 0, 0, 0.008),
+          b = T.MathUtils.clamp(f.squeeze?.[k + 1] ?? 0, 0, 0.008)
+        const p = (a + b) / 0.074
+        o.scale.set(1 + 0.22 * p, 1 - p, 1 + 0.16 * p)
+        o.children[0].position.set(0, (b - a) * 0.5, 0.004 * p)
+      }
       const j = i * 7
       o.position.fromArray(q, j)
       if (stage === 'train') o.position.x -= departureAt(stage, seconds).travel

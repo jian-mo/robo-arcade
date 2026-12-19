@@ -1,6 +1,23 @@
 /** Versioned wire contract. All player positions are in mm in the cabinet frame.
  * Native physics and renderer poses use metres and MuJoCo's world frame. */
-import type { Stage } from './stages.ts'
+import { isMechanism, type Stage } from './stages.ts'
+export const VILLAGE_RULES = 'arcade/3.0.0'
+export const SOFT_RULES = 'arcade/2.2.0'
+export const hasStuffing = (stage?: Stage) =>
+  !!stage && ['grab', 'crossing', 'chimney', 'search', 'express'].includes(stage)
+export const currentRules = (stage: Stage) =>
+  isMechanism(stage)
+    ? VILLAGE_RULES
+    : hasStuffing(stage)
+      ? SOFT_RULES
+      : stage === 'launch'
+        ? LAUNCH_RULES
+        : stage === 'chimes'
+          ? CHIME_RULES
+          : SHOP_RULES
+export const FIRST_LAUNCH = 'arcade/2.1.0'
+export const LAUNCH_RULES = 'arcade/2.3.0'
+export const CHIME_RULES = 'arcade/2.0.0'
 export const SHOP_RULES = 'arcade/1.3.0'
 export const RULES = 'arcade/1.1.0'
 export const STAGE_RULES = 'arcade/1.2.0'
@@ -25,7 +42,16 @@ export type Command =
 export type Entry = { tick: number; command: Command }
 export type Status = 'ready' | 'playing' | 'won' | 'timeout' | 'ended' | 'limit' | 'fault'
 export type Evidence = {
-  schema: typeof SHOP_RULES | typeof RULES | typeof ORIGINAL_RULES | typeof STAGE_RULES
+  schema:
+    | typeof VILLAGE_RULES
+    | typeof SOFT_RULES
+    | typeof FIRST_LAUNCH
+    | typeof LAUNCH_RULES
+    | typeof CHIME_RULES
+    | typeof SHOP_RULES
+    | typeof RULES
+    | typeof ORIGINAL_RULES
+    | typeof STAGE_RULES
   stage?: Stage
   seed: number
   commands: Entry[]
@@ -34,7 +60,19 @@ export type Evidence = {
   status: Status
   score: number
 }
-export type MaterialSound = 'plush' | 'parcel' | 'wood' | 'pin' | 'glass' | 'metal' | 'bell' | 'pad'
+export type MaterialSound =
+  | 'low'
+  | 'mid'
+  | 'high'
+  | 'clang'
+  | 'plush'
+  | 'parcel'
+  | 'wood'
+  | 'pin'
+  | 'glass'
+  | 'metal'
+  | 'bell'
+  | 'pad'
 export type Strike = { material: MaterialSound; strength: number }
 export type SoundStep = { tick: number; arm: number; jaw: number; roll: number; hits: Strike[] }
 export type Frame = {
@@ -53,8 +91,19 @@ export type Frame = {
     gripped: boolean
     aligned: boolean
   }
+  rig?: ReturnType<import('../physics/kit.ts').Rig['snapshot']>
+  launch?: import('../physics/launch.ts').LaunchState
+  chimes?: {
+    seed: number
+    latch: number[]
+    stroke: number[]
+    lit: number
+    loaded: boolean
+    retry: boolean
+  }
   mechanism: number
   cargo?: Float32Array
+  squeeze?: Float32Array
   packed: number
   tick: number
   bodies: Float32Array
@@ -89,6 +138,7 @@ export type Request =
   | { type: 'queue'; commands: Command[] }
   | { type: 'drive'; command: Drive }
   | { type: 'release' | 'pulse' }
+  | { type: 'practice'; raw: string; tick: number }
   | { type: 'replay'; raw: string }
   | { type: 'pause' | 'resume' | 'stop' | 'end' }
 export type Reply =

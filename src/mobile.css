@@ -907,3 +907,22 @@
     font-size: 12px;
   }
 }
+/* The replay transport and both export choices stay above the detailed
+   measurements on a landscape phone, even for many event markers. */
+@media (orientation: landscape) and (max-height: 540px) {
+  #replay {
+    gap: 5px;
+  }
+  #replay > :is(#events, #metrics, #clipCommand) {
+    order: 1;
+  }
+  #replay .shareRow button {
+    font-size: 12px;
+  }
+  #replay #movie svg {
+    display: none;
+  }
+  #replay #events {
+    margin-block: 4px;
+  }
+}

@@ -1,7 +1,18 @@
 import type { MainModule } from '@mujoco/mujoco'
 import { createHash } from 'node:crypto'
 import { parseRecord, REPLAY_BYTES } from '../src/core/evidence.ts'
-import { HZ, RULES, STAGE_RULES, SHOP_RULES, validSeed } from '../src/core/protocol.ts'
+import {
+  HZ,
+  RULES,
+  STAGE_RULES,
+  LAUNCH_RULES,
+  CHIME_RULES,
+  SHOP_RULES,
+  VILLAGE_RULES,
+  SOFT_RULES,
+  currentRules,
+  validSeed,
+} from '../src/core/protocol.ts'
 import { isStage, type Stage } from '../src/core/stages.ts'
 import { verify } from '../src/physics/verify.ts'
 
@@ -10,7 +21,7 @@ import { verify } from '../src/physics/verify.ts'
 export function judge(mj: MainModule, layouts: number[], files: string[], stage: Stage = 'grab') {
   if (!isStage(stage)) throw Error('Choose a valid scene.')
   const legacy = stage === 'grab' ? RULES : STAGE_RULES
-  let rules: string = SHOP_RULES
+  let rules: string = currentRules(stage)
   if (
     !layouts.length ||
     layouts.length > 100 ||
@@ -24,7 +35,15 @@ export function judge(mj: MainModule, layouts: number[], files: string[], stage:
     if (Buffer.byteLength(raw, 'utf8') > REPLAY_BYTES) throw Error('Run file too large')
     const run = parseRecord(raw)
     if ((run.stage ?? 'grab') !== stage) throw Error('Run submitted for the wrong scene.')
-    if (run.schema !== legacy && run.schema !== SHOP_RULES) throw Error('Use a current rules recording.')
+    if (
+      run.schema !== VILLAGE_RULES &&
+      run.schema !== SOFT_RULES &&
+      run.schema !== LAUNCH_RULES &&
+      run.schema !== CHIME_RULES &&
+      run.schema !== legacy &&
+      run.schema !== SHOP_RULES
+    )
+      throw Error('Use a current rules recording.')
     if (records.size && rules !== run.schema) throw Error('Use one cabinet version per challenge.')
     rules = run.schema
     if (!layouts.includes(run.seed)) throw Error('Unscheduled layout ' + run.seed)

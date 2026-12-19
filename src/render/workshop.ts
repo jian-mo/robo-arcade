@@ -5,7 +5,7 @@ import { props } from '../physics/missions'
 import * as T from 'three'
 import { keySize, turnGoal } from '../physics/clockwork'
 import { world, DEG, arena, type Frame, type Vec } from '../core/protocol'
-import type { Stage } from '../core/stages'
+import { isMechanism, type Stage } from '../core/stages'
 import {
   basket,
   bell,
@@ -386,7 +386,7 @@ function santa(g: T.Group, m: Paint): Update {
 export function workshop(g: T.Group, stage: Stage, make: ToyMaker): Update {
   disposeTree(g)
   g.clear()
-  if (stage !== 'grab') {
+  if (!isMechanism(stage) && stage !== 'launch' && stage !== 'grab' && stage !== 'chimes') {
     const m = paint()
     if (props(stage)) {
       const art = new T.Group()

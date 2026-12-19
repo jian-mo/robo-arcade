@@ -1,6 +1,8 @@
 /** Regression harness only. Uses the fixture layout and known rail timing.
  * These commands are never available to the input controller. */
 import { writeFileSync } from 'node:fs'
+import { band } from '../src/physics/launch.ts'
+import { keys } from '../src/physics/chimes.ts'
 import { cars, ballSpot, starPoint, hidingPlace } from '../src/physics/missions.ts'
 import load from '@mujoco/mujoco'
 import { Simulation } from '../src/physics/simulation.ts'
@@ -8,7 +10,8 @@ import { spawn } from '../src/physics/scene.ts'
 import { parcels } from '../src/physics/workshop.ts'
 import { keyPose } from '../src/physics/clockwork.ts'
 import { DEG, HZ, cabinet, type Command } from '../src/core/protocol.ts'
-import { stages, type Stage } from '../src/core/stages.ts'
+import { houseRun } from '../src/core/workshop-bot.ts'
+import { isMechanism, stages, type Stage } from '../src/core/stages.ts'
 import { verify } from '../src/physics/verify.ts'
 const count = Number(process.argv[2] || 10)
 if (!Number.isInteger(count) || count < 1 || count > 250) throw Error('Use 1–250 layouts.')
@@ -30,7 +33,22 @@ function check(stage: Stage, seed: number) {
     move(x, y, 200, yaw)
   }
   try {
-    if (stage === 'bell') {
+    if (isMechanism(stage)) {
+      for (const { command } of houseRun(stage).commands) act(command)
+    } else if (stage === 'launch') {
+      const [lo, hi] = band(seed)
+      move(-65, 20, seed === 1 ? 68 : Math.round(110 - 500 * (lo + hi)))
+      move(-65, 20, 163)
+      wait(4600)
+    } else if (stage === 'chimes') {
+      grip(8)
+      for (const { x, y, z } of keys(seed)) {
+        move(x, y, z + 45)
+        move(x, y, z - 4)
+        move(x, y, z + 50)
+      }
+      wait(400)
+    } else if (stage === 'bell') {
       move(-65, 20, 69)
       move(-65, 20, 150)
     } else if (stage === 'bowling') {
@@ -113,7 +131,7 @@ for (const stage of stages) {
   let ticks = 0,
     won = 0,
     errors = 0
-  const runs = stage === 'bell' ? 1 : count
+  const runs = count
   for (let n = 0; n < runs; n++) {
     const seed = n === 0 ? 1 : ((n * 7919) % 999998) + 1
     try {
@@ -130,5 +148,6 @@ for (const stage of stages) {
     }
   }
   console.log(JSON.stringify({ stage, runs, won, ticks, errors, fail }))
-  if (errors || won !== runs) process.exitCode = 1
+  // Fixed traces should fail on some new worlds. Require the reference win.
+  if (errors || fail.includes(1) || (!isMechanism(stage) && won !== runs)) process.exitCode = 1
 }

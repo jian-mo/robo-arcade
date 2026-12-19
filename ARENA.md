@@ -1,5 +1,7 @@
 # The rules of the arcade
 
+> See the [Christmas workshop guide](RESEARCH.md) for the current campaign, matched trials and numeric leaderboard. Older scene examples below remain available for replay compatibility.
+
 ## Can you beat the bot?
 
 Pick the same scene and layout. Use the same on-screen controls, then see whether you can finish with more points. Try a different approach after watching the replay. The workshop bot is a published script with known starting geometry. It only has a benchmark for layout 1.
@@ -18,7 +20,7 @@ Each attempt allows 180 simulated seconds and 500 commands. Start with 1,000 poi
 
 A success earns at least one point. Unfinished runs score zero. Equal points are ordered by fewer simulation ticks. Equal ticks share a rank. Wall time is separate and unverified. Waiting and pausing are different actions. The first advances physics, the second freezes local practice.
 
-For a standard chute win, Mochi's torso center must pass 40 mm below the deck, the head center must be below the rim and the arm must be clear for half a second. Sliding counts. A detected lift is a separate flag. The bell, moving car and winding key use their own physical finish checks. See [architecture](ARCHITECTURE.md).
+For a standard chute win, Mochi's torso center must pass 40 mm below the deck, the head center must be below the rim and the arm must be clear for half a second. Sliding counts. A detected lift is a separate flag. The Christmas launch, practice chimes, archived bell, moving car and winding key use their own physical finish checks. See [architecture](ARCHITECTURE.md).
 
 ## Sharing
 

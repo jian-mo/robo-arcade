@@ -1,7 +1,15 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import load from '@mujoco/mujoco'
-import { stages, gameInfo, nextStage, selectedStage } from '../src/core/stages.ts'
+import {
+  stages,
+  archive,
+  classic,
+  playable,
+  gameInfo,
+  nextStage,
+  selectedStage,
+} from '../src/core/stages.ts'
 import { houseRun } from '../src/core/workshop-bot.ts'
 import { challengeURL, initialLayout } from '../src/core/challenge.ts'
 import { parseRecord } from '../src/core/evidence.ts'
@@ -14,8 +22,11 @@ import { memoryStores } from './support/store.ts'
 const mj = await load()
 
 test('each workshop bot runs under its actual stage rules and meets the physical goal', () => {
-  for (const [i, stage] of stages.entries()) {
-    assert.equal(nextStage(stage), stages[i + 1])
+  assert.equal(new Set(playable).size, 22)
+  assert.equal(archive.length, 11)
+  for (const list of [classic, stages]) list.forEach((id, i) => assert.equal(nextStage(id), list[i + 1]))
+  assert.equal(nextStage('sleigh'), 'star')
+  for (const stage of [...stages, ...archive]) {
     assert.ok(gameInfo[stage].title.length > 0)
     const record = houseRun(stage)
     const link = new URL(
@@ -30,10 +41,11 @@ test('each workshop bot runs under its actual stage rules and meets the physical
     assert.equal(last.score, record.score)
     assert.equal(last.tick, record.ticks)
     assert.equal(last.released, true)
-    if (stage === 'bell') {
-      assert.ok(frames.some((f) => f.mechanism < -0.003 && f.force[0] + f.force[1] > 0.35))
-      assert.ok(last.mechanism > -0.001)
+    if (stage === 'launch') {
+      assert.equal(last.launch?.mode, 'home')
+      assert.equal(last.launch?.attempts, 1)
     }
+
     if (stage === 'express')
       assert.ok(
         Math.max(...frames.map((f) => f.mechanism)) - Math.min(...frames.map((f) => f.mechanism)) > 0.2,
@@ -46,6 +58,14 @@ test('each workshop bot runs under its actual stage rules and meets the physical
       assert.ok(last.grip >= 50 && last.tool[2] >= 153)
     }
   }
+})
+test('the chime practice recording still trips all three spring latches', () => {
+  const { frames } = reviewReplay(mj, JSON.stringify(houseRun('chimes')))
+  const last = frames.at(-1)!
+  assert.equal(last.chimes?.lit, 7)
+  assert.ok(last.chimes?.latch.every((v) => v > 0.6 && v < 0.71))
+  assert.ok(last.chimes?.stroke.every((v) => v <= 0.0014))
+  for (let k = 0; k < 3; k++) assert.ok(frames.some((f) => f.chimes!.stroke[k] >= 0.011))
 })
 test('a blank wait never completes a scene, including the spring and moving carriage', () => {
   for (const stage of stages) {
@@ -69,7 +89,7 @@ test('recording cannot silently switch to a different task or version', async ()
   assert.throws(() => parseRecord(JSON.stringify({ ...bell, stage: 'grab', schema: STAGE_RULES })))
   assert.throws(() => verify(mj, JSON.stringify({ ...bell, stage: 'chimney' })))
   const stores = memoryStores()
-  const submit = (id: (typeof stages)[number]) =>
+  const submit = (id: (typeof stages)[number] | 'bell') =>
     board(stores(id), async () => mj, id).submit(1, {
       run: bell,
       pilot: 'Open',
@@ -109,7 +129,7 @@ test('clockwork needs all three wrist axes, a loaded pinch, release and clearanc
 })
 test('clockwork is isolated from legacy sleigh runs and scores', () => {
   const old = houseRun('sleigh')
-  assert.equal(selectedStage(new URL('https://example.com/?stage=sleigh')), 'wind')
+  assert.equal(selectedStage(new URL('https://example.com/?stage=sleigh')), 'sleigh')
   assert.equal(verify(mj, JSON.stringify(old)).score, old.score)
   assert.throws(() => verify(mj, JSON.stringify({ ...old, stage: 'wind' })))
   assert.throws(() => parseRecord(JSON.stringify({ ...houseRun('wind'), schema: STAGE_RULES })))

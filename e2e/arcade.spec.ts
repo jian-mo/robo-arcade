@@ -24,7 +24,7 @@ test.beforeEach(async ({ page }) => {
   page.on('console', (m) => {
     if (m.type() === 'error') console.error(m.text().slice(0, 400))
   })
-  await page.goto('./')
+  await page.goto('./?stage=grab')
   await page.locator('#humanPilot').click()
   await expect(page.locator('#status')).toHaveText('Ready')
   await expect(page.locator('#loading')).toBeHidden()

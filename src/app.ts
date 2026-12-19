@@ -8,6 +8,7 @@ import { firstMove, collect } from './ui/medals'
 import { teamDisplay, initTeams } from './ui/teams'
 import { chuteStage, slideDuration, railStage, departureDuration } from './core/delivery'
 import { par } from './core/story'
+import { cue as launchCue } from './physics/launch'
 import { gameInfo, nextStage, selectedStage, setStage, type Stage } from './core/stages'
 import { chooseScene, sceneHeading, stamp } from './ui/scenes'
 import { leaderboard } from './ui/leaderboard'
@@ -20,6 +21,7 @@ import { challengeURL, dailyLayout, initialLayout } from './core/challenge'
 import { parseRecord, REPLAY_BYTES } from './core/evidence'
 import {
   HZ,
+  STRIDE,
   MAX_TICKS,
   type Request,
   type Reply,
@@ -56,7 +58,19 @@ const sensorFrame = sensors()
 const canvas = $<HTMLCanvasElement>('scene')
 const inputs = $<HTMLFieldSetElement>('inputs')
 const worker = createKernel()
-const post = (m: Request) => worker.postMessage(m)
+let rehearsal:
+  | {
+      worker: Worker
+      frames: Frame[]
+      live?: Frame
+      stage: Stage
+      seed: number
+      paused: boolean
+      arrived: boolean
+      tick: number
+    }
+  | undefined
+const post = (m: Request) => (rehearsal?.worker ?? worker).postMessage(m)
 let world: Awaited<ReturnType<typeof createView>> | undefined
 let live: Frame | undefined
 let stage: Stage = selectedStage(new URL(location.href)),
@@ -344,8 +358,8 @@ function init(next: number, game: Stage = stage, rival?: Rival) {
     u.searchParams.delete('daily')
     u.searchParams.delete('rival')
     if (rival) u.searchParams.set('rival', rival.id)
-    setStage(u, stage)
     u.searchParams.set('layout', String(next))
+    setStage(u, stage)
     history.replaceState(null, '', u.href)
   }
   $('outcome').hidden = $('replay').hidden = true
@@ -403,9 +417,10 @@ function askReset() {
     startNew(Number(field.value))
   }
 }
-$('reset').onclick = $('layout').onclick = askReset
+$('layout').onclick = askReset
+$('reset').onclick = () => (rehearsal ? retryPractice() : askReset())
 $('stop').onclick = stop
-$('end').onclick = () => post({ type: 'end' })
+$('end').onclick = () => (rehearsal ? exitPractice() : post({ type: 'end' }))
 $('stages').onclick = () =>
   chooseScene(stage, seed, live?.phase === 'playing', (game, n) => startNew(n, game))
 const scores = leaderboard((game, n, entry) => startNew(n, game, entry), watch)
@@ -419,7 +434,14 @@ $('pause').onclick = () => {
 // Pausing is a local practice feature. Wall time still runs.
 let autoResume = false
 modal.addEventListener('close', () => {
-  if (autoResume && !clip && !source && !requestedSeed && live?.phase === 'playing' && !document.hidden)
+  if (
+    autoResume &&
+    !clip &&
+    (!source || !!rehearsal) &&
+    !requestedSeed &&
+    live?.phase === 'playing' &&
+    !document.hidden
+  )
     post({ type: 'resume' })
   autoResume = false
 })
@@ -450,9 +472,28 @@ function redraw() {
 function changed(a: Frame, b: Frame) {
   if (a.stage !== b.stage || Math.abs(a.mechanism - b.mechanism) > 0.000002 || a.packed !== b.packed)
     return true
+  if (
+    a.launch &&
+    b.launch &&
+    (a.launch.mode !== b.launch.mode || (a.launch.mode !== 'ready' && a.tick !== b.tick))
+  )
+    return true
+  if (a.rig && b.rig && a.tick !== b.tick) return true
   if (a.cargo && b.cargo)
     for (let i = 0; i < a.cargo.length; i++)
       if (Math.abs(a.cargo[i] - b.cargo[i]) > 0.000002) return true
+  if (
+    a.chimes &&
+    b.chimes &&
+    (a.chimes.retry !== b.chimes.retry ||
+      a.chimes.loaded !== b.chimes.loaded ||
+      a.chimes.stroke.some(
+        (v, i) =>
+          Math.abs(v - b.chimes!.stroke[i]) > 0.000002 ||
+          Math.abs(a.chimes!.latch[i] - b.chimes!.latch[i]) > 0.001,
+      ))
+  )
+    return true
   if (a.busy || b.busy || a.phase !== b.phase || a.chute !== b.chute) return true
   for (let i = 0; i < a.bodies.length; i++)
     if (Math.abs(a.bodies[i] - b.bodies[i]) > 0.000002) return true
@@ -465,47 +506,59 @@ function showProgress(f: Frame) {
   const run = live?.phase === 'playing'
   const notice =
     run && !paused && !clip && f.phase === 'playing'
-      ? f.winding
-        ? f.chute === 'settling'
-          ? 'Launching sleigh…'
-          : f.chute === 'held'
-            ? 'Open and raise the arm'
-            : f.winding.gripped
-              ? 'Turn with Q · ' + f.packed + ' / 30°'
-              : f.winding.aligned
-                ? 'Center jaws · close at ' + f.winding.z + ' mm'
-                : 'Yaw ' +
-                  f.winding.yaw +
-                  '° · Pitch ' +
-                  f.winding.pitch +
-                  '° · Roll ' +
-                  f.winding.roll +
-                  '°'
-        : f.stage === 'star' && f.packed === 1 && !f.busy
-          ? 'Star lit · press the bell'
-          : f.stage === 'star' && f.packed === 2
-            ? 'Lift clear to launch'
-            : f.stage === 'bowling' && f.packed > 0
-              ? f.packed + ' / 3 pins down'
-              : f.stage === 'train' && f.packed === 2
-                ? 'Both cars in · lift clear'
-                : f.chute === 'settling'
-                  ? stage === 'bell'
-                    ? 'Bell rung!'
-                    : stage === 'sleigh'
-                      ? 'Both gifts in · checking…'
-                      : stage === 'express'
-                        ? 'On board · checking…'
-                        : 'In chute · confirming…'
-                  : f.chute === 'held'
-                    ? stage === 'bell'
-                      ? 'Now raise the arm'
-                      : stage === 'sleigh'
-                        ? 'Release the gift and lift clear'
-                        : 'Release the reindeer and lift clear'
-                    : f.chute === 'edge'
-                      ? 'On the rim · guide the reindeer in'
-                      : ''
+      ? f.rig
+        ? f.rig.caption
+        : f.launch
+          ? launchCue(f.launch)
+          : f.chimes
+            ? f.chimes.retry
+              ? 'Lift clear · retry gently'
+              : f.chimes.loaded
+                ? 'Raise the arm'
+                : f.packed
+                  ? f.packed + ' / 3 lights on'
+                  : ''
+            : f.winding
+              ? f.chute === 'settling'
+                ? 'Launching sleigh…'
+                : f.chute === 'held'
+                  ? 'Open and raise the arm'
+                  : f.winding.gripped
+                    ? 'Turn with Q · ' + f.packed + ' / 30°'
+                    : f.winding.aligned
+                      ? 'Center jaws · close at ' + f.winding.z + ' mm'
+                      : 'Yaw ' +
+                        f.winding.yaw +
+                        '° · Pitch ' +
+                        f.winding.pitch +
+                        '° · Roll ' +
+                        f.winding.roll +
+                        '°'
+              : f.stage === 'star' && f.packed === 1 && !f.busy
+                ? 'Star lit · press the bell'
+                : f.stage === 'star' && f.packed === 2
+                  ? 'Lift clear to launch'
+                  : f.stage === 'bowling' && f.packed > 0
+                    ? f.packed + ' / 3 pins down'
+                    : f.stage === 'train' && f.packed === 2
+                      ? 'Both cars in · lift clear'
+                      : f.chute === 'settling'
+                        ? stage === 'bell'
+                          ? 'Bell rung!'
+                          : stage === 'sleigh'
+                            ? 'Both gifts in · checking…'
+                            : stage === 'express'
+                              ? 'On board · checking…'
+                              : 'In chute · confirming…'
+                        : f.chute === 'held'
+                          ? stage === 'bell'
+                            ? 'Now raise the arm'
+                            : stage === 'sleigh'
+                              ? 'Release the gift and lift clear'
+                              : 'Release the reindeer and lift clear'
+                          : f.chute === 'edge'
+                            ? 'On the rim · guide the reindeer in'
+                            : ''
       : ''
   if ($('chuteNotice').hidden === !!notice) $('chuteNotice').hidden = !notice
   if ($('probe').hidden !== !!notice) $('probe').hidden = !!notice
@@ -519,15 +572,19 @@ function present(f: Frame) {
   const done = tail(live)
   const mode = clip
     ? 'Replay'
-    : paused && !done
-      ? 'Paused'
-      : done
-        ? 'Finished'
-        : f.busy
-          ? 'Moving'
-          : run
-            ? 'Live'
-            : 'Ready'
+    : rehearsal && !paused
+      ? done
+        ? 'Practice over'
+        : 'Practice'
+      : paused && !done
+        ? 'Paused'
+        : done
+          ? 'Finished'
+          : f.busy
+            ? 'Moving'
+            : run
+              ? 'Live'
+              : 'Ready'
   if (previousMode !== mode) {
     previousMode = mode
     text('status', mode)
@@ -537,19 +594,20 @@ function present(f: Frame) {
   }
   block($('pause'), !run || !!clip)
   block($('stop'), !run || !f.busy)
-  block($('end'), !run || (!paused && f.chute === 'settling'))
+  block($('end'), !rehearsal && (!run || (!paused && f.chute === 'settling')))
   const notice = showProgress(f)
-  const visible = run && !clip
+  const visible = run && !clip && !rehearsal
   if ($('recording').hidden === visible) $('recording').hidden = !visible
-  block($('layout'), !!clip)
-  block($('runs'), !!clip)
+  block($('layout'), !!clip || !!rehearsal)
+  block($('runs'), !!clip || !!rehearsal)
   block($('stages'), !!clip || !!source)
   block($('leaderboard'), !!clip || !!source)
   block(inputs, waiting || (f.busy && !f.jogging) || paused || done || !!clip)
   block($('runCode'), f.jogging)
   sensorFrame(f, !clip && !paused)
   if (!clip) {
-    if (!f.busy && f.phase === 'playing' && f.message.startsWith('Motion blocked'))
+    if (f.launch && f.phase === 'ready') text('hint', 'Hold F to press. Lift with R in the green.')
+    else if (!f.busy && f.phase === 'playing' && f.message.startsWith('Motion blocked'))
       text('hint', f.message)
     else if (f.jogging) text('hint', 'Moving ' + f.message + ' · Release to brake')
     else if (run)
@@ -574,6 +632,15 @@ function present(f: Frame) {
                           ? 'Lift confirmed. Line up with the chimney.'
                           : 'Lift confirmed. Release over the chute.'
                 : 'Last motion · ' + f.message,
+      )
+    if (rehearsal && (done || f.tick === rehearsal.tick))
+      text(
+        'hint',
+        done
+          ? f.phase === 'won'
+            ? 'Practice complete · ' + f.score + ' pts'
+            : 'Practice ended'
+          : 'Unranked · move to begin',
       )
     panel.frame(f)
   }
@@ -785,6 +852,7 @@ function showClip(frames: Frame[], recovered?: Evidence) {
           ' pts. Original kept.'
       : 'Layout ' + source!.seed + ' · ' + source!.score + ' pts · ' + source!.status,
   )
+  $('practice').disabled = source!.ticks === 0
   scrub.max = String(source!.ticks)
   scrub.value = String(clipPos)
   milestones(frames, (t) => {
@@ -798,6 +866,7 @@ function showClip(frames: Frame[], recovered?: Evidence) {
   $('movie').disabled =
     typeof VideoEncoder === 'undefined' &&
     (!canvas.captureStream || typeof MediaRecorder === 'undefined')
+  $('cinema').disabled = $('movie').disabled
   play(true)
   redraw()
 }
@@ -814,6 +883,77 @@ scrub.oninput = () => {
   clipPos = scrub.valueAsNumber
   redraw()
 }
+// Keep the live world parked. A disposable worker isolates practice from
+// the original clock, command queue, local history and score submission.
+function retryPractice() {
+  if (!rehearsal || !source || waiting) return
+  waiting = true
+  inputs.disabled = true
+  paused = false
+  panel.clear()
+  motion.reset()
+  clearReward()
+  arrived = false
+  live = undefined
+  lastPainted = undefined
+  $('stageState').hidden = false
+  text('stageState', 'Restoring practice…')
+  previousMode = ''
+  post({ type: 'practice', raw: JSON.stringify(source), tick: rehearsal.tick })
+}
+function exitPractice() {
+  if (!rehearsal) return
+  panel.clear()
+  rehearsal.worker.terminate()
+  ;({ live, stage, seed, paused, arrived, frames: clip } = rehearsal)
+  rehearsal = undefined
+  waiting = false
+  motion.reset()
+  clearReward()
+  previousMode = ''
+  lastPainted = undefined
+  $('liveControls').hidden = true
+  $('replay').hidden = false
+  $('reset').innerHTML = resetLabel
+  text('end', 'End & save')
+  text('layout', 'Layout ' + source!.seed)
+  $('stageState').hidden = true
+  redraw()
+}
+const resetLabel = $('reset').innerHTML
+$('practice').onclick = () => {
+  if (!clip || !source || taking || waiting || source.ticks === 0) return
+  play(false)
+  const tick = Math.max(0, Math.floor(Math.min(clipPos, source.ticks - 1) / STRIDE) * STRIDE)
+  const sandbox = createKernel()
+  rehearsal = { worker: sandbox, frames: clip, live, stage, seed, paused, arrived, tick }
+  sandbox.onmessage = (event: MessageEvent<Reply>) => {
+    if (rehearsal?.worker !== sandbox) return
+    const reply = event.data
+    if (reply.type === 'error') {
+      if (!live || reply.fatal) exitPractice()
+      waiting = false
+      notify(reply.detail)
+      redraw()
+    } else if (reply.type === 'frame' || reply.type === 'paused') worker.onmessage?.call(sandbox, event)
+  }
+  sandbox.onerror = () => {
+    if (rehearsal?.worker === sandbox) {
+      exitPractice()
+      notify('Unable to load practice. Replay kept.')
+    }
+  }
+  clip = undefined
+  seed = source.seed
+  stage = source.stage ?? 'grab'
+  $('replay').hidden = true
+  $('liveControls').hidden = false
+  text('end', 'Back to replay')
+  text('reset', 'Retry')
+  text('layout', 'Practice · ' + (tick / HZ).toFixed(2) + 's')
+  panel.reset()
+  retryPractice()
+}
 $('exitReplay').onclick = () => {
   if (taking) return
   clip = undefined
@@ -828,7 +968,9 @@ $('exitReplay').onclick = () => {
   redraw()
 }
 let encoding: AbortController | undefined
-$('movie').onclick = async () => {
+$('movie').onclick = () => saveMovie(false)
+$('cinema').onclick = () => saveMovie(true)
+async function saveMovie(cinema: boolean) {
   if (!clip || !source || !world) return
   if (taking) {
     encoding?.abort()
@@ -840,15 +982,24 @@ $('movie').onclick = async () => {
   encoding = new AbortController()
   const signal = encoding.signal
   const view = world
-  const name = fileName(source)
-  $('exitReplay').disabled = $('playback').disabled = scrub.disabled = $('expand').disabled = true
+  const name = fileName(source) + (cinema ? '-film' : '')
+  const control = cinema ? 'cinema' : 'movie'
+  const other = cinema ? 'movie' : 'cinema'
+  $(other).disabled = true
+  $('practice').disabled =
+    $('exitReplay').disabled =
+    $('playback').disabled =
+    scrub.disabled =
+    $('expand').disabled =
+      true
   all('[data-cam], #freeTools button').forEach((b) => (b.disabled = true))
-  text('movie', 'Cancel export')
+  text(control, 'Cancel export')
   try {
     const { encode } = await import('./ui/export')
     const film = profile(
       source.ticks / HZ,
       typeof VideoEncoder !== 'undefined' && world.backend === 'WebGPU',
+      cinema,
     )
     view.exportSize(film)
     const movie = await encode(
@@ -860,7 +1011,7 @@ $('movie').onclick = async () => {
       },
       signal,
       (v) => {
-        text('movie', 'Cancel export · ' + Math.round(v * 100) + '%')
+        text(control, 'Cancel export · ' + Math.round(v * 100) + '%')
       },
       { withSound },
     )
@@ -874,9 +1025,15 @@ $('movie').onclick = async () => {
     taking = false
     encoding = undefined
     view.exportSize()
-    $('exitReplay').disabled = $('playback').disabled = scrub.disabled = $('expand').disabled = false
+    $('practice').disabled =
+      $('exitReplay').disabled =
+      $('playback').disabled =
+      scrub.disabled =
+      $('expand').disabled =
+        false
     all('[data-cam], #freeTools button').forEach((b) => (b.disabled = false))
-    text('movie', 'Save video')
+    $(other).disabled = false
+    text(control, cinema ? 'Cinematic film' : 'Save video')
     redraw()
   }
 }
@@ -905,7 +1062,7 @@ function frame(now: number) {
       } else if (from < replayDrop && clipPos >= replayDrop) audio.play('arrival')
     }
     const idx = clipPos >= source.ticks ? clip.length - 1 : Math.floor(clipPos / 20)
-    const f = playing && idx + 1 < clip.length ? blend(clip[idx], clip[idx + 1], clipPos) : clip[idx]
+    const f = idx + 1 < clip.length ? blend(clip[idx], clip[idx + 1], clipPos) : clip[idx]
     if (dirty || lastPainted !== f) {
       scrub.value = String(Math.round(clipPos))
       text('clipTime', (f.tick / HZ).toFixed(2) + ' / ' + (source.ticks / HZ).toFixed(2) + ' s')
@@ -936,7 +1093,7 @@ worker.onmessage = ({ data }: { data: Reply }) => {
         (live?.jogging && !data.frame.jogging && data.frame.message.startsWith('Motion blocked'))
       )
         panel.clear()
-      if (data.frame.tick > 0 && (!live || live.tick === 0)) firstMove(stage, seed)
+      if (!rehearsal && data.frame.tick > 0 && (!live || live.tick === 0)) firstMove(stage, seed)
       // A slow renderer can miss the entire half-second confirmation.
       // Deliver physical state changes even between animation frames.
       if (!clip && data.frame.chute !== live?.chute && data.frame.phase === 'playing')

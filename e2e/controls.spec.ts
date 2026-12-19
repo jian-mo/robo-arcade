@@ -7,7 +7,7 @@ test('held keys and buttons move smoothly, brake and retain a compact replay', a
 }, info) => {
   const errors: string[] = []
   page.on('pageerror', (e) => errors.push(e.message))
-  await page.goto('./')
+  await page.goto('./?stage=grab')
   await page.locator('#humanPilot').click()
   const status = page.locator('#status')
   await expect(status).toHaveText('Ready')
@@ -64,7 +64,7 @@ test('held keys and buttons move smoothly, brake and retain a compact replay', a
   expect(errors).toEqual([])
 })
 test('a stalled input tab cannot keep the arm driving', async ({ page }) => {
-  await page.goto('./')
+  await page.goto('./?stage=grab')
   await page.locator('#humanPilot').click()
   const status = page.locator('#status')
   await expect(status).toHaveText('Ready')
@@ -101,7 +101,7 @@ test('a stalled input tab cannot keep the arm driving', async ({ page }) => {
 })
 
 test('keyboard wrist axes and grip taps preserve tool position', async ({ page }) => {
-  await page.goto('./')
+  await page.goto('./?stage=grab')
   await page.locator('#humanPilot').click()
   await expect(page.locator('#loading')).toBeHidden()
   for (const [key, id, angle] of [
@@ -131,7 +131,7 @@ test('keyboard wrist axes and grip taps preserve tool position', async ({ page }
 test('Shift changes gear mid-drive, preserves separate joint settings and records speed changes', async ({
   page,
 }, info) => {
-  await page.goto('./')
+  await page.goto('./?stage=grab')
   await page.locator('#humanPilot').click()
   const status = page.locator('#status')
   await expect(status).toHaveText('Ready')
@@ -170,7 +170,7 @@ test('Shift changes gear mid-drive, preserves separate joint settings and record
 test('arrow keys tilt and turn without moving the tool, arm contact changes the record once', async ({
   page,
 }) => {
-  await page.goto('./')
+  await page.goto('./?stage=grab')
   await page.locator('#humanPilot').click()
   await expect(page.locator('#status')).toHaveText('Ready')
   for (const [key, id, value] of [

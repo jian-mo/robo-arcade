@@ -9,7 +9,10 @@ test('the cabinet shows the objective, contact, confirmation and actual points',
     for (const phase of ['ready', 'playing'] as const) {
       const message = signMessage({ stage, phase, score: 0, chute: 'outside' })
       assert.equal(message, gameInfo[stage].sign)
-      assert.match(message, /^(PRESS|DROP|CARRY|ROLL|PARK|SET|LOAD|TILT) /)
+      assert.match(
+        message,
+        /^(TAP|PRESS|DROP|CARRY|ROLL|PARK|SET|LOAD|TILT|BRING|DELIVER|SLIDE|KNOCK|BALANCE|BRIDGE|BOARD|WIND) /,
+      )
     }
   }
   const playing = { phase: 'playing', score: 0 } as const

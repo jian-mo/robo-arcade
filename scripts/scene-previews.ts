@@ -23,7 +23,7 @@ try {
     const rect = await page.locator('#scene').boundingBox()
     if (!rect) throw Error('Missing arena')
     const width =
-      id === 'bell' ? 504 : ['bowling', 'train', 'star', 'wind', 'search'].includes(id) ? 700 : 560
+      id === 'launch' ? 810 : ['bridge', 'midnight', 'slingshot', 'curling'].includes(id) ? 710 : 600
     const height = width * 0.5
     const x = rect.x + rect.width * 0.5 - width * 0.5
     const y = rect.y + rect.height * 0.51 - height * 0.5
@@ -41,7 +41,7 @@ try {
       await image.decode()
       ctx.drawImage(image, (i % 5) * 336, Math.floor(i / 5) * 168, 336, 168)
     }
-    return c.toDataURL('image/webp', 0.88).split(',')[1]
+    return c.toDataURL('image/webp', 0.7).split(',')[1]
   }, images)
   writeFileSync('src/assets/levels.webp', Buffer.from(bytes, 'base64'))
 } finally {

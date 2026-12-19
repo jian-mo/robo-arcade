@@ -59,6 +59,12 @@ dialog:has(#scenePicker) {
   font: 700 12px/1.5 DM;
   color: var(--milk);
 }
+.sceneTools {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  justify-content: space-between;
+}
 .sceneActions {
   display: flex;
   align-items: center;

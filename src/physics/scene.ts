@@ -1,7 +1,12 @@
+import { jitter } from './variation.ts'
+import { stuffing } from './stuffing.ts'
+import { launchXML } from './launch.ts'
+import { bench, chimeXML } from './chimes.ts'
 import { hidingPlace } from './missions.ts'
 import panda from '../assets/panda.json'
 import { arena, validSeed } from '../core/protocol.ts'
-import type { Stage } from '../core/stages.ts'
+import { village } from './village.ts'
+import { isMechanism, type Stage } from '../core/stages.ts'
 import { fixtureXML, solidDeck } from './workshop.ts'
 
 const { center, goal, half, side, front, back, table } = arena
@@ -80,7 +85,8 @@ export function spawn(seed: number) {
 // Mochi is a reduced-order soft toy. A free torso, sprung head and compliant
 // cheek pads carry loads. Ears and tail respond to gravity and contact.
 // The toy collision mask ignores only other parts of this same toy.
-function plush(seed: number, stage: Stage) {
+function plush(seed: number, stage: Stage, soft: boolean) {
+  const ballast = 0.016 + 0.009 * jitter(seed, 5)
   const pose = spawn(seed)
   if (stage === 'bell') Object.assign(pose, { x: 0.45, y: 0.164, angle: -0.22 })
   if (stage === 'search') Object.assign(pose, hidingPlace(seed))
@@ -91,13 +97,13 @@ function plush(seed: number, stage: Stage) {
   const { x, y, angle } = pose
   return `<body name="mochi" pos="${x} ${y} ${table + 0.031}" euler="0 0 ${angle}" childclass="plush">
  <freejoint/>
- <geom type="ellipsoid" size=".027 .025 .028" mass=".027" pos="-.002 0 .001"/>
+ <geom type="ellipsoid" size="${soft ? '.018 .016 .028' : '.027 .025 .028'}" mass="${soft ? ballast : '.027'}" pos="-.002 0 .001"/>
  ${[1, -1]
    .map(
      (s) => `
  <geom pos=".018 ${s * 0.014} -.018" size=".015 .012 .011" type="ellipsoid" mass=".004"/>
  <geom pos="-.015 ${s * 0.017} -.018" size=".014 .012 .011" type="ellipsoid" mass=".0035"/>
- <geom pos=".014 ${s * 0.021} .004" size=".009 .01 .016" type="ellipsoid" mass=".0025"/>`,
+ ${soft ? '' : '<geom pos=".014 ' + s * 0.021 + ' .004" size=".009 .01 .016" type="ellipsoid" mass=".0025"/>'}`,
    )
    .join('')}
  <body name="head" pos="0 0 .041">
@@ -128,15 +134,28 @@ function plush(seed: number, stage: Stage) {
   <joint type="hinge" axis="0 1 0" range="-.8 .65" stiffness=".005" damping=".00019" armature=".000001"/>
   <geom type="capsule" fromto="0 0 0 -.012 0 .018" size=".009" mass=".002"/>
  </body>
+ ${soft ? stuffing() : ''}
  </body>`
 }
 export function deckBlocks(stage: Stage) {
+  if (isMechanism(stage) || stage === 'chimes' || stage === 'launch') {
+    const { back: b, front: f, side: s } = bench
+    return [
+      slab('playfield', b, f, -s, s, -0.06, table),
+      slab('left', b, f, -s - 0.025, -s, 0, 0.128),
+      slab('right', b, f, s, s + 0.025, 0, 0.128),
+      slab('glass', f, f + 0.018, -s, s, 0, 0.105),
+      slab('ledge', b - 0.016, b, -s, s, 0, 0.13),
+      slab('base', -0.11, b, -s, s, -0.06, 0),
+    ]
+  }
   return solidDeck(stage)
     ? [slab('playfield', back, front, -side, side, -0.06, table), ...blocks.slice(5)]
     : blocks
 }
 function cabinetBlocks(stage: Stage, shop: boolean) {
   const deck = deckBlocks(stage)
+  if (isMechanism(stage) || stage === 'chimes' || stage === 'launch') return deck
   if (shop) return [...deck, ...shopFixtures]
   // Older input recordings used closed, full-height glass walls.
   return deck.map((b) =>
@@ -149,11 +168,19 @@ function cabinetBlocks(stage: Stage, shop: boolean) {
           : b,
   )
 }
-export const sceneXML = (seed: number, stage: Stage = 'grab', shop = true) =>
+export const sceneXML = (
+  seed: number,
+  stage: Stage = 'grab',
+  shop = true,
+  soft = false,
+  variableLaunch = false,
+  rigXML?: string,
+  offset = 0,
+) =>
   panda.xml
     .replace(
       '<default>',
-      `<default><default class="plush"><geom contype="2" conaffinity="1" solref=".008 1" solimp=".72 .94 .005" friction=".88 .003 .0002" condim="4" priority="1"/></default>`,
+      `<default><default class="plush"><geom contype="2" conaffinity="1" solref=".008 1" solimp=".72 .94 .005" friction="${soft ? 0.88 + 0.16 * jitter(seed, 6) : 0.88} .003 .0002" condim="4" priority="1"/></default>`,
     )
     .replace(
       '</worldbody>',
@@ -162,5 +189,7 @@ export const sceneXML = (seed: number, stage: Stage = 'grab', shop = true) =>
           (b) =>
             `<geom type="box" name="${b.name}" pos="${b.center.join(' ')}" size="${b.half.join(' ')}" friction=".86 .002 .0002"/>`,
         )
-        .join('')}${shop ? buttonsXML : ''}${plush(seed, stage)}${fixtureXML(stage, seed)}</worldbody>`,
+        .join(
+          '',
+        )}${isMechanism(stage) ? (rigXML ?? village(stage, seed).xml()) : stage === 'launch' ? launchXML(variableLaunch ? seed : 1, offset) : stage === 'chimes' ? chimeXML(seed) : (shop ? buttonsXML : '') + plush(seed, stage, soft) + fixtureXML(stage, seed, soft)}</worldbody>`,
     )

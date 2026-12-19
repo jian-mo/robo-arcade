@@ -1,10 +1,16 @@
 import type { MainModule, MjModel, MjData, DoubleBuffer } from '@mujoco/mujoco'
+import { softPile } from './stuffing.ts'
+import { Launch, travel as strokeLimit } from './launch.ts'
+import { Chimes } from './chimes.ts'
 import { props, trainCount, downPins, crowned } from './missions.ts'
 import { aligned, keyPose, turnGoal } from './clockwork.ts'
 import { Acoustics } from './acoustics.ts'
 import { sceneXML, shopKeys } from './scene.ts'
 import { inWagon, motor, packedCount, taskDims } from './workshop.ts'
-import { isStage, type Stage } from '../core/stages.ts'
+import { village } from './village.ts'
+import { tuneArm, disturb, launchOffset } from './experiments.ts'
+import { Rig, type WorldOptions } from './kit.ts'
+import { isMechanism, isStage, type Stage } from '../core/stages.ts'
 import { chuteState } from './chute.ts'
 import { InverseKinematics, tiltOf, tilted } from './ik.ts'
 import { validated, describe } from '../core/commands.ts'
@@ -22,6 +28,13 @@ import {
   ranges,
   STAGE_RULES,
   SHOP_RULES,
+  VILLAGE_RULES,
+  SOFT_RULES,
+  currentRules,
+  hasStuffing,
+  CHIME_RULES,
+  LAUNCH_RULES,
+  FIRST_LAUNCH,
   legacyWorkspace,
   ORIGINAL_RULES,
   STRIDE,
@@ -43,6 +56,7 @@ type Jog = {
   start: number
   held: boolean
   chord: boolean
+  compressionTime?: number
   rotation: Float64Array
 }
 const smooth = (s: number) => s * s * (3 - 2 * s)
@@ -58,7 +72,7 @@ export class Simulation {
   private contact: DoubleBuffer
   private acoustics?: Acoustics
   enableSound() {
-    this.acoustics = new Acoustics(this.stage)
+    this.acoustics = new Acoustics(this.stage, this.rig?.materials)
   }
   soundFrame(pending = 0): Frame {
     return { ...this.frame(pending), sounds: this.acoustics?.take() }
@@ -96,29 +110,62 @@ export class Simulation {
   private seated = 0
   private engaged = false
   private linedUp = false
+  private rig?: Rig
+  private launch?: Launch
+  private chimes?: Chimes
+  private rules: Evidence['schema']
+  private soft: boolean
   private lastPinch = -HZ
   constructor(
     private mj: MainModule,
     readonly seed: number,
-    private rules: Evidence['schema'] = SHOP_RULES,
+    rules?: Evidence['schema'],
     readonly stage: Stage = 'grab',
+    readonly options: WorldOptions = {},
   ) {
+    this.rules = rules ?? currentRules(stage)
+    rules = this.rules
+    this.soft = rules === SOFT_RULES
     if (
+      isMechanism(stage) !== (rules === VILLAGE_RULES) ||
+      (this.soft && !hasStuffing(stage)) ||
+      (stage === 'launch') !== (rules === LAUNCH_RULES || rules === FIRST_LAUNCH) ||
+      (stage === 'chimes') !== (rules === CHIME_RULES) ||
       !isStage(stage) ||
       (stage === 'wind' && rules !== SHOP_RULES) ||
       (stage === 'grab' && rules === STAGE_RULES) ||
       (stage !== 'grab' && rules === ORIGINAL_RULES)
     )
       throw Error('Stage and rule version do not match')
-    const shop = rules === SHOP_RULES
-    if (!shop && stage !== 'grab') this.rules = STAGE_RULES
-    const m = (this.model = mj.MjModel.from_xml_string(sceneXML(seed, stage, shop)))
+    const shop = rules === SHOP_RULES || this.soft
+    if (stage === 'launch') this.launch = new Launch(options.physics ?? seed, rules === FIRST_LAUNCH)
+    const kit = isMechanism(stage) ? village(stage, seed, options) : undefined
+    if (!kit && !shop && !this.launch && stage !== 'chimes' && stage !== 'grab') this.rules = STAGE_RULES
+    const m = (this.model = mj.MjModel.from_xml_string(
+      sceneXML(
+        stage === 'launch' ? (options.physics ?? seed) : seed,
+        stage,
+        shop,
+        this.soft,
+        rules === LAUNCH_RULES,
+        kit?.xml(),
+        launchOffset(options),
+      ),
+    ))
+    tuneArm(m, options)
     this.d = new mj.MjData(m)
     this.ik = new InverseKinematics(mj, m)
     this.contact = new mj.DoubleBuffer(6)
     try {
+      const springs = this.soft ? (stage === 'search' ? 12 : 4) : 0
       const [extraBodies, extraQ] = taskDims(stage)
-      if (m.nbody !== bodies.length + 1 + extraBodies || m.nu !== 8 || m.nq !== 23 + extraQ)
+      if (kit) this.rig = new Rig(kit, m, this.d)
+      const parts = kit || this.launch || stage === 'chimes' ? bodies.slice(0, 11) : bodies
+      if (
+        m.nbody !== parts.length + 1 + (kit?.parts.length ?? extraBodies) + springs ||
+        m.nu !== 8 ||
+        (!kit && m.nq !== (this.launch || stage === 'chimes' ? 9 : 23) + extraQ + springs)
+      )
         throw Error('Unexpected mechanism layout')
       const geomId = (name: string) => {
         const g = m.geom(name)
@@ -130,7 +177,8 @@ export class Simulation {
       }
       this.padIds = ['left_finger_pad', 'right_finger_pad'].map(geomId)
       if (shop) this.keyIds = shopKeys.map(({ name }) => geomId(name))
-      bodies.forEach((name, i) => {
+      if (stage === 'chimes') this.chimes = new Chimes(seed, m)
+      parts.forEach((name, i) => {
         const b = m.body(name)
         try {
           if (b.id !== i + 1) throw Error('Body order differs at ' + name)
@@ -146,6 +194,7 @@ export class Simulation {
       this.d.ctrl[7] = 0.04
       for (let i = 0; i < 175; i++) mj.mj_step(m, this.d)
       this.lastTool = cabinet(this.d.site_xpos)
+      this.rig?.sample()
     } catch (error) {
       this.dispose()
       throw error
@@ -222,6 +271,8 @@ export class Simulation {
             : undefined
           const joints = this.ik.solve(prior, xyz, turn + (cmd.yaw - turn) * t, attitude)
           if (!joints) throw Error('Point outside reach. Try a closer point or a smaller rotation.')
+          // Keep sub-nanoradian differences between JS trig implementations out of contact dynamics.
+          if (this.rig) for (let j = 0; j < 7; j++) joints[j] = Math.round(joints[j] * 1e9) / 1e9
           const next = from.slice()
           next.set(joints)
           let largest = 0
@@ -287,7 +338,14 @@ export class Simulation {
     const t = (this.tick - start + STRIDE) / HZ
     const ramp = chord ? 0.02 : 0.06
     const elapsed = t < ramp ? (t * t) / (2 * ramp) : t - ramp * 0.5
-    const s = Math.min(elapsed / period, held ? Infinity : 1)
+    // A held normal-speed descent shifts into fine control under spring load.
+    // Discrete taps keep their exact requested distance.
+    if (this.launch?.held && tool && axes[2] < 0 && step === 20) jog.compressionTime ??= elapsed
+    const jogTime =
+      jog.compressionTime === undefined
+        ? elapsed
+        : jog.compressionTime + (elapsed - jog.compressionTime) * 0.32
+    const s = Math.min(jogTime / period, held ? Infinity : 1)
     // Preserve four-axis replay timing. New wrist commands use increasing
     // angular rates with the same tap angle at every translation speed.
     const turn =
@@ -312,7 +370,9 @@ export class Simulation {
       const [lo, hi] = tool
         ? i >= 4
           ? [-80, 80]
-          : (this.rules === SHOP_RULES ? workspace : legacyWorkspace)[i]
+          : (this.rig || this.launch || this.chimes || this.rules === SHOP_RULES || this.soft
+              ? workspace
+              : legacyWorkspace)[i]
         : [ranges[i][0] / DEG + 0.6, ranges[i][1] / DEG - 0.6]
       // A joint move may already have placed the wrist beyond a soft Cartesian
       // limit. Allow travel back in bounds without snapping any other axis.
@@ -337,6 +397,7 @@ export class Simulation {
       this.message = 'Motion blocked · check reach or clearance'
       return
     }
+    if (this.rig) for (let j = 0; j < 7; j++) next[j] = Math.round(next[j] * 1e9) / 1e9
     this.d.ctrl.set(next)
     if (tool) this.target = point
     const tapDone =
@@ -420,8 +481,13 @@ export class Simulation {
       for (let i = 0; i < d.ncon; i++) {
         const item = contacts.get(i)!
         const pair = item.geom as Int32Array
-        const a = ids[pair[0]],
+        let a = ids[pair[0]],
           b = ids[pair[1]]
+        // Normalize the four extra belly bodies to the original sensor map.
+        if (this.soft) {
+          if (a > 18) a = a <= 22 ? 12 : a - 4
+          if (b > 18) b = b <= 22 ? 12 : b - 4
+        }
         // Avoid measuring resting deck contacts in headless score checks.
         if (!this.acoustics && (a === 0 || b === 0) && a !== 10 && b !== 10 && a !== 11 && b !== 11) {
           item.delete()
@@ -429,6 +495,7 @@ export class Simulation {
         }
         mj.mj_contactForce(model, d, i, this.contact)
         const load = Math.abs(this.contact.GetView()[0])
+        if (load > 0.005) this.rig?.touch(a, b)
         this.acoustics?.contact(a, b, load)
         const armOnPlush =
           (a > 0 && a < 12 && b >= 12 && b <= 18) || (b > 0 && b < 12 && a >= 12 && a <= 18)
@@ -517,19 +584,79 @@ export class Simulation {
       d.qvel,
       this.stage === 'bell' ? d.qpos[23] : this.stage === 'star' ? d.qpos[30] : 0,
     )
+    // Stop winding up a held precision jog against the spring. The player
+    // must still lift clear. Fast jogs and explicit trajectories keep their momentum.
+    if (
+      this.chimes?.loaded &&
+      this.jog?.cmd.mode === 'tool' &&
+      this.jog.cmd.axes[2] < 0 &&
+      this.jog.cmd.step !== 50
+    ) {
+      this.brake(0.005)
+    }
+    if (
+      this.launch &&
+      d.qpos[9] >= strokeLimit - 0.002 &&
+      this.jog?.cmd.mode === 'tool' &&
+      this.jog.cmd.axes[2] < 0
+    )
+      this.brake()
     this.force = forces
     this.peak = [Math.max(this.peak[0], forces[0]), Math.max(this.peak[1], forces[1])]
     const tool = cabinet(d.site_xpos)
     this.travel += distance(this.lastTool, tool)
     this.lastTool = tool
-    this.effort += (Math.max(0, ...forces.map((v) => v - 5)) * STRIDE) / HZ
+    if (this.chimes) this.effort = this.chimes.impulse
+    else this.effort += (Math.max(0, ...forces.map((v) => v - 5)) * STRIDE) / HZ
     const q = d.qpos
     if (
-      !Number.isFinite(tool[0] + q[9] + q[10] + q[11]) ||
+      !Number.isFinite(tool[0] + q[9] + (q[10] ?? 0) + (q[11] ?? 0)) ||
       d.time < this.tick / HZ - 0.01 ||
       (this.stage !== 'grab' && !q.every(Number.isFinite))
     ) {
       this.finish('fault')
+      return
+    }
+    if (this.rig) {
+      const wasRinging = this.rig.memory.rang
+      this.rig.sample()
+      const teeth = this.rig.memory.tooth || 0
+      if (!wasRinging && this.rig.memory.rang) this.acoustics?.note('bell')
+      if (teeth > (this.rig.memory.heard || 0)) {
+        this.acoustics?.note(teeth === 1 ? 'low' : teeth === 2 ? 'mid' : 'high')
+        this.rig.memory.heard = teeth
+      }
+      const state = this.rig.result
+      const touching = armTouching || touchingProp
+      this.released = state.goal && !touching
+      this.settled = this.released ? this.settled + STRIDE : 0
+      this.chute = this.released ? 'settling' : touching ? 'held' : 'outside'
+      if (this.settled >= HZ * (state.hold ?? 0.5)) {
+        this.chute = 'delivered'
+        this.finish('won')
+      } else if (this.tick >= MAX_TICKS) this.finish('timeout')
+      else if (!this.busy && this.log.length >= MAX_COMMANDS) this.finish('limit')
+      return
+    }
+    if (this.launch) {
+      this.released = this.launch.caught
+      this.chute = this.launch.held ? 'held' : this.launch.caught ? 'settling' : 'outside'
+      if (this.launch.won) {
+        this.chute = 'delivered'
+        this.finish('won')
+      } else if (this.tick >= MAX_TICKS) this.finish('timeout')
+      else if (!this.busy && this.log.length >= MAX_COMMANDS) this.finish('limit')
+      return
+    }
+    if (this.chimes) {
+      this.packed = this.chimes.count
+      this.released = this.packed === 3 && !this.chimes.loaded
+      this.chute = this.chimes.loaded ? 'held' : this.released ? 'settling' : 'outside'
+      if (this.chimes.won) {
+        this.chute = 'delivered'
+        this.finish('won')
+      } else if (this.tick >= MAX_TICKS) this.finish('timeout')
+      else if (!this.busy && this.log.length >= MAX_COMMANDS) this.finish('limit')
       return
     }
     const headZ = d.xpos[13 * 3 + 2]
@@ -556,7 +683,7 @@ export class Simulation {
       this.packed = this.latched ? 2 : this.seated >= HZ * 0.25 ? 1 : 0
       this.chute = !this.latched ? 'outside' : touchingProp || q[30] < -0.001 ? 'held' : 'settling'
     } else if (this.stage === 'express') {
-      this.chute = inWagon(q, armTouching)
+      this.chute = inWagon(q, armTouching, this.model.nq - 1)
     } else if (this.stage === 'wind') {
       const dial = d.xmat.subarray(19 * 9, 20 * 9)
       this.linedUp = aligned(d.site_xmat, dial, false)
@@ -632,10 +759,19 @@ export class Simulation {
       if (this.stage === 'express')
         this.d.qfrc_applied[this.model.nv - 1] = motor(
           this.tick / HZ,
-          this.d.qpos[23],
+          this.d.qpos[this.model.nq - 1],
           this.d.qvel[this.model.nv - 1],
         )
+      if (this.options.kick) disturb(this.d, this.options.kick, this.tick)
+      this.rig?.step(this.tick)
+      this.launch?.drive(this.d)
       this.mj.mj_step(this.model, this.d)
+      this.launch?.sample(this.mj, this.model, this.d, this.contact, (kind) =>
+        this.acoustics?.note(kind),
+      )
+      this.chimes?.sample(this.mj, this.model, this.d, this.contact, (kind) =>
+        this.acoustics?.note(kind),
+      )
       this.tick++
     }
     this.measure()
@@ -649,6 +785,8 @@ export class Simulation {
     if (!this.done && this.phase === 'playing') this.finish('ended')
   }
   private get score() {
+    if ((this.chimes || this.launch) && this.phase === 'won')
+      return Math.max(1, Math.round(1000 - (2 * this.tick) / HZ - this.travel / 20 - this.effort * 5))
     return this.phase === 'won'
       ? Math.max(1, 1000 - Math.round((2 * this.tick) / HZ + this.travel / 20 + this.effort * 5))
       : 0
@@ -656,7 +794,7 @@ export class Simulation {
   evidence(elapsedMs: number): Evidence {
     return {
       schema: this.rules,
-      ...(this.stage === 'grab' && this.rules !== SHOP_RULES ? {} : { stage: this.stage }),
+      ...(this.stage === 'grab' && this.rules !== SHOP_RULES && !this.soft ? {} : { stage: this.stage }),
       seed: this.seed,
       ticks: this.tick,
       commands: this.log.slice(),
@@ -670,7 +808,7 @@ export class Simulation {
     const xyz = d.xpos,
       quat = d.xquat
     const transforms = new Float32Array(bodies.length * 7)
-    for (let i = 0; i < bodies.length; i++) {
+    for (let i = 0; i < (this.rig || this.launch || this.chimes ? 11 : bodies.length); i++) {
       const j = i + 1
       transforms.set(xyz.subarray(j * 3, j * 3 + 3), i * 7)
       transforms.set(quat.subarray(j * 4, j * 4 + 4), i * 7 + 3)
@@ -686,18 +824,25 @@ export class Simulation {
       ...(this.stage === 'wind'
         ? { winding: { ...keyPose(this.seed), gripped: this.engaged, aligned: this.linedUp } }
         : {}),
+      ...(this.rig ? { rig: this.rig.snapshot() } : {}),
+      ...(this.launch ? { launch: this.launch.snapshot(d) } : {}),
+      ...(this.chimes ? { chimes: this.chimes.snapshot(d) } : {}),
       mechanism:
         this.stage === 'wind'
           ? d.qpos[23]
           : this.stage === 'star'
             ? d.qpos[30]
             : this.stage === 'bell' || this.stage === 'express'
-              ? d.qpos[23]
+              ? d.qpos[this.model.nq - 1]
               : 0,
       packed: this.packed,
-      ...(this.stage === 'sleigh' || props(this.stage)
-        ? { cargo: new Float32Array(d.qpos.subarray(23, 23 + 7 * (props(this.stage) || 2))) }
-        : {}),
+      ...(this.soft
+        ? this.stage === 'search'
+          ? softPile(d.qpos)
+          : { squeeze: new Float32Array(d.qpos.subarray(23, 27)) }
+        : this.stage === 'sleigh' || props(this.stage)
+          ? { cargo: new Float32Array(d.qpos.subarray(23, 23 + 7 * (props(this.stage) || 2))) }
+          : {}),
       bodies: transforms,
       tool: cabinet(d.site_xpos),
       yaw: this.yaw(),

@@ -58,18 +58,23 @@ test('team display uses retained records across scenes and excludes Open and wit
   const stores = memoryStores(),
     totals = campaign(stores),
     key = 'b'.repeat(64)
-  const ref = (id: 'bell' | 'grab' | 'search') => board(stores(id), async () => mj, id)
-  const h = await ref('bell').submit(1, { run: houseRun('bell'), pilot: 'Human', nickname: 'Snow', key })
-  const a = await ref('grab').submit(1, { run: houseRun('grab'), pilot: 'AI', nickname: 'Winter', key })
-  await ref('search').submit(1, { run: houseRun('search'), pilot: 'Open', nickname: 'Studio', key })
+  const ref = (id: 'launch' | 'hook' | 'baskets') => board(stores(id), async () => mj, id)
+  const h = await ref('launch').submit(1, {
+    run: houseRun('launch'),
+    pilot: 'Human',
+    nickname: 'Snow',
+    key,
+  })
+  const a = await ref('hook').submit(1, { run: houseRun('hook'), pilot: 'AI', nickname: 'Winter', key })
+  await ref('baskets').submit(1, { run: houseRun('baskets'), pilot: 'Open', nickname: 'Studio', key })
   const s = await totals.get(1)
   assert.equal(s.Human, h.entry.score)
   assert.equal(s.AI, a.entry.score)
-  assert.equal(s.champions.bell?.nickname, 'Snow')
-  assert.equal(s.champions.search, undefined)
+  assert.equal(s.champions.launch?.nickname, 'Snow')
+  assert.equal(s.champions.baskets, undefined)
   assert.equal((await totals.get(2)).Human, 0)
-  await ref('bell').remove(1, { id: h.entry.id, key })
+  await ref('launch').remove(1, { id: h.entry.id, key })
   totals.clear(1)
   assert.equal((await totals.get(1)).Human, 0)
-  assert.equal((await totals.get(1)).champions.bell, undefined)
+  assert.equal((await totals.get(1)).champions.launch, undefined)
 })

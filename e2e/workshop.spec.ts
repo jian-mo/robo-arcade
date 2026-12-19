@@ -1,5 +1,5 @@
 import { test, expect, type Page } from '@playwright/test'
-import { stages, gameInfo } from '../src/core/stages.ts'
+import { stages, archive, gameInfo } from '../src/core/stages.ts'
 import { houseRun } from '../src/core/workshop-bot.ts'
 
 const button = (p: Page, name: string) => p.getByRole('button', { name, exact: true })
@@ -7,7 +7,7 @@ test.beforeEach(async ({ page }) => {
   page.on('pageerror', (e) => {
     throw e
   })
-  await page.goto('./?stage=bell&layout=1')
+  await page.goto(test.info().title.startsWith('archived') ? './?stage=bell&layout=1' : './')
   await page.locator('#robotPilot').click()
   await expect(page.locator('#status')).toHaveText('Ready', { timeout: 35000 })
   await expect(page.locator('#loading')).toBeHidden()
@@ -22,11 +22,12 @@ test('post-game choice, public board, replay, challenge, persistence and withdra
     if (r.method() === 'POST') posts++
   })
   await page.locator('[data-mode=program]').click()
-  await page.locator('#script').fill('MOVE -65 20 69\nMOVE -65 20 150\nWAIT 900')
+  await expect(page.locator('#objective')).toHaveText(gameInfo.launch.objective)
+  await page.locator('#script').fill('MOVE -65 20 68\nMOVE -65 20 163\nWAIT 4600')
   await page.locator('#runCode').click()
-  await expect(page.locator('#outcome')).toContainText('Bell rung!')
-  await expect(page.locator('#outcome')).toContainText('988 points')
-  await page.screenshot({ path: info.outputPath('first-bell-win.png') })
+  await expect(page.locator('#outcome')).toContainText('Biscuit is home!')
+  await expect(page.locator('#outcome')).toContainText('981 points')
+  await page.screenshot({ path: info.outputPath('launch-win.png') })
   await button(page, 'Post score').click()
   await expect(page.locator('input[value="AI"]')).toBeChecked()
   await page.locator('#skip').click()
@@ -47,14 +48,14 @@ test('post-game choice, public board, replay, challenge, persistence and withdra
   await expect(page.locator('.boardRow')).toContainText('Yours')
   await page.screenshot({ path: info.outputPath('scores.png') })
   await button(page, 'Watch Winter Lab').click()
-  await expect(page.locator('#replayInfo')).toContainText('988 pts')
+  await expect(page.locator('#replayInfo')).toContainText('981 pts')
   await page.locator('#exitReplay').click()
   await page.reload()
   await page.locator('#robotPilot').click()
   await expect(page.locator('#status')).toHaveText('Ready', { timeout: 35000 })
   await page.locator('#leaderboard').click()
   await button(page, 'Challenge Winter Lab').click()
-  await expect(page.locator('#opponent')).toHaveText('Beat Winter Lab · 988 pts')
+  await expect(page.locator('#opponent')).toHaveText('Beat Winter Lab · 981 pts')
   expect(page.url()).toMatch(/rival=[a-f0-9]{24}/)
   const second = await page
     .context()
@@ -84,7 +85,7 @@ test('all ten games load, rebuild their own physical replay and return to the co
   test.setTimeout(320000)
   for (const id of stages) {
     await page.locator('#stages').click()
-    if (id === 'bell') await page.screenshot({ path: info.outputPath('pick.png') })
+    if (id === 'launch') await page.screenshot({ path: info.outputPath('pick.png') })
     await page.locator('[data-stage=' + id + ']').click()
     await expect(page.locator('#objective')).toHaveText(gameInfo[id].objective)
     await expect(page.locator('#status')).toHaveText('Ready')
@@ -98,7 +99,32 @@ test('all ten games load, rebuild their own physical replay and return to the co
     await expect(page.locator('#objective')).toHaveText(gameInfo[id].objective)
   }
 })
-test('playful campaign starts with the bell using only keyboard jogs', async ({ page }, info) => {
+test('archive opens all ten classics and the original sleigh with working replays', async ({
+  page,
+}, info) => {
+  test.setTimeout(320000)
+  for (const id of archive) {
+    await page.locator('#stages').click()
+    if (id === 'bell') {
+      await page.locator('#archiveTab').click()
+      await expect(page.locator('#sceneList button')).toHaveCount(10)
+      await page.screenshot({ path: info.outputPath('archive.png') })
+    }
+    await page.locator('[data-stage=' + id + ']').click()
+    await expect(page.locator('#objective')).toHaveText(gameInfo[id].objective)
+    await expect(page.locator('#status')).toHaveText('Ready')
+    await page.locator('#leaderboard').click()
+    await button(page, 'Watch bot').click()
+    await expect(page.locator('#replayInfo')).toContainText(houseRun(id).score + ' pts')
+    await page.locator('#exitReplay').click()
+    await expect(page.locator('#status')).toHaveText('Ready')
+  }
+  await page.locator('#stages').click()
+  await page.locator('#campaignTab').click()
+  await page.locator('[data-stage=launch]').click()
+  await expect(page.locator('#objective')).toHaveText(gameInfo.launch.objective)
+})
+test('archived opening bell works using only keyboard jogs', async ({ page }, info) => {
   await page.keyboard.down('f')
   await expect(page.locator('#chuteNotice')).toContainText('raise', { timeout: 8000 })
   await page.keyboard.up('f')
@@ -111,7 +137,10 @@ test('playful campaign starts with the bell using only keyboard jogs', async ({ 
   await expect(page.locator('#status')).toHaveText('Ready')
   await expect(page.locator('#objective')).toHaveText(gameInfo.grab.objective)
   await page.locator('#stages').click()
+  await expect(page.locator('#archiveTab')).toHaveAttribute('aria-pressed', 'true')
   await expect(page.locator('#stampTotal')).toContainText('1 / 10')
+  await page.locator('#campaignTab').click()
+  await expect(page.locator('#stampTotal')).toContainText('0 / 10')
   await expect(page.locator('.medals summary')).toContainText(/[1-4] \/ 4/)
   await page.screenshot({ path: info.outputPath('stamp.png') })
   await expect(page.locator('#musicEnabled')).not.toBeChecked()
